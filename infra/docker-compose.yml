@@ -1,0 +1,100 @@
+# 复用宿主机已有的 nacos-standalone / mysql-shared / redis-shared 容器，本文件只启动三个业务服务。
+# 网络：三个容器都在 nacos-net 网络，业务服务加入同一网络后用容器名互访。
+# 用法：cd infra && docker compose up -d --build
+name: fci
+
+services:
+  fci-employee:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        JAR_FILE: fci-employee/target/fci-employee.jar
+    image: fci-employee:latest
+    container_name: fci-employee
+    environment:
+      NACOS_ADDR: nacos-standalone:8848
+      NACOS_NAMESPACE: fci-dev
+      MYSQL_ADDR: mysql-shared:3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: "123456"
+      REDIS_ADDR: redis-shared
+      FCI_INNER_SECRET: ${FCI_INNER_SECRET:-fci-inner-secret-please-change}
+    ports:
+      - "9100:9100"
+    networks:
+      - nacos-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9100/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+  fci-auth:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        JAR_FILE: fci-auth/target/fci-auth.jar
+    image: fci-auth:latest
+    container_name: fci-auth
+    environment:
+      NACOS_ADDR: nacos-standalone:8848
+      NACOS_NAMESPACE: fci-dev
+      REDIS_ADDR: redis-shared
+      EMPLOYEE_URL: http://fci-employee:9100
+      FCI_KEY_DIR: /app/keys
+      FCI_INNER_SECRET: ${FCI_INNER_SECRET:-fci-inner-secret-please-change}
+    ports:
+      - "9000:9000"
+    volumes:
+      # auth 负责首次生成密钥对，gateway 只读复用同一卷
+      - ./keys:/app/keys
+    depends_on:
+      fci-employee:
+        condition: service_healthy
+    networks:
+      - nacos-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+  fci-gateway:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      args:
+        JAR_FILE: fci-gateway/target/fci-gateway.jar
+    image: fci-gateway:latest
+    container_name: fci-gateway
+    environment:
+      NACOS_ADDR: nacos-standalone:8848
+      NACOS_NAMESPACE: fci-dev
+      FCI_KEY_DIR: /app/keys
+      FCI_JWT_PUBLIC_KEY: /app/keys/jwt-public.pem
+    ports:
+      - "9999:9999"
+    volumes:
+      - ./keys:/app/keys:ro
+    depends_on:
+      fci-auth:
+        condition: service_healthy
+    networks:
+      - nacos-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9999/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+networks:
+  nacos-net:
+    external: true

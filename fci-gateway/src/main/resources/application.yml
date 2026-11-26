@@ -1,0 +1,44 @@
+server:
+  port: 9999
+
+spring:
+  application:
+    name: fci-gateway
+  cloud:
+    nacos:
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:fci-dev}
+        group: ${NACOS_GROUP:DEFAULT_GROUP}
+    gateway:
+      routes:
+        - id: fci-auth
+          uri: lb://fci-auth
+          predicates:
+            - Path=/auth/**
+        - id: fci-employee
+          uri: lb://fci-employee
+          predicates:
+            - Path=/api/employee/**
+          filters:
+            - StripPrefix=2
+  config:
+    import: optional:nacos:${spring.application.name}.yaml
+  autoconfigure:
+    # 网关不需要 Redis，只依赖 fci-security 的 JWT 校验能力。
+    exclude: org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+
+fci:
+  jwt:
+    public-key-path: ${FCI_JWT_PUBLIC_KEY:./keys/jwt-public.pem}
+  gateway:
+    whitelist: /auth/**
+
+management:
+  health:
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus

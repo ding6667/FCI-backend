@@ -81,7 +81,12 @@
             </dependency>
             <dependency>
                 <groupId>com.fci</groupId>
-                <artifactId>fci-employee</artifactId>
+                <artifactId>fci-employee-core</artifactId>
+                <version>${fci.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fci</groupId>
+                <artifactId>fci-employee-api</artifactId>
                 <version>${fci.version}</version>
             </dependency>
         </dependencies>

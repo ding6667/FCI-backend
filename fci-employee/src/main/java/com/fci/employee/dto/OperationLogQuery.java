@@ -19,22 +19,22 @@ public class OperationLogQuery extends PageQuery {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "模块")
+	@Schema(description = "模块", example = "SYS")
 	private String module;
 
-	@Schema(description = "动作")
+	@Schema(description = "动作", example = "APPROVAL_SUBMIT")
 	private String action;
 
-	@Schema(description = "目标对象类型")
+	@Schema(description = "目标对象类型", example = "APPROVAL")
 	private String targetType;
 
-	@Schema(description = "目标对象ID")
+	@Schema(description = "目标对象ID", example = "90001")
 	private Long targetId;
 
-	@Schema(description = "开始时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
+	@Schema(description = "开始时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-11-20")
 	private String startTime;
 
-	@Schema(description = "结束时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss")
+	@Schema(description = "结束时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-11-27")
 	private String endTime;
 
 }

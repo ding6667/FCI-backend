@@ -1,16 +1,15 @@
 package com.fci.employee.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 /**
  * 角色（t_role）。
@@ -20,13 +19,16 @@ import java.time.LocalDateTime;
  * </p>
  */
 @Data
-@TableName("t_role")
-public class Role implements Serializable {
+@Entity
+@Table(name = "t_role")
+@SQLRestriction("is_deleted = 0")
+public class Role extends AuditEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@TableId(value = "id", type = IdType.AUTO)
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	private String roleCode;
@@ -40,15 +42,5 @@ public class Role implements Serializable {
 	private String remark;
 
 	private Integer status;
-
-	@TableField(fill = FieldFill.INSERT)
-	private LocalDateTime createTime;
-
-	@TableField(fill = FieldFill.INSERT_UPDATE)
-	private LocalDateTime updateTime;
-
-	@TableLogic
-	@TableField(fill = FieldFill.INSERT)
-	private Integer isDeleted;
 
 }

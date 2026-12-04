@@ -1,12 +1,14 @@
 package com.fci.employee.controller;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.common.api.ApiResult;
 import com.fci.employee.security.OperatorContext;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.dto.RoleSaveCmd;
 import com.fci.employee.dto.RoleVO;
 import com.fci.employee.service.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.Data;
@@ -40,9 +42,11 @@ public class RoleController {
 	@GetMapping("/page")
 	@PreAuthorize("hasAuthority('role:list')")
 	@Operation(summary = "角色分页查询")
-	public ApiResult<Page<RoleVO>> page(@RequestParam(defaultValue = "1") long current,
-			@RequestParam(defaultValue = "10") long size, @RequestParam(required = false) String roleName,
-			@RequestParam(required = false) String roleCode) {
+	public ApiResult<PageData<RoleVO>> page(
+			@Parameter(description = "当前页码", example = "1") @RequestParam(defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size,
+			@Parameter(description = "角色名称（模糊）", example = "店长") @RequestParam(required = false) String roleName,
+			@Parameter(description = "角色编码（模糊）", example = "STORE_MANAGER") @RequestParam(required = false) String roleCode) {
 		return ApiResult.ok(roleService.pageRoles(current, size, roleName, roleCode));
 	}
 
@@ -56,7 +60,9 @@ public class RoleController {
 	@PutMapping("/{roleId}")
 	@PreAuthorize("hasAuthority('role:edit')")
 	@Operation(summary = "变更角色")
-	public ApiResult<Void> update(@PathVariable Long roleId, @Valid @RequestBody RoleSaveCmd cmd) {
+	public ApiResult<Void> update(
+			@Parameter(description = "角色ID", example = "2") @PathVariable Long roleId,
+			@Valid @RequestBody RoleSaveCmd cmd) {
 		roleService.updateRole(roleId, cmd, operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -64,7 +70,8 @@ public class RoleController {
 	@DeleteMapping("/{roleId}")
 	@PreAuthorize("hasAuthority('role:del')")
 	@Operation(summary = "删除角色")
-	public ApiResult<Void> delete(@PathVariable Long roleId) {
+	public ApiResult<Void> delete(
+			@Parameter(description = "角色ID", example = "2") @PathVariable Long roleId) {
 		roleService.deleteRole(roleId, operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -72,7 +79,9 @@ public class RoleController {
 	@PutMapping("/{roleId}/permissions")
 	@PreAuthorize("hasAuthority('role:grant')")
 	@Operation(summary = "角色授权（全量替换）")
-	public ApiResult<Void> assignPermissions(@PathVariable Long roleId, @RequestBody PermIdsCmd cmd) {
+	public ApiResult<Void> assignPermissions(
+			@Parameter(description = "角色ID", example = "2") @PathVariable Long roleId,
+			@RequestBody PermIdsCmd cmd) {
 		roleService.assignPermissions(roleId, cmd.getPermIds(), operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -87,6 +96,7 @@ public class RoleController {
 	@Data
 	public static class PermIdsCmd {
 
+		@Schema(description = "权限点ID列表（全量替换）", example = "[1,2,3]")
 		private List<Long> permIds;
 
 	}

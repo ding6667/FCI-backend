@@ -3,8 +3,6 @@ package com.fci.employee.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.constant.EmployeeCacheKey;
 import com.fci.employee.constant.EmployeeConstants;
@@ -14,6 +12,7 @@ import com.fci.employee.dto.EmployeeSaveCmd;
 import com.fci.employee.dto.EmployeeVO;
 import com.fci.employee.dto.LoginResult;
 import com.fci.employee.dto.OperationLogCmd;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.dto.RoleVO;
 import com.fci.employee.entity.ApprovalRecord;
 import com.fci.employee.entity.Employee;
@@ -23,19 +22,24 @@ import com.fci.employee.entity.Role;
 import com.fci.employee.entity.RolePermission;
 import com.fci.employee.entity.Store;
 import com.fci.common.exception.BizException;
-import com.fci.employee.mapper.ApprovalRecordMapper;
-import com.fci.employee.mapper.EmployeeMapper;
-import com.fci.employee.mapper.EmployeeRoleMapper;
-import com.fci.employee.mapper.PermissionMapper;
-import com.fci.employee.mapper.RoleMapper;
-import com.fci.employee.mapper.RolePermissionMapper;
-import com.fci.employee.mapper.StoreMapper;
+import com.fci.employee.repository.ApprovalRecordRepository;
+import com.fci.employee.repository.EmployeeRepository;
+import com.fci.employee.repository.EmployeeRoleRepository;
+import com.fci.employee.repository.PermissionRepository;
+import com.fci.employee.repository.RoleRepository;
+import com.fci.employee.repository.RolePermissionRepository;
+import com.fci.employee.repository.StoreRepository;
 import com.fci.employee.service.DataScopeHelper;
 import com.fci.employee.service.EmployeeService;
 import com.fci.employee.service.OperationLogService;
 import com.fci.employee.service.PermissionCacheService;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -79,19 +83,19 @@ public class EmployeeServiceImpl implements EmployeeService {
 	private static final PasswordEncoder PASSWORD_ENCODER = PasswordEncoderFactories
 		.createDelegatingPasswordEncoder();
 
-	private final EmployeeMapper employeeMapper;
+	private final EmployeeRepository employeeRepository;
 
-	private final RoleMapper roleMapper;
+	private final RoleRepository roleRepository;
 
-	private final PermissionMapper permissionMapper;
+	private final PermissionRepository permissionRepository;
 
-	private final EmployeeRoleMapper employeeRoleMapper;
+	private final EmployeeRoleRepository employeeRoleRepository;
 
-	private final RolePermissionMapper rolePermissionMapper;
+	private final RolePermissionRepository rolePermissionRepository;
 
-	private final ApprovalRecordMapper approvalRecordMapper;
+	private final ApprovalRecordRepository approvalRecordRepository;
 
-	private final StoreMapper storeMapper;
+	private final StoreRepository storeRepository;
 
 	private final StringRedisTemplate stringRedisTemplate;
 
@@ -123,10 +127,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 		}
 
 		stringRedisTemplate.delete(List.of(failKey, lockKey));
-		Employee lastLogin = new Employee();
-		lastLogin.setId(employee.getId());
-		lastLogin.setLastLoginTime(LocalDateTime.now());
-		employeeMapper.updateById(lastLogin);
+		employee.setLastLoginTime(LocalDateTime.now());
+		employeeRepository.save(employee);
 		return getLoginResult(employee.getId());
 	}
 
@@ -135,7 +137,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (empId == null || StrUtil.isBlank(permCode)) {
 			return false;
 		}
-		Employee employee = employeeMapper.selectById(empId);
+		Employee employee = employeeRepository.findById(empId).orElse(null);
 		if (employee == null || !Integer.valueOf(EmployeeConstants.STATUS_ACTIVE).equals(employee.getStatus())) {
 			return false;
 		}
@@ -143,8 +145,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (roleIds.isEmpty()) {
 			return false;
 		}
-		boolean admin = roleMapper.selectCount(new QueryWrapper<Role>().in("id", roleIds)
-			.eq("role_code", EmployeeConstants.ROLE_CODE_ADMIN)) > 0;
+		boolean admin = roleRepository.findAllByIdInAndStatus(roleIds, EmployeeConstants.ROLE_ENABLED)
+			.stream()
+			.anyMatch(role -> EmployeeConstants.ROLE_CODE_ADMIN.equals(role.getRoleCode()));
 		return admin || loadPermissionCodes(roleIds).contains(permCode);
 	}
 
@@ -155,19 +158,15 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (Integer.valueOf(EmployeeConstants.STATUS_LEFT).equals(employee.getStatus())) {
 			return;
 		}
-		long pending = approvalRecordMapper.selectCount(new QueryWrapper<ApprovalRecord>()
-			.eq("apply_emp_id", empId)
-			.eq("approve_result", PENDING_APPROVAL));
+		long pending = approvalRecordRepository.count((root, query, cb) -> cb
+			.and(cb.equal(root.get("applyEmpId"), empId), cb.equal(root.get("approveResult"), PENDING_APPROVAL)));
 		if (pending > 0) {
 			throw new BizException(ErrorCode.EMP_003);
 		}
 
 		String beforeJson = JSONUtil.toJsonStr(employee);
-		Employee patch = new Employee();
-		patch.setId(empId);
-		patch.setStatus(EmployeeConstants.STATUS_LEFT);
-		employeeMapper.updateById(patch);
-		employeeRoleMapper.delete(new QueryWrapper<EmployeeRole>().eq("employee_id", empId));
+		employee.setStatus(EmployeeConstants.STATUS_LEFT);
+		employeeRoleRepository.softDeleteByEmployeeId(empId);
 
 		permissionCacheService.evict(empId);
 		Map<String, Object> after = new LinkedHashMap<>();
@@ -183,7 +182,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 			throw new IllegalArgumentException("额度不能为负数");
 		}
 		Employee employee = requireEmployee(empId);
-		Employee operator = operatorEmpId == null ? null : employeeMapper.selectById(operatorEmpId);
+		Employee operator = operatorEmpId == null ? null : employeeRepository.findById(operatorEmpId).orElse(null);
 		if (operator == null) {
 			throw new BizException(ErrorCode.COMMON_404, "操作人不存在");
 		}
@@ -191,47 +190,25 @@ public class EmployeeServiceImpl implements EmployeeService {
 			throw new BizException(ErrorCode.EMP_002);
 		}
 
-		Employee patch = new Employee();
-		patch.setId(empId);
-		patch.setApprovalLimit(limit);
-		employeeMapper.updateById(patch);
-
 		Map<String, Object> before = new LinkedHashMap<>();
 		before.put("approvalLimit", employee.getApprovalLimit());
+		employee.setApprovalLimit(limit);
+
 		recordAudit(operatorEmpId, "QUOTA_CHANGE", TARGET_EMPLOYEE, empId, JSONUtil.toJsonStr(before),
 				JSONUtil.toJsonStr(Map.of("approvalLimit", limit)));
 	}
 
 	@Override
-	public Page<EmployeeVO> pageEmployees(EmployeeQuery query) {
+	public PageData<EmployeeVO> pageEmployees(EmployeeQuery query) {
 		long current = query.getCurrent() <= 0 ? 1 : query.getCurrent();
 		long size = query.getSize() <= 0 ? 10 : query.getSize();
-		QueryWrapper<Employee> wrapper = new QueryWrapper<>();
-		if (StrUtil.isNotBlank(query.getEmpNo())) {
-			wrapper.like("emp_no", query.getEmpNo());
-		}
-		if (StrUtil.isNotBlank(query.getEmpName())) {
-			wrapper.like("emp_name", query.getEmpName());
-		}
-		if (StrUtil.isNotBlank(query.getPhone())) {
-			wrapper.like("phone", query.getPhone());
-		}
-		if (query.getStoreId() != null) {
-			wrapper.eq("store_id", query.getStoreId());
-		}
-		if (query.getStatus() != null) {
-			wrapper.eq("status", query.getStatus());
-		}
-		if (StrUtil.isNotBlank(query.getJobTitle())) {
-			wrapper.like("job_title", query.getJobTitle());
-		}
-		applyDataScope(wrapper);
-		wrapper.orderByDesc("id");
+		DataScopeHelper.DataScope scope = resolveDataScope();
+		Specification<Employee> specification = buildEmployeeSpecification(query, scope);
+		PageRequest pageable = PageRequest.of((int) Math.max(current - 1, 0), (int) size,
+				Sort.by(Sort.Direction.DESC, "id"));
 
-		Page<Employee> result = employeeMapper.selectPage(new Page<>(current, size), wrapper);
-		Page<EmployeeVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
-		voPage.setRecords(toEmployeeVOs(result.getRecords()));
-		return voPage;
+		Page<Employee> result = employeeRepository.findAll(specification, pageable);
+		return PageData.of(result, toEmployeeVOs(result.getContent()));
 	}
 
 	@Override
@@ -280,9 +257,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 		employee.setEntryDate(cmd.getEntryDate());
 		employee.setStatus(EmployeeConstants.STATUS_ACTIVE);
 		try {
-			employeeMapper.insert(employee);
+			employeeRepository.save(employee);
 		}
-		catch (DuplicateKeyException e) {
+		catch (DataIntegrityViolationException e) {
 			throw new BizException(ErrorCode.EMP_001);
 		}
 
@@ -302,23 +279,35 @@ public class EmployeeServiceImpl implements EmployeeService {
 		Employee employee = requireEmployee(empId);
 		String beforeJson = JSONUtil.toJsonStr(employee);
 
-		Employee patch = new Employee();
-		patch.setId(empId);
-		patch.setEmpName(cmd.getEmpName());
-		patch.setPhone(cmd.getPhone());
-		patch.setStoreId(cmd.getStoreId());
-		patch.setJobTitle(cmd.getJobTitle());
-		patch.setHealthCertNo(cmd.getHealthCertNo());
-		patch.setHealthCertExpire(cmd.getHealthCertExpire());
-		patch.setEntryDate(cmd.getEntryDate());
-		try {
-			employeeMapper.updateById(patch);
+		if (cmd.getEmpName() != null) {
+			employee.setEmpName(cmd.getEmpName());
 		}
-		catch (DuplicateKeyException e) {
+		if (cmd.getPhone() != null) {
+			employee.setPhone(cmd.getPhone());
+		}
+		if (cmd.getStoreId() != null) {
+			employee.setStoreId(cmd.getStoreId());
+		}
+		if (cmd.getJobTitle() != null) {
+			employee.setJobTitle(cmd.getJobTitle());
+		}
+		if (cmd.getHealthCertNo() != null) {
+			employee.setHealthCertNo(cmd.getHealthCertNo());
+		}
+		if (cmd.getHealthCertExpire() != null) {
+			employee.setHealthCertExpire(cmd.getHealthCertExpire());
+		}
+		if (cmd.getEntryDate() != null) {
+			employee.setEntryDate(cmd.getEntryDate());
+		}
+		try {
+			employeeRepository.save(employee);
+		}
+		catch (DataIntegrityViolationException e) {
 			throw new BizException(ErrorCode.EMP_001);
 		}
 		recordAudit(operatorEmpId, "EMP_UPDATE", TARGET_EMPLOYEE, empId, beforeJson,
-				JSONUtil.toJsonStr(employeeMapper.selectById(empId)));
+				JSONUtil.toJsonStr(employeeRepository.findById(empId).orElse(employee)));
 	}
 
 	@Override
@@ -329,10 +318,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 		}
 		Employee employee = requireEmployee(empId);
 
-		Employee patch = new Employee();
-		patch.setId(empId);
-		patch.setPwdHash(PASSWORD_ENCODER.encode(newPassword));
-		employeeMapper.updateById(patch);
+		employee.setPwdHash(PASSWORD_ENCODER.encode(newPassword));
 
 		stringRedisTemplate
 			.delete(List.of(EmployeeCacheKey.loginFail(employee.getLoginName()),
@@ -356,14 +342,12 @@ public class EmployeeServiceImpl implements EmployeeService {
 			return;
 		}
 
-		Employee patch = new Employee();
-		patch.setId(empId);
-		patch.setStatus(status);
-		employeeMapper.updateById(patch);
+		Integer beforeStatus = employee.getStatus();
+		employee.setStatus(status);
 
 		permissionCacheService.evict(empId);
 		recordAudit(operatorEmpId, "EMP_STATUS", TARGET_EMPLOYEE, empId,
-				JSONUtil.toJsonStr(Map.of("status", employee.getStatus())),
+				JSONUtil.toJsonStr(Map.of("status", beforeStatus)),
 				JSONUtil.toJsonStr(Map.of("status", status)));
 	}
 
@@ -376,12 +360,11 @@ public class EmployeeServiceImpl implements EmployeeService {
 			assertRolesUsable(targets);
 		}
 
-		List<EmployeeRole> bindings = employeeRoleMapper
-			.selectList(new QueryWrapper<EmployeeRole>().eq("employee_id", empId));
+		List<EmployeeRole> bindings = employeeRoleRepository.findAllByEmployeeId(empId);
 		List<Long> before = bindings.stream().map(EmployeeRole::getRoleId).toList();
 		for (EmployeeRole binding : bindings) {
 			if (!targets.contains(binding.getRoleId())) {
-				employeeRoleMapper.deleteById(binding.getId());
+				employeeRoleRepository.softDeleteById(binding.getId());
 			}
 		}
 		List<Long> added = targets.stream().filter(roleId -> !before.contains(roleId)).toList();
@@ -397,7 +380,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (empId == null || amount == null) {
 			return false;
 		}
-		Employee employee = employeeMapper.selectById(empId);
+		Employee employee = employeeRepository.findById(empId).orElse(null);
 		if (employee == null || !Integer.valueOf(EmployeeConstants.STATUS_ACTIVE).equals(employee.getStatus())) {
 			return false;
 		}
@@ -408,9 +391,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 	 * 按工号 / 登录名 / 手机号查找账号
 	 */
 	private Employee findEmployeeByAccount(String account) {
-		return employeeMapper.selectOne(new QueryWrapper<Employee>()
-			.and(wrapper -> wrapper.eq("login_name", account).or().eq("emp_no", account).or().eq("phone", account))
-			.last("LIMIT 1"));
+		return employeeRepository.findFirstByLoginNameOrEmpNoOrPhone(account, account, account).orElse(null);
 	}
 
 	private void recordLoginFail(String failKey, String lockKey) {
@@ -429,7 +410,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 	}
 
 	private Employee requireEmployee(Long empId) {
-		Employee employee = empId == null ? null : employeeMapper.selectById(empId);
+		Employee employee = empId == null ? null : employeeRepository.findById(empId).orElse(null);
 		if (employee == null) {
 			throw new BizException(ErrorCode.COMMON_404, "员工不存在");
 		}
@@ -437,17 +418,15 @@ public class EmployeeServiceImpl implements EmployeeService {
 	}
 
 	private void assertAccountUnique(String empNo, String phone, String loginName) {
-		boolean duplicated = employeeMapper.selectCount(new QueryWrapper<Employee>().eq("emp_no", empNo)) > 0
-				|| employeeMapper.selectCount(new QueryWrapper<Employee>().eq("phone", phone)) > 0
-				|| employeeMapper.selectCount(new QueryWrapper<Employee>().eq("login_name", loginName)) > 0;
+		boolean duplicated = employeeRepository.existsByEmpNo(empNo) || employeeRepository.existsByPhone(phone)
+				|| employeeRepository.existsByLoginName(loginName);
 		if (duplicated) {
 			throw new BizException(ErrorCode.EMP_001);
 		}
 	}
 
 	private void assertRolesUsable(Collection<Long> roleIds) {
-		long enabled = roleMapper.selectCount(
-				new QueryWrapper<Role>().in("id", roleIds).eq("status", EmployeeConstants.ROLE_ENABLED));
+		long enabled = roleRepository.countByIdInAndStatus(roleIds, EmployeeConstants.ROLE_ENABLED);
 		if (enabled != roleIds.size()) {
 			throw new BizException(ErrorCode.EMP_004, "角色不存在或已停用");
 		}
@@ -461,9 +440,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 			binding.setGrantBy(operatorEmpId);
 			binding.setGrantTime(LocalDateTime.now());
 			try {
-				employeeRoleMapper.insert(binding);
+				employeeRoleRepository.save(binding);
 			}
-			catch (DuplicateKeyException ignored) {
+			catch (DataIntegrityViolationException ignored) {
 				// UK(employee_id, role_id) 幂等：绑定已存在即视为成功
 			}
 		}
@@ -481,9 +460,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 	}
 
 	private List<Role> loadActiveRoles(Long empId) {
-		List<EmployeeRole> bindings = employeeRoleMapper
-			.selectList(new QueryWrapper<EmployeeRole>().eq("employee_id", empId));
-		List<Long> roleIds = bindings.stream()
+		List<Long> roleIds = employeeRoleRepository.findAllByEmployeeId(empId)
+			.stream()
 			.map(EmployeeRole::getRoleId)
 			.filter(Objects::nonNull)
 			.distinct()
@@ -491,15 +469,14 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (roleIds.isEmpty()) {
 			return List.of();
 		}
-		return roleMapper
-			.selectList(new QueryWrapper<Role>().in("id", roleIds).eq("status", EmployeeConstants.ROLE_ENABLED));
+		return roleRepository.findAllByIdInAndStatus(roleIds, EmployeeConstants.ROLE_ENABLED);
 	}
 
 	private List<String> loadPermissionCodes(List<Long> roleIds) {
 		if (CollUtil.isEmpty(roleIds)) {
 			return List.of();
 		}
-		List<Long> permIds = rolePermissionMapper.selectList(new QueryWrapper<RolePermission>().in("role_id", roleIds))
+		List<Long> permIds = rolePermissionRepository.findAllByRoleIdIn(roleIds)
 			.stream()
 			.map(RolePermission::getPermId)
 			.filter(Objects::nonNull)
@@ -508,7 +485,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (permIds.isEmpty()) {
 			return List.of();
 		}
-		return permissionMapper.selectList(new QueryWrapper<Permission>().in("id", permIds))
+		return permissionRepository.findAllByIdIn(permIds)
 			.stream()
 			.map(Permission::getPermCode)
 			.toList();
@@ -518,27 +495,52 @@ public class EmployeeServiceImpl implements EmployeeService {
 		if (storeId == null) {
 			return null;
 		}
-		Store store = storeMapper.selectById(storeId);
-		return store == null ? null : store.getStoreName();
+		return storeRepository.findById(storeId).map(Store::getStoreName).orElse(null);
 	}
 
 	/**
-	 * 数据范围（C-PERM@1）：由 DataScopeHelper 解析；无登录上下文（单元测试）不追加条件。
+	 * 数据范围（C-PERM@1）：由 DataScopeHelper 解析；无登录上下文（单元测试）返回 null，不追加条件。
 	 */
-	private void applyDataScope(QueryWrapper<Employee> wrapper) {
+	private DataScopeHelper.DataScope resolveDataScope() {
 		Long empId = currentEmpId();
 		if (empId == null) {
-			return;
+			return null;
 		}
-		DataScopeHelper.DataScope scope = dataScopeHelper.resolve(empId);
-		if (scope.isAll()) {
-			return;
-		}
-		if (scope.isStore() && scope.storeId() != null) {
-			wrapper.eq("store_id", scope.storeId());
-			return;
-		}
-		wrapper.eq("id", empId);
+		return dataScopeHelper.resolve(empId);
+	}
+
+	private Specification<Employee> buildEmployeeSpecification(EmployeeQuery query,
+			DataScopeHelper.DataScope scope) {
+		return (root, criteriaQuery, cb) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			if (StrUtil.isNotBlank(query.getEmpNo())) {
+				predicates.add(cb.like(root.get("empNo"), "%" + query.getEmpNo() + "%"));
+			}
+			if (StrUtil.isNotBlank(query.getEmpName())) {
+				predicates.add(cb.like(root.get("empName"), "%" + query.getEmpName() + "%"));
+			}
+			if (StrUtil.isNotBlank(query.getPhone())) {
+				predicates.add(cb.like(root.get("phone"), "%" + query.getPhone() + "%"));
+			}
+			if (query.getStoreId() != null) {
+				predicates.add(cb.equal(root.get("storeId"), query.getStoreId()));
+			}
+			if (query.getStatus() != null) {
+				predicates.add(cb.equal(root.get("status"), query.getStatus()));
+			}
+			if (StrUtil.isNotBlank(query.getJobTitle())) {
+				predicates.add(cb.like(root.get("jobTitle"), "%" + query.getJobTitle() + "%"));
+			}
+			if (scope != null && !scope.isAll()) {
+				if (scope.isStore() && scope.storeId() != null) {
+					predicates.add(cb.equal(root.get("storeId"), scope.storeId()));
+				}
+				else {
+					predicates.add(cb.equal(root.get("id"), scope.empId()));
+				}
+			}
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
 	}
 
 	private List<EmployeeVO> toEmployeeVOs(List<Employee> employees) {
@@ -552,19 +554,18 @@ public class EmployeeServiceImpl implements EmployeeService {
 			.distinct()
 			.toList();
 		Map<Long, String> storeNames = storeIds.isEmpty() ? Map.of()
-				: storeMapper.selectList(new QueryWrapper<Store>().in("id", storeIds))
+				: storeRepository.findAllByIdIn(storeIds)
 					.stream()
 					.collect(Collectors.toMap(Store::getId, store -> StrUtil.nullToEmpty(store.getStoreName())));
 
-		List<EmployeeRole> bindings = employeeRoleMapper
-			.selectList(new QueryWrapper<EmployeeRole>().in("employee_id", empIds));
+		List<EmployeeRole> bindings = employeeRoleRepository.findAllByEmployeeIdIn(empIds);
 		List<Long> roleIds = bindings.stream()
 			.map(EmployeeRole::getRoleId)
 			.filter(Objects::nonNull)
 			.distinct()
 			.toList();
 		Map<Long, Role> roleMap = roleIds.isEmpty() ? Map.of()
-				: roleMapper.selectList(new QueryWrapper<Role>().in("id", roleIds))
+				: roleRepository.findAllById(roleIds)
 					.stream()
 					.collect(Collectors.toMap(Role::getId, role -> role));
 		Map<Long, List<RoleVO>> rolesByEmployee = bindings.stream()

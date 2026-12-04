@@ -1,13 +1,12 @@
 package com.fci.employee.service;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fci.employee.constant.EmployeeConstants;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.entity.EmployeeRole;
 import com.fci.employee.entity.Role;
-import com.fci.employee.mapper.EmployeeMapper;
-import com.fci.employee.mapper.EmployeeRoleMapper;
-import com.fci.employee.mapper.RoleMapper;
+import com.fci.employee.repository.EmployeeRepository;
+import com.fci.employee.repository.EmployeeRoleRepository;
+import com.fci.employee.repository.RoleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,11 +23,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DataScopeHelper {
 
-	private final EmployeeMapper employeeMapper;
+	private final EmployeeRepository employeeRepository;
 
-	private final EmployeeRoleMapper employeeRoleMapper;
+	private final EmployeeRoleRepository employeeRoleRepository;
 
-	private final RoleMapper roleMapper;
+	private final RoleRepository roleRepository;
 
 	/**
 	 * 解析当前登录员工的数据范围
@@ -39,7 +38,7 @@ public class DataScopeHelper {
 		if (currentEmpId == null) {
 			return new DataScope(EmployeeConstants.SCOPE_SELF, null, null);
 		}
-		Employee employee = employeeMapper.selectById(currentEmpId);
+		Employee employee = employeeRepository.findById(currentEmpId).orElse(null);
 		if (employee == null) {
 			return new DataScope(EmployeeConstants.SCOPE_SELF, currentEmpId, null);
 		}
@@ -54,22 +53,16 @@ public class DataScopeHelper {
 	}
 
 	private Set<String> queryScopes(Long empId) {
-		List<Long> roleIds = employeeRoleMapper
-			.selectList(Wrappers.<EmployeeRole>lambdaQuery()
-				.eq(EmployeeRole::getEmployeeId, empId)
-				.eq(EmployeeRole::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		List<Long> roleIds = employeeRoleRepository.findAllByEmployeeId(empId)
 			.stream()
 			.map(EmployeeRole::getRoleId)
+			.filter(java.util.Objects::nonNull)
 			.distinct()
 			.toList();
 		if (roleIds.isEmpty()) {
 			return Set.of();
 		}
-		return roleMapper
-			.selectList(Wrappers.<Role>lambdaQuery()
-				.in(Role::getId, roleIds)
-				.eq(Role::getStatus, EmployeeConstants.ROLE_ENABLED)
-				.eq(Role::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		return roleRepository.findAllByIdInAndStatus(roleIds, EmployeeConstants.ROLE_ENABLED)
 			.stream()
 			.map(Role::getDataScope)
 			.filter(java.util.Objects::nonNull)

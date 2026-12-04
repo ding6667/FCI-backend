@@ -1,29 +1,34 @@
 package com.fci.employee.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fci.employee.constant.EmployeeConstants;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.constant.EmployeeConstants;
 import com.fci.employee.dto.ApprovalQuery;
 import com.fci.employee.dto.ApprovalResult;
 import com.fci.employee.dto.ApprovalSubmitCmd;
 import com.fci.employee.dto.ApprovalVO;
 import com.fci.employee.dto.OperationLogCmd;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.entity.ApprovalRecord;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.entity.EmployeeRole;
 import com.fci.employee.entity.Role;
+import com.fci.employee.repository.ApprovalRecordRepository;
+import com.fci.employee.repository.EmployeeRepository;
+import com.fci.employee.repository.EmployeeRoleRepository;
+import com.fci.employee.repository.RoleRepository;
 import com.fci.common.exception.BizException;
-import com.fci.employee.mapper.ApprovalRecordMapper;
-import com.fci.employee.mapper.EmployeeMapper;
-import com.fci.employee.mapper.EmployeeRoleMapper;
-import com.fci.employee.mapper.RoleMapper;
 import com.fci.employee.service.ApprovalService;
 import com.fci.employee.service.EmployeeService;
 import com.fci.employee.service.OperationLogService;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +39,14 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 审批服务实现，语义见 design.md §2.2 C-SVC-APR@1 与 §1.3.4。
@@ -80,13 +86,13 @@ public class ApprovalServiceImpl implements ApprovalService {
 
 	private static final int OPERATOR_TYPE_EMPLOYEE = 1;
 
-	private final ApprovalRecordMapper approvalRecordMapper;
+	private final ApprovalRecordRepository approvalRecordRepository;
 
-	private final EmployeeMapper employeeMapper;
+	private final EmployeeRepository employeeRepository;
 
-	private final EmployeeRoleMapper employeeRoleMapper;
+	private final EmployeeRoleRepository employeeRoleRepository;
 
-	private final RoleMapper roleMapper;
+	private final RoleRepository roleRepository;
 
 	private final StringRedisTemplate stringRedisTemplate;
 
@@ -102,7 +108,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 			return pending.getApprovalNo();
 		}
 
-		Employee applicant = employeeMapper.selectById(cmd.getApplyEmpId());
+		Employee applicant = employeeRepository.findById(cmd.getApplyEmpId()).orElse(null);
 		if (applicant == null) {
 			throw new BizException(ErrorCode.APR_001);
 		}
@@ -132,9 +138,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 		}
 
 		try {
-			approvalRecordMapper.insert(record);
+			approvalRecordRepository.save(record);
 		}
-		catch (DuplicateKeyException ex) {
+		catch (DataIntegrityViolationException ex) {
 			// 并发双写：以已存在的待审单兜底，不向调用方抛重复异常
 			ApprovalRecord existing = findPending(cmd.getBizType(), cmd.getBizId());
 			if (existing != null) {
@@ -157,8 +163,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 			throw new IllegalArgumentException("驳回时必须填写审批意见");
 		}
 
-		ApprovalRecord record = approvalRecordMapper
-			.selectOne(Wrappers.<ApprovalRecord>lambdaQuery().eq(ApprovalRecord::getApprovalNo, approvalNo).last("LIMIT 1"));
+		ApprovalRecord record = approvalRecordRepository.findFirstByApprovalNo(approvalNo).orElse(null);
 		if (record == null) {
 			throw new BizException(ErrorCode.APR_003);
 		}
@@ -166,7 +171,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 			throw new BizException(ErrorCode.APR_002);
 		}
 
-		Employee approver = approverEmpId == null ? null : employeeMapper.selectById(approverEmpId);
+		Employee approver = approverEmpId == null ? null : employeeRepository.findById(approverEmpId).orElse(null);
 		if (approver == null || !Integer.valueOf(EmployeeConstants.STATUS_ACTIVE).equals(approver.getStatus())) {
 			throw new BizException(ErrorCode.APR_002);
 		}
@@ -175,14 +180,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 			throw new BizException(ErrorCode.APR_002);
 		}
 
-		int rows = approvalRecordMapper.update(null,
-				Wrappers.<ApprovalRecord>lambdaUpdate()
-					.eq(ApprovalRecord::getApprovalNo, approvalNo)
-					.eq(ApprovalRecord::getApproveResult, APPROVE_PENDING)
-					.eq(ApprovalRecord::getApproverEmpId, approverEmpId)
-					.set(ApprovalRecord::getApproveResult, result.getValue())
-					.set(ApprovalRecord::getApproveTime, LocalDateTime.now())
-					.set(ApprovalRecord::getApproveRemark, remark));
+		LocalDateTime now = LocalDateTime.now();
+		int rows = approvalRecordRepository.decideIfPending(approvalNo, result.getValue(), now, remark,
+				APPROVE_PENDING, approverEmpId);
 		if (rows == 0) {
 			// 条件 UPDATE 未命中：单据已终态，幂等返回，不重复回调业务
 			return;
@@ -190,51 +190,61 @@ public class ApprovalServiceImpl implements ApprovalService {
 
 		record.setApproveResult(result.getValue());
 		record.setApproveRemark(remark);
-		record.setApproveTime(LocalDateTime.now());
+		record.setApproveTime(now);
 		logApproval(record, ACTION_APPROVAL_DECIDE);
 	}
 
 	@Override
 	public boolean checkApproved(String bizType, Long bizId) {
-		Long approved = approvalRecordMapper.selectCount(Wrappers.<ApprovalRecord>lambdaQuery()
-			.eq(ApprovalRecord::getBizType, bizType)
-			.eq(ApprovalRecord::getBizId, bizId)
-			.eq(ApprovalRecord::getApproveResult, ApprovalResult.PASS.getValue()));
-		return approved != null && approved > 0;
+		return approvalRecordRepository.existsByBizTypeAndBizIdAndApproveResult(bizType, bizId,
+				ApprovalResult.PASS.getValue());
 	}
 
 	@Override
-	public Page<ApprovalVO> pageApprovals(ApprovalQuery query) {
-		Page<ApprovalRecord> page = approvalRecordMapper.selectPage(query.toPage(),
-				Wrappers.<ApprovalRecord>lambdaQuery()
-					.eq(StringUtils.hasText(query.getBizType()), ApprovalRecord::getBizType, query.getBizType())
-					.eq(query.getApproveResult() != null, ApprovalRecord::getApproveResult,
-							query.getApproveResult())
-					.eq(query.getApproverEmpId() != null, ApprovalRecord::getApproverEmpId,
-							query.getApproverEmpId())
-					.eq(query.getApplyEmpId() != null, ApprovalRecord::getApplyEmpId, query.getApplyEmpId())
-					.like(StringUtils.hasText(query.getBizNo()), ApprovalRecord::getBizNo, query.getBizNo())
-					.orderByDesc(ApprovalRecord::getId));
+	public PageData<ApprovalVO> pageApprovals(ApprovalQuery query) {
+		Pageable base = query.toPageable();
+		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),
+				Sort.by(Sort.Direction.DESC, "id"));
+		Page<ApprovalRecord> page = approvalRecordRepository.findAll(buildSpecification(query), pageable);
 
-		Page<ApprovalVO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
-		List<ApprovalRecord> records = page.getRecords();
+		List<ApprovalRecord> records = page.getContent();
 		if (records == null || records.isEmpty()) {
-			result.setRecords(Collections.emptyList());
-			return result;
+			return PageData.of(page, Collections.emptyList());
 		}
 
 		Set<Long> empIds = records.stream()
-			.flatMap(r -> java.util.stream.Stream.of(r.getApplyEmpId(), r.getApproverEmpId()))
+			.flatMap(r -> Stream.of(r.getApplyEmpId(), r.getApproverEmpId()))
 			.filter(Objects::nonNull)
 			.collect(Collectors.toSet());
 		Map<Long, String> empNames = empIds.isEmpty() ? Collections.emptyMap()
-				: employeeMapper.selectBatchIds(empIds)
+				: employeeRepository.findAllById(empIds)
 					.stream()
 					.collect(Collectors.toMap(Employee::getId, e -> e.getEmpName() == null ? "" : e.getEmpName(),
 							(a, b) -> a));
 
-		result.setRecords(records.stream().map(r -> toVO(r, empNames)).collect(Collectors.toList()));
-		return result;
+		return PageData.of(page, records.stream().map(r -> toVO(r, empNames)).collect(Collectors.toList()));
+	}
+
+	private Specification<ApprovalRecord> buildSpecification(ApprovalQuery query) {
+		return (root, cq, cb) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			if (StringUtils.hasText(query.getBizType())) {
+				predicates.add(cb.equal(root.get("bizType"), query.getBizType()));
+			}
+			if (query.getApproveResult() != null) {
+				predicates.add(cb.equal(root.get("approveResult"), query.getApproveResult()));
+			}
+			if (query.getApproverEmpId() != null) {
+				predicates.add(cb.equal(root.get("approverEmpId"), query.getApproverEmpId()));
+			}
+			if (query.getApplyEmpId() != null) {
+				predicates.add(cb.equal(root.get("applyEmpId"), query.getApplyEmpId()));
+			}
+			if (StringUtils.hasText(query.getBizNo())) {
+				predicates.add(cb.like(root.get("bizNo"), "%" + query.getBizNo() + "%"));
+			}
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
 	}
 
 	/**
@@ -242,12 +252,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 	 */
 	private Long locateApprover(Employee applicant, BigDecimal amount) {
 		if (applicant.getStoreId() != null) {
-			List<Employee> sameStore = employeeMapper.selectList(Wrappers.<Employee>lambdaQuery()
-				.eq(Employee::getStatus, EmployeeConstants.STATUS_ACTIVE)
-				.eq(Employee::getStoreId, applicant.getStoreId())
-				.ge(Employee::getApprovalLimit, amount)
-				.orderByAsc(Employee::getApprovalLimit)
-				.orderByAsc(Employee::getId));
+			List<Employee> sameStore = employeeRepository
+				.findAllByStatusAndStoreIdAndApprovalLimitGreaterThanEqualOrderByApprovalLimitAscIdAsc(
+						EmployeeConstants.STATUS_ACTIVE, applicant.getStoreId(), amount);
 			for (Employee candidate : sameStore) {
 				if (employeeService.hasPermission(candidate.getId(), PERM_APPROVAL_DECIDE)) {
 					return candidate.getId();
@@ -255,22 +262,17 @@ public class ApprovalServiceImpl implements ApprovalService {
 			}
 		}
 
-		Role adminRole = roleMapper
-			.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getRoleCode, EmployeeConstants.ROLE_CODE_ADMIN).last("LIMIT 1"));
+		Role adminRole = roleRepository.findFirstByRoleCode(EmployeeConstants.ROLE_CODE_ADMIN).orElse(null);
 		if (adminRole != null) {
-			List<Long> adminEmpIds = employeeRoleMapper
-				.selectList(Wrappers.<EmployeeRole>lambdaQuery().eq(EmployeeRole::getRoleId, adminRole.getId()))
+			List<Long> adminEmpIds = employeeRoleRepository.findAllByRoleId(adminRole.getId())
 				.stream()
 				.map(EmployeeRole::getEmployeeId)
 				.filter(Objects::nonNull)
 				.collect(Collectors.toList());
 			if (!adminEmpIds.isEmpty()) {
-				List<Employee> admins = employeeMapper.selectList(Wrappers.<Employee>lambdaQuery()
-					.in(Employee::getId, adminEmpIds)
-					.eq(Employee::getStatus, EmployeeConstants.STATUS_ACTIVE)
-					.ge(Employee::getApprovalLimit, amount)
-					.orderByAsc(Employee::getApprovalLimit)
-					.orderByAsc(Employee::getId));
+				List<Employee> admins = employeeRepository
+					.findAllByIdInAndStatusAndApprovalLimitGreaterThanEqualOrderByApprovalLimitAscIdAsc(
+							adminEmpIds, EmployeeConstants.STATUS_ACTIVE, amount);
 				if (!admins.isEmpty()) {
 					return admins.get(0).getId();
 				}
@@ -281,12 +283,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 	}
 
 	private ApprovalRecord findPending(String bizType, Long bizId) {
-		return approvalRecordMapper.selectOne(Wrappers.<ApprovalRecord>lambdaQuery()
-			.eq(ApprovalRecord::getBizType, bizType)
-			.eq(ApprovalRecord::getBizId, bizId)
-			.eq(ApprovalRecord::getApproveResult, APPROVE_PENDING)
-			.orderByDesc(ApprovalRecord::getId)
-			.last("LIMIT 1"));
+		return approvalRecordRepository
+			.findFirstByBizTypeAndBizIdAndApproveResultOrderByIdDesc(bizType, bizId, APPROVE_PENDING)
+			.orElse(null);
 	}
 
 	/**

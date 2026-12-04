@@ -1,6 +1,6 @@
 package com.fci.employee.service;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.dto.RoleSaveCmd;
 import com.fci.employee.dto.RoleVO;
 
@@ -21,7 +21,7 @@ public interface RoleService {
 	 * @param roleCode 角色编码（模糊）
 	 * @return 角色分页
 	 */
-	Page<RoleVO> pageRoles(long current, long size, String roleName, String roleCode);
+	PageData<RoleVO> pageRoles(long current, long size, String roleName, String roleCode);
 
 	/**
 	 * 新增角色

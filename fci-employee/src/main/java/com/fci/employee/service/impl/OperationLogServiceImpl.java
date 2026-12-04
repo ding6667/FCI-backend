@@ -1,17 +1,21 @@
 package com.fci.employee.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.StringUtils;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.employee.dto.OperationLogCmd;
 import com.fci.employee.dto.OperationLogQuery;
 import com.fci.employee.dto.OperationLogVO;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.entity.OperationLog;
-import com.fci.employee.mapper.OperationLogMapper;
+import com.fci.employee.repository.OperationLogRepository;
 import com.fci.employee.service.OperationLogService;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -20,7 +24,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,10 +37,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OperationLogServiceImpl implements OperationLogService {
 
-
 	private static final int DEFAULT_OPERATOR_TYPE = 1;
 
-	private final OperationLogMapper operationLogMapper;
+	private final OperationLogRepository operationLogRepository;
 
 	@Override
 	public void record(OperationLogCmd cmd) {
@@ -53,8 +56,8 @@ public class OperationLogServiceImpl implements OperationLogService {
 			entity.setTargetId(cmd.getTargetId());
 			entity.setBeforeJson(cmd.getBeforeJson());
 			entity.setAfterJson(cmd.getAfterJson());
-			entity.setClientIp(StringUtils.isNotBlank(cmd.getClientIp()) ? cmd.getClientIp() : resolveClientIp());
-			operationLogMapper.insert(entity);
+			entity.setClientIp(isNotBlank(cmd.getClientIp()) ? cmd.getClientIp() : resolveClientIp());
+			operationLogRepository.save(entity);
 		}
 		catch (Exception ex) {
 			// 审计降级：流水写入失败不得影响主业务，仅记录错误日志
@@ -64,25 +67,39 @@ public class OperationLogServiceImpl implements OperationLogService {
 	}
 
 	@Override
-	public Page<OperationLogVO> pageLogs(OperationLogQuery query) {
+	public PageData<OperationLogVO> pageLogs(OperationLogQuery query) {
 		OperationLogQuery condition = query == null ? new OperationLogQuery() : query;
-		LambdaQueryWrapper<OperationLog> wrapper = new LambdaQueryWrapper<>();
-		wrapper.eq(StringUtils.isNotBlank(condition.getModule()), OperationLog::getModule, condition.getModule())
-			.eq(StringUtils.isNotBlank(condition.getAction()), OperationLog::getAction, condition.getAction())
-			.eq(StringUtils.isNotBlank(condition.getTargetType()), OperationLog::getTargetType,
-					condition.getTargetType())
-			.eq(condition.getTargetId() != null, OperationLog::getTargetId, condition.getTargetId());
 		LocalDateTime start = parseStart(condition.getStartTime());
 		LocalDateTime end = parseEnd(condition.getEndTime());
-		wrapper.ge(start != null, OperationLog::getCreateTime, start)
-			.le(end != null, OperationLog::getCreateTime, end)
-			.orderByDesc(OperationLog::getCreateTime)
-			.orderByDesc(OperationLog::getId);
-		Page<OperationLog> page = operationLogMapper.selectPage(condition.toPage(), wrapper);
-		Page<OperationLogVO> result = new Page<>(page.getCurrent(), page.getSize(), page.getTotal());
-		List<OperationLogVO> records = page.getRecords().stream().map(this::toVO).toList();
-		result.setRecords(records);
-		return result;
+
+		Specification<OperationLog> spec = (root, cq, cb) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			if (isNotBlank(condition.getModule())) {
+				predicates.add(cb.equal(root.get("module"), condition.getModule()));
+			}
+			if (isNotBlank(condition.getAction())) {
+				predicates.add(cb.equal(root.get("action"), condition.getAction()));
+			}
+			if (isNotBlank(condition.getTargetType())) {
+				predicates.add(cb.equal(root.get("targetType"), condition.getTargetType()));
+			}
+			if (condition.getTargetId() != null) {
+				predicates.add(cb.equal(root.get("targetId"), condition.getTargetId()));
+			}
+			if (start != null) {
+				predicates.add(cb.greaterThanOrEqualTo(root.get("createTime"), start));
+			}
+			if (end != null) {
+				predicates.add(cb.lessThanOrEqualTo(root.get("createTime"), end));
+			}
+			return cb.and(predicates.toArray(new Predicate[0]));
+		};
+
+		Pageable base = condition.toPageable();
+		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),
+				Sort.by(Sort.Order.desc("createTime"), Sort.Order.desc("id")));
+		Page<OperationLog> page = operationLogRepository.findAll(spec, pageable);
+		return PageData.of(page, this::toVO);
 	}
 
 	private OperationLogVO toVO(OperationLog source) {
@@ -105,7 +122,7 @@ public class OperationLogServiceImpl implements OperationLogService {
 	 * 起始时间：日期型入参取当日 00:00:00。
 	 */
 	private LocalDateTime parseStart(String text) {
-		if (StringUtils.isBlank(text)) {
+		if (isBlank(text)) {
 			return null;
 		}
 		String value = text.trim();
@@ -122,7 +139,7 @@ public class OperationLogServiceImpl implements OperationLogService {
 	 * 结束时间：日期型入参取当日 23:59:59，保证按天查询包含整天。
 	 */
 	private LocalDateTime parseEnd(String text) {
-		if (StringUtils.isBlank(text)) {
+		if (isBlank(text)) {
 			return null;
 		}
 		String value = text.trim();
@@ -135,6 +152,14 @@ public class OperationLogServiceImpl implements OperationLogService {
 		}
 	}
 
+	private static boolean isBlank(String text) {
+		return text == null || text.isBlank();
+	}
+
+	private static boolean isNotBlank(String text) {
+		return !isBlank(text);
+	}
+
 	private String resolveClientIp() {
 		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
 		if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
@@ -144,7 +169,7 @@ public class OperationLogServiceImpl implements OperationLogService {
 		String[] headers = { "X-Forwarded-For", "X-Real-IP", "Proxy-Client-IP", "WL-Proxy-Client-IP" };
 		for (String header : headers) {
 			String value = request.getHeader(header);
-			if (StringUtils.isNotBlank(value) && !"unknown".equalsIgnoreCase(value)) {
+			if (isNotBlank(value) && !"unknown".equalsIgnoreCase(value)) {
 				int comma = value.indexOf(',');
 				return (comma > 0 ? value.substring(0, comma) : value).trim();
 			}

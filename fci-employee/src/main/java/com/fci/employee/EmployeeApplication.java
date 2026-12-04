@@ -1,6 +1,6 @@
 package com.fci.employee;
 
-import org.mybatis.spring.annotation.MapperScan;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -13,7 +13,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.employee")
-@MapperScan("com.fci.employee.mapper")
+
 public class EmployeeApplication {
 
 	public static void main(String[] args) {

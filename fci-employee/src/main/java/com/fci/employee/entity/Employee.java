@@ -1,12 +1,12 @@
 package com.fci.employee.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -22,13 +22,16 @@ import java.time.LocalDateTime;
  * </p>
  */
 @Data
-@TableName("t_employee")
-public class Employee implements Serializable {
+@Entity
+@Table(name = "t_employee")
+@SQLRestriction("is_deleted = 0")
+public class Employee extends AuditEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@TableId(value = "id", type = IdType.AUTO)
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	private String empNo;
@@ -53,18 +56,36 @@ public class Employee implements Serializable {
 
 	private LocalDate entryDate;
 
+	private String idCard;
+
+	private Integer gender;
+
+	private LocalDate birthDate;
+
+	private String emergencyContact;
+
+	private String emergencyPhone;
+
+	private String address;
+
+	private Integer employmentType;
+
+	private LocalDate probationEnd;
+
+	private LocalDate contractStart;
+
+	private LocalDate contractEnd;
+
+	private LocalDate leaveDate;
+
+	private String leaveReason;
+
+	private Long supervisorId;
+
+	private Integer rehireFlag;
+
 	private Integer status;
 
 	private LocalDateTime lastLoginTime;
-
-	@TableField(fill = FieldFill.INSERT)
-	private LocalDateTime createTime;
-
-	@TableField(fill = FieldFill.INSERT_UPDATE)
-	private LocalDateTime updateTime;
-
-	@TableLogic
-	@TableField(fill = FieldFill.INSERT)
-	private Integer isDeleted;
 
 }

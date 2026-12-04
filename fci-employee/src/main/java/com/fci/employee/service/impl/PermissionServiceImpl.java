@@ -1,9 +1,8 @@
 package com.fci.employee.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.fci.employee.dto.PermissionVO;
 import com.fci.employee.entity.Permission;
-import com.fci.employee.mapper.PermissionMapper;
+import com.fci.employee.repository.PermissionRepository;
 import com.fci.employee.service.PermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,12 +21,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PermissionServiceImpl implements PermissionService {
 
-	private final PermissionMapper permissionMapper;
+	private final PermissionRepository permissionRepository;
 
 	@Override
 	public List<PermissionVO> treePermissions() {
-		List<Permission> permissions = permissionMapper
-			.selectList(new QueryWrapper<Permission>().orderByAsc("sort_order").orderByAsc("id"));
+		List<Permission> permissions = permissionRepository.findAllByOrderBySortOrderAscIdAsc();
 
 		Map<Long, PermissionVO> nodes = new LinkedHashMap<>();
 		for (Permission permission : permissions) {

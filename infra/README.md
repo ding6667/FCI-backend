@@ -135,6 +135,9 @@ rm -rf keys                                # 轮换 JWT 密钥（auth 重启后�
 
 - `infra/keys/` 首次由 `fci-auth` 生成 RSA 密钥对，`fci-gateway` 以只读方式共享同一目录；如需 gateway 先起，其公钥读取带 30s 惰性重试。
 - `sql/fci_employee.sql` 只在 MySQL 数据卷为空时执行一次；改种子后需 `docker compose down -v` 重建。
+- 存量库补拟真演示数据与权限树分组（6 个业务域 + 27 个权限点、18 名员工、18 条审批、45 条日志、排班/考勤/请假/证照）：
+  `docker exec -i mysql-shared mysql -uroot -p123456 fci_employee < sql/V3_0_demo_data.sql`。
+  `fci_employee.sql` 已内置同样的权限分组结构，新建库无需再跑 V3。
 - 内部调用密钥 `FCI_INNER_SECRET` 可用环境变量覆盖（默认 `fci-inner-secret-please-change`，生产必须修改）：
   `FCI_INNER_SECRET=xxxx docker compose up -d`。
 - 数据库账号固定 `root/123456`（compose 内部网络使用 `mysql:3306`）。

@@ -7,6 +7,7 @@ import com.fci.employee.dto.LoginResult;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,7 +42,8 @@ public class AuthQueryController {
 
 	@GetMapping("/employees/{empId}:permissions")
 	@Operation(summary = "员工权限码集合")
-	public ApiResult<List<String>> permissions(@PathVariable Long empId) {
+	public ApiResult<List<String>> permissions(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId) {
 		Long currentEmpId = OperatorContext.currentEmpId();
 		boolean self = currentEmpId != null && empId.equals(currentEmpId);
 		if (!self && !OperatorContext.hasPermission(PERM_EMPLOYEE_LIST)) {

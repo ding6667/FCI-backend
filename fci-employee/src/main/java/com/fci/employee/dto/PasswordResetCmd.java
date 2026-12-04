@@ -20,7 +20,7 @@ public class PasswordResetCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "新口令不能为空")
-	@Schema(description = "新口令（明文，服务端散列后存储）")
+	@Schema(description = "新口令（明文，服务端散列后存储）", example = "123456")
 	private String newPassword;
 
 }

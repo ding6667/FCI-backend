@@ -1,13 +1,14 @@
 package com.fci.employee.controller;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fci.common.api.ApiResult;
-import com.fci.employee.constant.EmployeeConstants;
 import com.fci.employee.dto.InnerUserVO;
 import com.fci.employee.dto.LoginResult;
 import com.fci.employee.entity.Employee;
-import com.fci.employee.mapper.EmployeeMapper;
+import com.fci.employee.repository.EmployeeRepository;
 import com.fci.employee.service.EmployeeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +27,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/inner/employee")
 @RequiredArgsConstructor
+@Tag(name = "内部接口")
 public class InnerEmployeeController {
 
-	private final EmployeeMapper employeeMapper;
+	private final EmployeeRepository employeeRepository;
 
 	private final EmployeeService employeeService;
 
@@ -38,7 +40,9 @@ public class InnerEmployeeController {
 	 * @return 员工身份与权限；未命中为 null
 	 */
 	@GetMapping("/load-user")
-	public ApiResult<InnerUserVO> loadUser(@RequestParam("account") String account) {
+	@Operation(summary = "装载员工身份")
+	public ApiResult<InnerUserVO> loadUser(
+			@Parameter(description = "工号 / 登录名 / 手机号", example = "1001") @RequestParam("account") String account) {
 		Employee employee = findEmployee(account);
 		if (employee == null) {
 			return ApiResult.ok(null);
@@ -60,14 +64,7 @@ public class InnerEmployeeController {
 		if (!StringUtils.hasText(account)) {
 			return null;
 		}
-		return employeeMapper.selectOne(Wrappers.<Employee>lambdaQuery()
-			.eq(Employee::getIsDeleted, EmployeeConstants.NOT_DELETED)
-			.and(wrapper -> wrapper.eq(Employee::getLoginName, account)
-				.or()
-				.eq(Employee::getEmpNo, account)
-				.or()
-				.eq(Employee::getPhone, account))
-			.last("LIMIT 1"));
+		return employeeRepository.findFirstByLoginNameOrEmpNoOrPhone(account, account, account).orElse(null);
 	}
 
 }

@@ -1,15 +1,15 @@
 package com.fci.employee.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDateTime;
 
 /**
  * 操作审计日志（t_operation_log）。
@@ -19,13 +19,15 @@ import java.time.LocalDateTime;
  * </p>
  */
 @Data
-@TableName("t_operation_log")
-public class OperationLog implements Serializable {
+@Entity
+@Table(name = "t_operation_log")
+public class OperationLog extends CreateOnlyEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@TableId(value = "id", type = IdType.AUTO)
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	private Long operatorEmpId;
@@ -40,13 +42,12 @@ public class OperationLog implements Serializable {
 
 	private Long targetId;
 
+	@Column(columnDefinition = "json")
 	private String beforeJson;
 
+	@Column(columnDefinition = "json")
 	private String afterJson;
 
 	private String clientIp;
-
-	@TableField(fill = FieldFill.INSERT)
-	private LocalDateTime createTime;
 
 }

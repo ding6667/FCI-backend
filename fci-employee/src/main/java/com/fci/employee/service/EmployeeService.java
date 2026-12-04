@@ -1,10 +1,10 @@
 package com.fci.employee.service;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.employee.dto.EmployeeQuery;
 import com.fci.employee.dto.EmployeeSaveCmd;
 import com.fci.employee.dto.EmployeeVO;
 import com.fci.employee.dto.LoginResult;
+import com.fci.employee.dto.PageData;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,7 +53,7 @@ public interface EmployeeService {
 	 * @param query 查询条件
 	 * @return 分页结果
 	 */
-	Page<EmployeeVO> pageEmployees(EmployeeQuery query);
+	PageData<EmployeeVO> pageEmployees(EmployeeQuery query);
 
 	/**
 	 * 员工详情

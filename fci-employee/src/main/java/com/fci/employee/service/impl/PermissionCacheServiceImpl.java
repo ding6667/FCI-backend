@@ -1,16 +1,15 @@
 package com.fci.employee.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fci.employee.constant.EmployeeCacheKey;
 import com.fci.employee.constant.EmployeeConstants;
 import com.fci.employee.entity.EmployeeRole;
 import com.fci.employee.entity.Permission;
 import com.fci.employee.entity.Role;
 import com.fci.employee.entity.RolePermission;
-import com.fci.employee.mapper.EmployeeRoleMapper;
-import com.fci.employee.mapper.PermissionMapper;
-import com.fci.employee.mapper.RoleMapper;
-import com.fci.employee.mapper.RolePermissionMapper;
+import com.fci.employee.repository.EmployeeRoleRepository;
+import com.fci.employee.repository.PermissionRepository;
+import com.fci.employee.repository.RolePermissionRepository;
+import com.fci.employee.repository.RoleRepository;
 import com.fci.employee.service.PermissionCacheService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,13 +42,13 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 
 	private final StringRedisTemplate redisTemplate;
 
-	private final EmployeeRoleMapper employeeRoleMapper;
+	private final EmployeeRoleRepository employeeRoleRepository;
 
-	private final RoleMapper roleMapper;
+	private final RoleRepository roleRepository;
 
-	private final RolePermissionMapper rolePermissionMapper;
+	private final RolePermissionRepository rolePermissionRepository;
 
-	private final PermissionMapper permissionMapper;
+	private final PermissionRepository permissionRepository;
 
 	@Override
 	public Set<String> getPermissions(Long empId) {
@@ -103,10 +102,7 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 		if (roleIds == null || roleIds.isEmpty()) {
 			return;
 		}
-		List<Long> empIds = employeeRoleMapper
-			.selectList(Wrappers.<EmployeeRole>lambdaQuery()
-				.in(EmployeeRole::getRoleId, roleIds)
-				.eq(EmployeeRole::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		List<Long> empIds = employeeRoleRepository.findAllByRoleIdIn(roleIds)
 			.stream()
 			.map(EmployeeRole::getEmployeeId)
 			.distinct()
@@ -166,10 +162,7 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 	 * 回源查询：t_employee_role ⋈ t_role ⋈ t_role_permission ⋈ t_permission，过滤软删除与停用角色
 	 */
 	private Set<String> loadPermissions(Long empId) {
-		List<Long> roleIds = employeeRoleMapper
-			.selectList(Wrappers.<EmployeeRole>lambdaQuery()
-				.eq(EmployeeRole::getEmployeeId, empId)
-				.eq(EmployeeRole::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		List<Long> roleIds = employeeRoleRepository.findAllByEmployeeId(empId)
 			.stream()
 			.map(EmployeeRole::getRoleId)
 			.distinct()
@@ -177,21 +170,15 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 		if (roleIds.isEmpty()) {
 			return Collections.emptySet();
 		}
-		List<Long> enabledRoleIds = roleMapper
-			.selectList(Wrappers.<Role>lambdaQuery()
-				.in(Role::getId, roleIds)
-				.eq(Role::getStatus, EmployeeConstants.ROLE_ENABLED)
-				.eq(Role::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		List<Long> enabledRoleIds = roleRepository
+			.findAllByIdInAndStatus(roleIds, EmployeeConstants.ROLE_ENABLED)
 			.stream()
 			.map(Role::getId)
 			.toList();
 		if (enabledRoleIds.isEmpty()) {
 			return Collections.emptySet();
 		}
-		List<Long> permIds = rolePermissionMapper
-			.selectList(Wrappers.<RolePermission>lambdaQuery()
-				.in(RolePermission::getRoleId, enabledRoleIds)
-				.eq(RolePermission::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		List<Long> permIds = rolePermissionRepository.findAllByRoleIdIn(enabledRoleIds)
 			.stream()
 			.map(RolePermission::getPermId)
 			.distinct()
@@ -199,10 +186,7 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 		if (permIds.isEmpty()) {
 			return Collections.emptySet();
 		}
-		return permissionMapper
-			.selectList(Wrappers.<Permission>lambdaQuery()
-				.in(Permission::getId, permIds)
-				.eq(Permission::getIsDeleted, EmployeeConstants.NOT_DELETED))
+		return permissionRepository.findAllByIdIn(permIds)
 			.stream()
 			.map(Permission::getPermCode)
 			.filter(StringUtils::hasText)

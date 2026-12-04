@@ -21,7 +21,7 @@ public class QuotaCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "额度不能为空")
-	@Schema(description = "可自批额度")
+	@Schema(description = "可自批额度", example = "5000")
 	private BigDecimal limit;
 
 }

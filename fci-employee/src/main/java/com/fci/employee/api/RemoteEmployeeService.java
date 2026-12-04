@@ -2,6 +2,7 @@ package com.fci.employee.api;
 
 import com.fci.common.api.ApiResult;
 import com.fci.employee.dto.InnerUserVO;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,6 +25,7 @@ public interface RemoteEmployeeService {
 	 * @return 成功返回 InnerUserVO；未命中返回 {@code data=null}
 	 */
 	@GetMapping("/load-user")
-	ApiResult<InnerUserVO> loadUser(@RequestParam("account") String account);
+	ApiResult<InnerUserVO> loadUser(
+			@Parameter(description = "账号：工号 / 登录名 / 手机号", example = "1001") @RequestParam("account") String account);
 
 }

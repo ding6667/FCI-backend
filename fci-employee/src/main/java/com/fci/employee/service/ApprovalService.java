@@ -1,10 +1,10 @@
 package com.fci.employee.service;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.employee.dto.ApprovalQuery;
 import com.fci.employee.dto.ApprovalResult;
 import com.fci.employee.dto.ApprovalSubmitCmd;
 import com.fci.employee.dto.ApprovalVO;
+import com.fci.employee.dto.PageData;
 
 /**
  * 敏感操作审批服务，对应设计契约 C-SVC-APR@1。
@@ -42,6 +42,6 @@ public interface ApprovalService {
 	 * @param query 查询条件
 	 * @return 分页结果
 	 */
-	Page<ApprovalVO> pageApprovals(ApprovalQuery query);
+	PageData<ApprovalVO> pageApprovals(ApprovalQuery query);
 
 }

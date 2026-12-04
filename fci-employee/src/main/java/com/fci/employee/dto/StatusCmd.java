@@ -20,7 +20,7 @@ public class StatusCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "状态不能为空")
-	@Schema(description = "目标状态：1-在职 2-冻结")
+	@Schema(description = "目标状态：1-在职 2-冻结", example = "1")
 	private Integer status;
 
 }

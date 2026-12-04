@@ -1,17 +1,19 @@
 package com.fci.employee.controller;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.employee.security.OperatorContext;
 import com.fci.common.api.ApiResult;
 import com.fci.employee.dto.AssignRolesCmd;
 import com.fci.employee.dto.EmployeeQuery;
 import com.fci.employee.dto.EmployeeSaveCmd;
 import com.fci.employee.dto.EmployeeVO;
+import com.fci.employee.dto.PageData;
 import com.fci.employee.dto.PasswordResetCmd;
 import com.fci.employee.dto.QuotaCmd;
 import com.fci.employee.dto.StatusCmd;
 import com.fci.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.Data;
@@ -43,14 +45,15 @@ public class EmployeeController {
 	@GetMapping("/page")
 	@PreAuthorize("hasAuthority('employee:list')")
 	@Operation(summary = "员工分页查询")
-	public ApiResult<Page<EmployeeVO>> page(EmployeeQuery query) {
+	public ApiResult<PageData<EmployeeVO>> page(EmployeeQuery query) {
 		return ApiResult.ok(employeeService.pageEmployees(query));
 	}
 
 	@GetMapping("/{empId}")
 	@PreAuthorize("hasAuthority('employee:list')")
 	@Operation(summary = "员工详情")
-	public ApiResult<EmployeeVO> get(@PathVariable Long empId) {
+	public ApiResult<EmployeeVO> get(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId) {
 		return ApiResult.ok(employeeService.getEmployee(empId));
 	}
 
@@ -64,7 +67,9 @@ public class EmployeeController {
 	@PutMapping("/{empId}")
 	@PreAuthorize("hasAuthority('employee:edit')")
 	@Operation(summary = "员工资料变更")
-	public ApiResult<Void> update(@PathVariable Long empId, @Valid @RequestBody EmployeeSaveCmd cmd) {
+	public ApiResult<Void> update(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@Valid @RequestBody EmployeeSaveCmd cmd) {
 		employeeService.updateEmployee(empId, cmd, operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -72,7 +77,9 @@ public class EmployeeController {
 	@PutMapping("/{empId}/password")
 	@PreAuthorize("hasAuthority('employee:reset')")
 	@Operation(summary = "重置口令")
-	public ApiResult<Void> resetPassword(@PathVariable Long empId, @Valid @RequestBody PasswordResetCmd cmd) {
+	public ApiResult<Void> resetPassword(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@Valid @RequestBody PasswordResetCmd cmd) {
 		employeeService.resetPassword(empId, cmd.getNewPassword(), operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -80,7 +87,9 @@ public class EmployeeController {
 	@PutMapping("/{empId}/status")
 	@PreAuthorize("hasAuthority('employee:edit')")
 	@Operation(summary = "冻结 / 解冻")
-	public ApiResult<Void> changeStatus(@PathVariable Long empId, @Valid @RequestBody StatusCmd cmd) {
+	public ApiResult<Void> changeStatus(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@Valid @RequestBody StatusCmd cmd) {
 		employeeService.changeStatus(empId, cmd.getStatus(), operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -88,7 +97,9 @@ public class EmployeeController {
 	@PostMapping("/{empId}:disable-on-leave")
 	@PreAuthorize("hasAuthority('employee:leave')")
 	@Operation(summary = "离职停用")
-	public ApiResult<Void> disableOnLeave(@PathVariable Long empId, @RequestBody(required = false) LeaveCmd cmd) {
+	public ApiResult<Void> disableOnLeave(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@RequestBody(required = false) LeaveCmd cmd) {
 		employeeService.disableOnLeave(empId, cmd == null ? null : cmd.getLeaveDate());
 		return ApiResult.ok();
 	}
@@ -96,7 +107,9 @@ public class EmployeeController {
 	@PutMapping("/{empId}/approval-limit")
 	@PreAuthorize("hasAuthority('employee:quota')")
 	@Operation(summary = "设置授权额度")
-	public ApiResult<Void> setApprovalLimit(@PathVariable Long empId, @Valid @RequestBody QuotaCmd cmd) {
+	public ApiResult<Void> setApprovalLimit(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@Valid @RequestBody QuotaCmd cmd) {
 		employeeService.setApprovalLimit(empId, cmd.getLimit(), operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -104,7 +117,9 @@ public class EmployeeController {
 	@PutMapping("/{empId}/roles")
 	@PreAuthorize("hasAuthority('employee:grant')")
 	@Operation(summary = "员工授权")
-	public ApiResult<Void> assignRoles(@PathVariable Long empId, @RequestBody AssignRolesCmd cmd) {
+	public ApiResult<Void> assignRoles(
+			@Parameter(description = "员工ID", example = "1") @PathVariable Long empId,
+			@RequestBody AssignRolesCmd cmd) {
 		employeeService.assignRoles(empId, cmd.getRoleIds(), operatorEmpId());
 		return ApiResult.ok();
 	}
@@ -119,6 +134,7 @@ public class EmployeeController {
 	@Data
 	public static class LeaveCmd {
 
+		@Schema(description = "离职日期", example = "2026-11-30")
 		private LocalDate leaveDate;
 
 	}

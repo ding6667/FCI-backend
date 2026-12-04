@@ -26,7 +26,17 @@ public enum ErrorCode {
 
     APR_001("APR_001", "审批链缺失", HttpStatus.OK),
     APR_002("APR_002", "越权裁决或额度不足", HttpStatus.OK),
-    APR_003("APR_003", "审批单不存在或已完结", HttpStatus.OK);
+    APR_003("APR_003", "审批单不存在或已完结", HttpStatus.OK),
+
+    HR_001("HR_001", "当日已有排班，不能重复排班", HttpStatus.OK),
+    HR_002("HR_002", "排班规则不满足（连续工作/周工时/最少在岗）", HttpStatus.OK),
+    HR_003("HR_003", "无有效健康证，禁止排班上岗", HttpStatus.OK),
+    HR_004("HR_004", "请假时长超出可用余额", HttpStatus.OK),
+    HR_005("HR_005", "请假时间与已发布排班冲突", HttpStatus.OK),
+    HR_006("HR_006", "考勤已锁定，不可修改", HttpStatus.OK),
+    HR_007("HR_007", "证照不存在或已过期", HttpStatus.OK),
+    HR_008("HR_008", "换班时间与已有排班重叠", HttpStatus.OK),
+    HR_009("HR_009", "班次已被排班引用，禁止删除", HttpStatus.OK);
 
     private final String code;
     private final String message;

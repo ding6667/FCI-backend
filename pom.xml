@@ -18,6 +18,12 @@
         <module>fci-gateway</module>
         <module>fci-auth</module>
         <module>fci-employee</module>
+        <module>fci-store</module>
+        <module>fci-store/fci-store-core</module>
+        <module>fci-store/fci-store-api</module>
+        <module>fci-omp</module>
+        <module>fci-omp/fci-omp-core</module>
+        <module>fci-omp/fci-omp-api</module>
     </modules>
 
     <properties>

@@ -1,0 +1,74 @@
+package com.fci.art.controller;
+
+import com.fci.art.dto.ProductSaveCmd;
+import com.fci.art.dto.ProductVO;
+import com.fci.art.service.ProductService;
+import com.fci.common.api.ApiResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 商品 SPU 接口（REQ-PROD-001 档案、REQ-PROD-006 上架、REQ-PROD-007 下架，UC-ART-001/009）。
+ *
+ * @author fci
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/products")
+@Tag(name = "商品档案")
+public class ProductController {
+
+	private final ProductService productService;
+
+	@PostMapping
+	@Operation(summary = "新建或修改商品档案（编码唯一，四态状态机）")
+	public ApiResult<Long> save(@Valid @RequestBody ProductSaveCmd cmd) {
+		return ApiResult.ok(productService.save(cmd));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(summary = "商品详情")
+	public ApiResult<ProductVO> getById(@Parameter(description = "商品ID", example = "1") @PathVariable Long id) {
+		return ApiResult.ok(productService.getById(id));
+	}
+
+	@GetMapping
+	@Operation(summary = "商品分页列表（分类/状态/名称筛选）")
+	public ApiResult<Page<ProductVO>> list(
+			@Parameter(description = "分类ID", example = "12") @RequestParam(required = false) Long categoryId,
+			@Parameter(description = "状态：0-草稿 1-在库 2-销售中 3-已下架", example = "2")
+			@RequestParam(required = false) Byte status,
+			@Parameter(description = "名称关键词", example = "车厘子") @RequestParam(required = false) String keyword,
+			@Parameter(description = "页码，从0开始", example = "0") @RequestParam(defaultValue = "0") int page,
+			@Parameter(description = "每页条数", example = "20") @RequestParam(defaultValue = "20") int size) {
+		return ApiResult.ok(productService.list(categoryId, status, keyword, page, size));
+	}
+
+	@PostMapping("/{id}/on-stock")
+	@Operation(summary = "入库（草稿→在库）")
+	public ApiResult<Void> onStock(@PathVariable Long id) {
+		productService.onStock(id);
+		return ApiResult.ok();
+	}
+
+	@PostMapping("/{id}/on-shelf")
+	@Operation(summary = "上架销售（在库/已下架→销售中）")
+	public ApiResult<Void> onShelf(@PathVariable Long id) {
+		productService.onShelf(id);
+		return ApiResult.ok();
+	}
+
+	@PostMapping("/{id}/off-shelf")
+	@Operation(summary = "下架停售（销售中→已下架）")
+	public ApiResult<Void> offShelf(@PathVariable Long id,
+			@Parameter(description = "下架原因", example = "季节结束") @RequestParam(required = false) String reason) {
+		productService.offShelf(id, reason);
+		return ApiResult.ok();
+	}
+
+}

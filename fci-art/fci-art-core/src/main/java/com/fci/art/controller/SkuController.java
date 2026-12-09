@@ -1,0 +1,62 @@
+package com.fci.art.controller;
+
+import com.fci.art.dto.SkuSaveCmd;
+import com.fci.art.dto.SkuVO;
+import com.fci.art.service.SkuService;
+import com.fci.common.api.ApiResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * SKU 接口（REQ-PROD-001 档案、REQ-PROD-004 散称计量与皮重、REQ-PROD-005 售价与会员价）。
+ *
+ * @author fci
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/skus")
+@Tag(name = "商品SKU")
+public class SkuController {
+
+	private final SkuService skuService;
+
+	@PostMapping
+	@Operation(summary = "新建或修改SKU（编码/条码唯一，BR-14 成本保护线）")
+	public ApiResult<Long> save(@Valid @RequestBody SkuSaveCmd cmd) {
+		return ApiResult.ok(skuService.save(cmd));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(summary = "SKU 详情（含可售判定）")
+	public ApiResult<SkuVO> getById(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
+		return ApiResult.ok(skuService.getById(id));
+	}
+
+	@GetMapping
+	@Operation(summary = "按商品列 SKU")
+	public ApiResult<List<SkuVO>> listByProduct(
+			@Parameter(description = "商品ID", example = "1") @RequestParam Long productId) {
+		return ApiResult.ok(skuService.listByProduct(productId));
+	}
+
+	@PostMapping("/{id}/on-shelf")
+	@Operation(summary = "上架 SKU（商品须销售中）")
+	public ApiResult<Void> onShelf(@PathVariable Long id) {
+		skuService.onShelf(id);
+		return ApiResult.ok();
+	}
+
+	@PostMapping("/{id}/off-shelf")
+	@Operation(summary = "下架 SKU")
+	public ApiResult<Void> offShelf(@PathVariable Long id) {
+		skuService.offShelf(id);
+		return ApiResult.ok();
+	}
+
+}

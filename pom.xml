@@ -28,6 +28,8 @@
         <module>fci-omp/fci-omp-api</module>
         <module>fci-pur</module>
         <module>fci-stk</module>
+        <module>fci-art</module>
+        <module>fci-oms</module>
     </modules>
 
     <properties>

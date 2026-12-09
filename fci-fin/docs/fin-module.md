@@ -93,3 +93,20 @@ Swagger 直连时在 Authorize 弹窗填 `X-User-Id` 与 `X-Perms`（逗号分�
 3. 渠道 SDK 验签与预下单/调起参数（当前为演示实现）。
 4. 电子发票平台对接（当前维护状态机与留痕）。
 5. 系统单边差异（`match_status=3`）的补建逻辑依赖订单域流水，待订单域落地后补齐。
+
+## 9. Docker 运行（推荐）
+
+仓库 `infra/` 已提供团队编排；CRM/FIN 通过叠加文件 `infra/docker-compose.crm-fin.yml` 接入，不改动团队基础编排：
+
+```bash
+cd fci-backend
+mvn -DskipTests package          # 产出 fci-fin/target/fci-fin.jar
+cd infra
+docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml up -d --build \
+  mysql-shared redis-shared nacos-standalone nacos-init fci-crm fci-fin
+```
+
+- MySQL 宿主端口映射为 **3307**（3306 常被本机 MySQL 占用），容器间仍走 `mysql-shared:3306`；
+- MySQL 数据卷首次初始化时自动追加执行 `docs/ddl/fci_fin.sql`（含 `CREATE DATABASE IF NOT EXISTS`，可重复导入）；
+- 就绪检查：`curl http://localhost:9102/actuator/health`；Swagger：`http://localhost:9102/swagger-ui.html`；
+- 重置数据：`docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml down -v`（连同团队库一起重建）。

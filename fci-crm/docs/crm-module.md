@@ -74,3 +74,20 @@
 1. `RemoteOrderService`（订单域未落地）：注销校验、RFM 标签。
 2. `RemoteApprovalService`：积分/发券/触达预算审批，审批通过后回填 `approval_id`。
 3. 触达回执的到达/点击回执由消息通道（短信/小程序订阅消息）推送，当前仅落库统计。
+
+## 8. Docker 运行（推荐）
+
+仓库 `infra/` 已提供团队编排；CRM/FIN 通过叠加文件 `infra/docker-compose.crm-fin.yml` 接入，不改动团队基础编排：
+
+```bash
+cd fci-backend
+mvn -DskipTests package          # 产出 fci-crm/target/fci-crm.jar
+cd infra
+docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml up -d --build \
+  mysql-shared redis-shared nacos-standalone nacos-init fci-crm fci-fin
+```
+
+- MySQL 宿主端口映射为 **3307**（3306 常被本机 MySQL 占用），容器间仍走 `mysql-shared:3306`；
+- MySQL 数据卷首次初始化时自动追加执行 `docs/ddl/fci_crm.sql`（含 `CREATE DATABASE IF NOT EXISTS`，可重复导入）；
+- 就绪检查：`curl http://localhost:9101/actuator/health`；Swagger：`http://localhost:9101/swagger-ui.html`；
+- 重置数据：`docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml down -v`（连同团队库一起重建）。

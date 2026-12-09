@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.fci.common.entity.AuditEntity;
 import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -25,7 +26,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "t_employee")
 @SQLRestriction("is_deleted = 0")
-public class Employee extends AuditEntity implements Serializable {
+public class Employee extends com.fci.common.entity.AuditEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;

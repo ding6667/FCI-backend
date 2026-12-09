@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.fci.common.entity.AuditEntity;
 import lombok.Data;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -23,7 +24,7 @@ import java.math.BigDecimal;
 @Entity
 @Table(name = "t_leave_balance")
 @SQLRestriction("is_deleted = 0")
-public class LeaveBalance extends AuditEntity implements Serializable {
+public class LeaveBalance extends com.fci.common.entity.AuditEntity implements Serializable {
 
 	@Serial
 	private static final long serialVersionUID = 1L;

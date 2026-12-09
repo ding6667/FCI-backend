@@ -41,11 +41,7 @@ CREATE TABLE `t_order` (
   KEY `idx_order_member` (`member_id`, `create_time`),
   KEY `idx_order_store_status` (`store_id`, `status`, `create_time`),
   KEY `idx_order_timeout` (`status`, `expire_pay_time`),
-  KEY `idx_order_channel_date` (`channel`, `create_time`),
-  CONSTRAINT `fk_order_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_order_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_order_platform_id` FOREIGN KEY (`platform_id`) REFERENCES `t_platform` (`id`),
-  CONSTRAINT `fk_order_member_coupon_id` FOREIGN KEY (`member_coupon_id`) REFERENCES `t_member_coupon` (`id`)
+  KEY `idx_order_channel_date` (`channel`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单主表';
 
 -- [OMS 备货交付与售后] t_order_item | 订单明细行
@@ -80,11 +76,7 @@ CREATE TABLE `t_order_item` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_line` (`order_id`, `line_no`),
   KEY `idx_oi_sku` (`sku_id`),
-  KEY `idx_oi_batch` (`batch_id`),
-  CONSTRAINT `fk_order_item_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_order_item_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_order_item_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_order_item_replace_sku_id` FOREIGN KEY (`replace_sku_id`) REFERENCES `t_sku` (`id`)
+  KEY `idx_oi_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单明细行';
 
 -- [OMS 备货交付与售后] t_order_discount | 优惠与计价快照
@@ -107,8 +99,7 @@ CREATE TABLE `t_order_discount` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_discount_seq` (`order_id`, `discount_seq`),
-  KEY `idx_discount_ref` (`ref_no`),
-  CONSTRAINT `fk_order_discount_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`)
+  KEY `idx_discount_ref` (`ref_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠与计价快照';
 
 -- [OMS 备货交付与售后] t_order_status_log | 订单状态流转日志
@@ -153,11 +144,7 @@ CREATE TABLE `t_pick_task` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_pick_task_task_no` (`task_no`),
   KEY `idx_pick_store_status` (`store_id`, `status`, `create_time`),
-  KEY `idx_pick_order` (`order_id`),
-  CONSTRAINT `fk_pick_task_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_pick_task_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_pick_task_picker_emp_id` FOREIGN KEY (`picker_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_pick_task_checker_emp_id` FOREIGN KEY (`checker_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_pick_order` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='拣货与复核任务';
 
 -- [OMS 备货交付与售后] t_delivery_order | 配送与签收
@@ -191,12 +178,7 @@ CREATE TABLE `t_delivery_order` (
   UNIQUE KEY `uk_delivery_order_delivery_no` (`delivery_no`),
   KEY `idx_delivery_order` (`order_id`),
   KEY `idx_delivery_overtime` (`sign_status`, `promise_arrive_time`),
-  KEY `idx_delivery_rider` (`rider_emp_id`, `dispatch_time`),
-  CONSTRAINT `fk_delivery_order_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_delivery_order_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_delivery_order_platform_id` FOREIGN KEY (`platform_id`) REFERENCES `t_platform` (`id`),
-  CONSTRAINT `fk_delivery_order_area_id` FOREIGN KEY (`area_id`) REFERENCES `t_delivery_area` (`id`),
-  CONSTRAINT `fk_delivery_order_rider_emp_id` FOREIGN KEY (`rider_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_delivery_rider` (`rider_emp_id`, `dispatch_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='配送与签收';
 
 -- [OMS 备货交付与售后] t_after_sale_ticket | 售后工单
@@ -233,15 +215,7 @@ CREATE TABLE `t_after_sale_ticket` (
   UNIQUE KEY `uk_after_sale_ticket_ticket_no` (`ticket_no`),
   KEY `idx_ticket_order` (`order_id`),
   KEY `idx_ticket_batch` (`batch_id`),
-  KEY `idx_ticket_deadline` (`status`, `deadline`),
-  CONSTRAINT `fk_after_sale_ticket_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_order_item_id` FOREIGN KEY (`order_item_id`) REFERENCES `t_order_item` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_handler_emp_id` FOREIGN KEY (`handler_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_after_sale_ticket_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_ticket_deadline` (`status`, `deadline`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='售后工单';
 
 -- [OMS 备货交付与售后] t_refund_record | 退款流水
@@ -270,11 +244,7 @@ CREATE TABLE `t_refund_record` (
   UNIQUE KEY `uk_refund_record_refund_no` (`refund_no`),
   UNIQUE KEY `uk_refund_record_idempotent_key` (`idempotent_key`),
   KEY `idx_refund_order` (`order_id`),
-  KEY `idx_refund_status` (`refund_status`, `apply_time`),
-  CONSTRAINT `fk_refund_record_ticket_id` FOREIGN KEY (`ticket_id`) REFERENCES `t_after_sale_ticket` (`id`),
-  CONSTRAINT `fk_refund_record_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_refund_record_pay_id` FOREIGN KEY (`pay_id`) REFERENCES `t_payment` (`id`),
-  CONSTRAINT `fk_refund_record_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`)
+  KEY `idx_refund_status` (`refund_status`, `apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款流水';
 
 -- [OMS 备货交付与售后] t_compensation | 赔付与补偿发放
@@ -303,14 +273,7 @@ CREATE TABLE `t_compensation` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_compensation_comp_no` (`comp_no`),
   KEY `idx_comp_member` (`member_id`, `occur_time`),
-  KEY `idx_comp_reason` (`reason_code`, `comp_amount`),
-  CONSTRAINT `fk_compensation_ticket_id` FOREIGN KEY (`ticket_id`) REFERENCES `t_after_sale_ticket` (`id`),
-  CONSTRAINT `fk_compensation_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_compensation_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_compensation_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `t_coupon` (`id`),
-  CONSTRAINT `fk_compensation_member_coupon_id` FOREIGN KEY (`member_coupon_id`) REFERENCES `t_member_coupon` (`id`),
-  CONSTRAINT `fk_compensation_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`),
-  CONSTRAINT `fk_compensation_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_comp_reason` (`reason_code`, `comp_amount`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='赔付与补偿发放';
 
 

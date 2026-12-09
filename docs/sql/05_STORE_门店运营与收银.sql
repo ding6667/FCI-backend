@@ -1,4 +1,6 @@
 -- ═══════════ STORE 门店运营与收银（指导书口径：STORE）═══════════
+-- ★ 权威源声明：本文件中的 `t_store` 是门店档案的唯一权威源，落库于 `fci-store` 库；
+--   `fci_employee` 库不再建 t_store 表，其 `t_employee.store_id` 仅是指向本表的逻辑外键（不建外键约束）。
 -- [STORE 门店运营与收银] t_store | 门店档案
 --   存储：D5 ｜ 业务规则：BR-15 ｜ 系统用例：UC-STORE-001 UC-SUP-08
 CREATE TABLE `t_store` (
@@ -45,8 +47,7 @@ CREATE TABLE `t_store_license` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_license_store` (`store_id`, `license_type`),
-  KEY `idx_license_expire` (`valid_to`, `verify_status`),
-  CONSTRAINT `fk_store_license_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_license_expire` (`valid_to`, `verify_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门店证照';
 
 -- [STORE 门店运营与收银] t_food_safety_ledger | 食安台账
@@ -68,11 +69,7 @@ CREATE TABLE `t_food_safety_ledger` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_ledger_store_date` (`store_id`, `biz_date`, `ledger_type`),
-  KEY `idx_ledger_batch` (`batch_id`),
-  CONSTRAINT `fk_food_safety_ledger_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_food_safety_ledger_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_food_safety_ledger_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_food_safety_ledger_checker_emp_id` FOREIGN KEY (`checker_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_ledger_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='食安台账';
 
 -- [STORE 门店运营与收银] t_counter | 收银台与设备
@@ -93,8 +90,7 @@ CREATE TABLE `t_counter` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_counter_counter_code` (`counter_code`),
-  KEY `idx_counter_store` (`store_id`, `status`),
-  CONSTRAINT `fk_counter_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_counter_store` (`store_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银台与设备';
 
 -- [STORE 门店运营与收银] t_counter_shift | 收银台班次岗位表（BCNF 分解表1）
@@ -113,11 +109,7 @@ CREATE TABLE `t_counter_shift` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_counter_shift` (`counter_id`, `shift_date`, `shift_time`),
-  KEY `idx_shift_store_date` (`store_id`, `shift_date`),
-  CONSTRAINT `fk_counter_shift_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`),
-  CONSTRAINT `fk_counter_shift_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_counter_shift_cashier_emp_id` FOREIGN KEY (`cashier_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_counter_shift_scheduled_by` FOREIGN KEY (`scheduled_by`) REFERENCES `t_employee` (`id`)
+  KEY `idx_shift_store_date` (`store_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银台班次岗位表（BCNF 分解表1）';
 
 -- [STORE 门店运营与收银] t_cashier_shift_detail | 收银员排班明细表（BCNF 分解表2）
@@ -137,9 +129,7 @@ CREATE TABLE `t_cashier_shift_detail` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_cashier_shift` (`cashier_emp_id`, `counter_id`, `shift_date`, `shift_time`),
-  KEY `idx_csd_emp` (`cashier_emp_id`, `shift_date`),
-  CONSTRAINT `fk_cashier_shift_detail_cashier_emp_id` FOREIGN KEY (`cashier_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_cashier_shift_detail_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`)
+  KEY `idx_csd_emp` (`cashier_emp_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银员排班明细表（BCNF 分解表2）';
 
 -- [STORE 门店运营与收银] t_shift_handover | 交接班记录
@@ -165,12 +155,7 @@ CREATE TABLE `t_shift_handover` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_handover` (`counter_id`, `shift_date`, `shift_time`),
-  KEY `idx_handover_store` (`store_id`, `shift_date`),
-  CONSTRAINT `fk_shift_handover_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_shift_handover_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`),
-  CONSTRAINT `fk_shift_handover_from_emp_id` FOREIGN KEY (`from_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_shift_handover_to_emp_id` FOREIGN KEY (`to_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_shift_handover_checker_emp_id` FOREIGN KEY (`checker_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_handover_store` (`store_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='交接班记录';
 
 -- [STORE 门店运营与收银] t_weighing_record | 称重与复秤记录
@@ -199,12 +184,7 @@ CREATE TABLE `t_weighing_record` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_weighing_record_weigh_no` (`weigh_no`),
   KEY `idx_weigh_order` (`order_id`),
-  KEY `idx_weigh_sku_time` (`sku_id`, `create_time`),
-  CONSTRAINT `fk_weighing_record_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_weighing_record_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`),
-  CONSTRAINT `fk_weighing_record_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_weighing_record_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_weighing_record_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_weigh_sku_time` (`sku_id`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='称重与复秤记录';
 
 -- [STORE 门店运营与收银] t_daily_settlement | 日结单与长短款核对
@@ -235,12 +215,7 @@ CREATE TABLE `t_daily_settlement` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_settlement` (`store_id`, `counter_id`, `biz_date`, `cashier_emp_id`),
-  KEY `idx_settlement_date` (`biz_date`, `status`),
-  CONSTRAINT `fk_daily_settlement_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_daily_settlement_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`),
-  CONSTRAINT `fk_daily_settlement_cashier_emp_id` FOREIGN KEY (`cashier_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_daily_settlement_checker_emp_id` FOREIGN KEY (`checker_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_daily_settlement_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_settlement_date` (`biz_date`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='日结单与长短款核对';
 
 -- [STORE 门店运营与收银] t_reservation | 店内预订与定金锁货
@@ -266,11 +241,7 @@ CREATE TABLE `t_reservation` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_reservation_book_no` (`book_no`),
   KEY `idx_reservation_member` (`member_id`, `status`),
-  KEY `idx_reservation_deadline` (`status`, `pickup_deadline`),
-  CONSTRAINT `fk_reservation_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_reservation_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_reservation_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_reservation_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`)
+  KEY `idx_reservation_deadline` (`status`, `pickup_deadline`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='店内预订与定金锁货';
 
 

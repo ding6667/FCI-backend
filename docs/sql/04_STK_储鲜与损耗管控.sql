@@ -31,13 +31,7 @@ CREATE TABLE `t_batch` (
   UNIQUE KEY `uk_batch_batch_no` (`batch_no`),
   KEY `idx_batch_pick` (`sku_id`, `store_id`, `remaining_days`),
   KEY `idx_batch_expiry` (`status`, `expire_date`),
-  KEY `idx_batch_supplier` (`supplier_id`),
-  CONSTRAINT `fk_batch_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_batch_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_batch_shelf_position_id` FOREIGN KEY (`shelf_position_id`) REFERENCES `t_shelf_position` (`id`),
-  CONSTRAINT `fk_batch_receipt_id` FOREIGN KEY (`receipt_id`) REFERENCES `t_goods_receipt` (`id`),
-  CONSTRAINT `fk_batch_po_id` FOREIGN KEY (`po_id`) REFERENCES `t_purchase_order` (`id`),
-  CONSTRAINT `fk_batch_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`)
+  KEY `idx_batch_supplier` (`supplier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存批次（效期与追溯主键）';
 
 -- [STK 储鲜与损耗管控] t_inventory | 库存汇总（SKU×门店）
@@ -60,9 +54,7 @@ CREATE TABLE `t_inventory` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_inventory_sku_store` (`sku_id`, `store_id`),
-  KEY `idx_inventory_store` (`store_id`, `warn_flag`),
-  CONSTRAINT `fk_inventory_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_inventory_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_inventory_store` (`store_id`, `warn_flag`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存汇总（SKU×门店）';
 
 -- [STK 储鲜与损耗管控] t_inventory_lock | 库存锁定与释放记录
@@ -89,10 +81,7 @@ CREATE TABLE `t_inventory_lock` (
   UNIQUE KEY `uk_inventory_lock_lock_no` (`lock_no`),
   KEY `idx_lock_order` (`order_id`),
   KEY `idx_lock_timeout` (`status`, `release_time`),
-  KEY `idx_lock_batch` (`batch_id`, `status`),
-  CONSTRAINT `fk_inventory_lock_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_inventory_lock_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_inventory_lock_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_lock_batch` (`batch_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存锁定与释放记录';
 
 -- [STK 储鲜与损耗管控] t_inventory_log | 库存变动流水（审计与BI数据源）
@@ -114,11 +103,7 @@ CREATE TABLE `t_inventory_log` (
   PRIMARY KEY (`id`),
   KEY `idx_log_sku_time` (`sku_id`, `create_time`),
   KEY `idx_log_ref` (`ref_type`, `ref_no`),
-  KEY `idx_log_store_time` (`store_id`, `change_type`, `create_time`),
-  CONSTRAINT `fk_inventory_log_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_inventory_log_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_inventory_log_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_inventory_log_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_log_store_time` (`store_id`, `change_type`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存变动流水（审计与BI数据源）';
 
 -- [STK 储鲜与损耗管控] t_transfer_order | 库存调拨单
@@ -148,11 +133,7 @@ CREATE TABLE `t_transfer_order` (
   UNIQUE KEY `uk_transfer_order_transfer_no` (`transfer_no`),
   KEY `idx_transfer_from` (`from_store_id`, `status`),
   KEY `idx_transfer_to` (`to_store_id`, `status`),
-  KEY `idx_transfer_status` (`status`, `create_time`),
-  CONSTRAINT `fk_transfer_order_from_store_id` FOREIGN KEY (`from_store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_transfer_order_to_store_id` FOREIGN KEY (`to_store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_transfer_order_apply_emp_id` FOREIGN KEY (`apply_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_transfer_order_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_transfer_status` (`status`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存调拨单';
 
 -- [STK 储鲜与损耗管控] t_transfer_item | 调拨明细（按批次）
@@ -174,10 +155,7 @@ CREATE TABLE `t_transfer_item` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_transfer_batch` (`transfer_id`, `batch_id`),
-  KEY `idx_ti_sku` (`sku_id`),
-  CONSTRAINT `fk_transfer_item_transfer_id` FOREIGN KEY (`transfer_id`) REFERENCES `t_transfer_order` (`id`),
-  CONSTRAINT `fk_transfer_item_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_transfer_item_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`)
+  KEY `idx_ti_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='调拨明细（按批次）';
 
 -- [STK 储鲜与损耗管控] t_stocktake | 盘点单
@@ -203,11 +181,7 @@ CREATE TABLE `t_stocktake` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_stocktake_stocktake_no` (`stocktake_no`),
   KEY `idx_stocktake_store` (`store_id`, `plan_date`),
-  KEY `idx_stocktake_status` (`status`),
-  CONSTRAINT `fk_stocktake_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_stocktake_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_stocktake_checker_emp_id` FOREIGN KEY (`checker_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_stocktake_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_stocktake_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='盘点单';
 
 -- [STK 储鲜与损耗管控] t_stocktake_item | 盘点明细
@@ -230,10 +204,7 @@ CREATE TABLE `t_stocktake_item` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_stocktake_batch` (`stocktake_id`, `batch_id`),
-  KEY `idx_stki_sku` (`sku_id`),
-  CONSTRAINT `fk_stocktake_item_stocktake_id` FOREIGN KEY (`stocktake_id`) REFERENCES `t_stocktake` (`id`),
-  CONSTRAINT `fk_stocktake_item_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_stocktake_item_shelf_position_id` FOREIGN KEY (`shelf_position_id`) REFERENCES `t_shelf_position` (`id`)
+  KEY `idx_stki_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='盘点明细';
 
 -- [STK 储鲜与损耗管控] t_waste_record | 报损与转制果切记录
@@ -263,13 +234,7 @@ CREATE TABLE `t_waste_record` (
   UNIQUE KEY `uk_waste_record_waste_no` (`waste_no`),
   KEY `idx_waste_store_time` (`store_id`, `occur_time`),
   KEY `idx_waste_batch` (`batch_id`),
-  KEY `idx_waste_type` (`waste_type`, `waste_amount`),
-  CONSTRAINT `fk_waste_record_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_waste_record_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_waste_record_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_waste_record_target_sku_id` FOREIGN KEY (`target_sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_waste_record_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`),
-  CONSTRAINT `fk_waste_record_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_waste_type` (`waste_type`, `waste_amount`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报损与转制果切记录';
 
 

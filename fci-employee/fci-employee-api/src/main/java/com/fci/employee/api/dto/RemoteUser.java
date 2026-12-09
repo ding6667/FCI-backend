@@ -1,4 +1,4 @@
-package com.fci.employee.api;
+package com.fci.employee.api.dto;
 
 import java.util.List;
 

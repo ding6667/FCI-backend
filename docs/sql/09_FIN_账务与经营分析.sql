@@ -28,12 +28,7 @@ CREATE TABLE `t_payment` (
   UNIQUE KEY `uk_payment_idempotent_key` (`idempotent_key`),
   KEY `idx_payment_order` (`order_id`),
   KEY `idx_payment_recon` (`recon_status`, `create_time`),
-  KEY `idx_payment_channel_date` (`pay_channel`, `create_time`),
-  CONSTRAINT `fk_payment_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_payment_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_payment_counter_id` FOREIGN KEY (`counter_id`) REFERENCES `t_counter` (`id`),
-  CONSTRAINT `fk_payment_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_payment_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_payment_channel_date` (`pay_channel`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='支付与收款流水';
 
 -- [FIN 账务与经营分析] t_invoice | 发票开具记录
@@ -67,10 +62,7 @@ CREATE TABLE `t_invoice` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_invoice_invoice_no` (`invoice_no`),
   KEY `idx_invoice_order` (`order_id`),
-  KEY `idx_invoice_status` (`issue_status`, `apply_time`),
-  CONSTRAINT `fk_invoice_order_id` FOREIGN KEY (`order_id`) REFERENCES `t_order` (`id`),
-  CONSTRAINT `fk_invoice_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_invoice_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_invoice_status` (`issue_status`, `apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='发票开具记录';
 
 -- [FIN 账务与经营分析] t_reconciliation | 渠道对账记录
@@ -104,10 +96,7 @@ CREATE TABLE `t_reconciliation` (
   UNIQUE KEY `uk_reconciliation_recon_no` (`recon_no`),
   KEY `idx_recon_date_channel` (`recon_date`, `channel`, `match_status`),
   KEY `idx_recon_order` (`order_id`),
-  KEY `idx_recon_pool` (`match_status`, `pool_enter_time`),
-  CONSTRAINT `fk_reconciliation_platform_id` FOREIGN KEY (`platform_id`) REFERENCES `t_platform` (`id`),
-  CONSTRAINT `fk_reconciliation_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_reconciliation_handler_emp_id` FOREIGN KEY (`handler_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_recon_pool` (`match_status`, `pool_enter_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='渠道对账记录';
 
 -- [FIN 账务与经营分析] t_sku_cost | SKU 成本变动记录
@@ -129,11 +118,7 @@ CREATE TABLE `t_sku_cost` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_cost_sku_date` (`sku_id`, `store_id`, `effective_date`),
-  KEY `idx_cost_batch` (`batch_id`),
-  CONSTRAINT `fk_sku_cost_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_sku_cost_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_sku_cost_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_sku_cost_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_cost_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='SKU 成本变动记录';
 
 -- [FIN 账务与经营分析] t_bi_metric | BI 指标口径定义
@@ -187,12 +172,7 @@ CREATE TABLE `t_rpt_daily_sales` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_rpt_sales` (`stat_date`, `store_id`, `sku_id`, `channel`),
   KEY `idx_rpt_sales_region` (`stat_date`, `region`),
-  KEY `idx_rpt_sales_category` (`stat_date`, `category_id`),
-  CONSTRAINT `fk_rpt_daily_sales_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_rpt_daily_sales_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_rpt_daily_sales_category_id` FOREIGN KEY (`category_id`) REFERENCES `t_category` (`id`),
-  CONSTRAINT `fk_rpt_daily_sales_brand_id` FOREIGN KEY (`brand_id`) REFERENCES `t_brand` (`id`),
-  CONSTRAINT `fk_rpt_daily_sales_metric_version` FOREIGN KEY (`metric_version`) REFERENCES `t_bi_metric` (`id`)
+  KEY `idx_rpt_sales_category` (`stat_date`, `category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='销售日汇总（反范式宽表）';
 
 -- [FIN 账务与经营分析] t_rpt_batch_waste | 批次损耗与周转汇总（反范式宽表）
@@ -222,11 +202,7 @@ CREATE TABLE `t_rpt_batch_waste` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_rpt_waste` (`stat_date`, `batch_id`),
   KEY `idx_rpt_waste_supplier` (`stat_date`, `supplier_id`),
-  KEY `idx_rpt_waste_store` (`stat_date`, `store_id`),
-  CONSTRAINT `fk_rpt_batch_waste_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_rpt_batch_waste_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_rpt_batch_waste_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_rpt_batch_waste_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`)
+  KEY `idx_rpt_waste_store` (`stat_date`, `store_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='批次损耗与周转汇总（反范式宽表）';
 
 

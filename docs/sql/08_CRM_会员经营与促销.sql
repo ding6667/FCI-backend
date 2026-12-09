@@ -36,9 +36,7 @@ CREATE TABLE `t_member` (
   UNIQUE KEY `uk_member_open_id` (`open_id`),
   KEY `idx_member_level` (`level_code`, `points_balance`),
   KEY `idx_member_last_order` (`last_order_time`),
-  KEY `idx_member_status` (`status`, `register_time`),
-  CONSTRAINT `fk_member_level_code` FOREIGN KEY (`level_code`) REFERENCES `t_member_level_config` (`level_code`),
-  CONSTRAINT `fk_member_register_store_id` FOREIGN KEY (`register_store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_member_status` (`status`, `register_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员档案';
 
 -- [CRM 会员经营与促销] t_member_level_config | 会员等级配置
@@ -82,10 +80,7 @@ CREATE TABLE `t_points_record` (
   PRIMARY KEY (`id`),
   KEY `idx_points_member_time` (`member_id`, `create_time`),
   KEY `idx_points_expire` (`expire_date`, `change_type`),
-  KEY `idx_points_ref` (`ref_no`),
-  CONSTRAINT `fk_points_record_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_points_record_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_points_record_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_points_ref` (`ref_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分流水';
 
 -- [CRM 会员经营与促销] t_coupon | 优惠券模板（券种）
@@ -120,9 +115,7 @@ CREATE TABLE `t_coupon` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_coupon_coupon_no` (`coupon_no`),
   KEY `idx_coupon_status_time` (`status`, `valid_to`),
-  KEY `idx_coupon_promo` (`promo_id`),
-  CONSTRAINT `fk_coupon_promo_id` FOREIGN KEY (`promo_id`) REFERENCES `t_promotion` (`id`),
-  CONSTRAINT `fk_coupon_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_coupon_promo` (`promo_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券模板（券种）';
 
 -- [CRM 会员经营与促销] t_member_coupon | 会员持券实例
@@ -150,11 +143,7 @@ CREATE TABLE `t_member_coupon` (
   UNIQUE KEY `uk_member_coupon_coupon_code` (`coupon_code`),
   KEY `idx_mc_member_status` (`member_id`, `status`, `valid_to`),
   KEY `idx_mc_order` (`order_id`),
-  KEY `idx_mc_expire` (`status`, `valid_to`),
-  CONSTRAINT `fk_member_coupon_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_member_coupon_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `t_coupon` (`id`),
-  CONSTRAINT `fk_member_coupon_verify_store_id` FOREIGN KEY (`verify_store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_member_coupon_verify_emp_id` FOREIGN KEY (`verify_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_mc_expire` (`status`, `valid_to`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员持券实例';
 
 -- [CRM 会员经营与促销] t_tag | 画像标签定义
@@ -190,9 +179,7 @@ CREATE TABLE `t_member_tag` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_member_tag` (`member_id`, `tag_id`, `calc_date`),
-  KEY `idx_mt_tag` (`tag_id`, `tag_value`),
-  CONSTRAINT `fk_member_tag_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_member_tag_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `t_tag` (`id`)
+  KEY `idx_mt_tag` (`tag_id`, `tag_value`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员-标签关联（M:N 中间表）';
 
 -- [CRM 会员经营与促销] t_outreach_task | 触达任务
@@ -219,11 +206,7 @@ CREATE TABLE `t_outreach_task` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_outreach_task_task_no` (`task_no`),
   KEY `idx_outreach_plan` (`status`, `plan_time`),
-  KEY `idx_outreach_tag` (`tag_id`),
-  CONSTRAINT `fk_outreach_task_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `t_tag` (`id`),
-  CONSTRAINT `fk_outreach_task_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `t_coupon` (`id`),
-  CONSTRAINT `fk_outreach_task_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`),
-  CONSTRAINT `fk_outreach_task_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_outreach_tag` (`tag_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='触达任务';
 
 -- [CRM 会员经营与促销] t_outreach_receipt | 触达回执与转化
@@ -246,9 +229,7 @@ CREATE TABLE `t_outreach_receipt` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_receipt_task` (`task_id`, `send_status`),
-  KEY `idx_receipt_convert` (`convert_order_no`),
-  CONSTRAINT `fk_outreach_receipt_task_id` FOREIGN KEY (`task_id`) REFERENCES `t_outreach_task` (`id`),
-  CONSTRAINT `fk_outreach_receipt_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`)
+  KEY `idx_receipt_convert` (`convert_order_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='触达回执与转化';
 
 

@@ -34,6 +34,8 @@ spring:
 fci:
   inner:
     secret: ${FCI_INNER_SECRET:fci-inner-secret-please-change}
+  store:
+    base-url: ${STORE_URL:http://localhost:9300}
 
 management:
   endpoints:

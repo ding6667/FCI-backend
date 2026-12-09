@@ -15,6 +15,8 @@ export MYSQL_ADDR="${MYSQL_ADDR:-127.0.0.1:3306}"
 export MYSQL_USER="${MYSQL_USER:-root}"
 export MYSQL_PASSWORD="${MYSQL_PASSWORD:-123456}"
 export REDIS_ADDR="${REDIS_ADDR:-127.0.0.1}"
+# 共享 redis-shared 容器启动参数为 --requirepass 123456
+export REDIS_PASSWORD="${REDIS_PASSWORD:-123456}"
 export EMPLOYEE_URL="${EMPLOYEE_URL:-http://127.0.0.1:9100}"
 export FCI_KEY_DIR="${FCI_KEY_DIR:-$ROOT/keys}"
 

@@ -6,14 +6,14 @@ import java.util.UUID;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fci.auth.dto.LoadUserResponse;
 import com.fci.auth.dto.LoginCmd;
 import com.fci.auth.dto.LoginVO;
 import com.fci.auth.dto.RefreshCmd;
-import com.fci.auth.dto.RemoteUser;
 import com.fci.auth.dto.UserInfo;
-import com.fci.auth.feign.RemoteEmployeeService;
 import com.fci.common.api.ApiResult;
+import com.fci.employee.api.dto.LoadUserResponse;
+import com.fci.employee.api.dto.RemoteUser;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.security.jwt.JwtProperties;

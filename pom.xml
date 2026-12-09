@@ -18,6 +18,8 @@
         <module>fci-gateway</module>
         <module>fci-auth</module>
         <module>fci-employee</module>
+        <module>fci-crm</module>
+        <module>fci-fin</module>
         <module>fci-store</module>
         <module>fci-store/fci-store-core</module>
         <module>fci-store/fci-store-api</module>

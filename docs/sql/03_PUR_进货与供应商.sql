@@ -44,8 +44,7 @@ CREATE TABLE `t_supplier_certificate` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_cert_supplier_type` (`supplier_id`, `cert_type`),
-  KEY `idx_cert_valid_to` (`valid_to`, `verify_status`),
-  CONSTRAINT `fk_supplier_certificate_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`)
+  KEY `idx_cert_valid_to` (`valid_to`, `verify_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='供应商证照与索证记录';
 
 -- [PUR 进货与供应商] t_purchase_order | 采购订单
@@ -75,11 +74,7 @@ CREATE TABLE `t_purchase_order` (
   UNIQUE KEY `uk_purchase_order_po_no` (`po_no`),
   KEY `idx_po_supplier` (`supplier_id`, `status`),
   KEY `idx_po_store_date` (`store_id`, `expect_arrive_date`),
-  KEY `idx_po_status_time` (`status`, `create_time`),
-  CONSTRAINT `fk_purchase_order_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`),
-  CONSTRAINT `fk_purchase_order_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_purchase_order_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`),
-  CONSTRAINT `fk_purchase_order_creator_emp_id` FOREIGN KEY (`creator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_po_status_time` (`status`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单';
 
 -- [PUR 进货与供应商] t_purchase_order_item | 采购订单明细
@@ -101,9 +96,7 @@ CREATE TABLE `t_purchase_order_item` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_po_item` (`po_id`, `sku_id`, `grade_required`),
-  KEY `idx_poi_sku` (`sku_id`),
-  CONSTRAINT `fk_purchase_order_item_po_id` FOREIGN KEY (`po_id`) REFERENCES `t_purchase_order` (`id`),
-  CONSTRAINT `fk_purchase_order_item_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`)
+  KEY `idx_poi_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单明细';
 
 -- [PUR 进货与供应商] t_goods_receipt | 到货验收单
@@ -132,12 +125,7 @@ CREATE TABLE `t_goods_receipt` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_goods_receipt_receipt_no` (`receipt_no`),
   KEY `idx_receipt_po` (`po_id`),
-  KEY `idx_receipt_store_time` (`store_id`, `arrive_time`),
-  CONSTRAINT `fk_goods_receipt_po_id` FOREIGN KEY (`po_id`) REFERENCES `t_purchase_order` (`id`),
-  CONSTRAINT `fk_goods_receipt_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_goods_receipt_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`),
-  CONSTRAINT `fk_goods_receipt_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_goods_receipt_approver_emp_id` FOREIGN KEY (`approver_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_receipt_store_time` (`store_id`, `arrive_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='到货验收单';
 
 -- [PUR 进货与供应商] t_receipt_item | 验收定级明细
@@ -162,10 +150,7 @@ CREATE TABLE `t_receipt_item` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_ri_receipt` (`receipt_id`),
-  KEY `idx_ri_sku_grade` (`sku_id`, `grade`),
-  CONSTRAINT `fk_receipt_item_receipt_id` FOREIGN KEY (`receipt_id`) REFERENCES `t_goods_receipt` (`id`),
-  CONSTRAINT `fk_receipt_item_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_receipt_item_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`)
+  KEY `idx_ri_sku_grade` (`sku_id`, `grade`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='验收定级明细';
 
 

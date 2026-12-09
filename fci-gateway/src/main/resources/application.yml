@@ -22,6 +22,10 @@ spring:
             - Path=/api/employee/**
           filters:
             - StripPrefix=2
+        - id: fci-store-test
+          uri: lb://fci-store
+          predicates:
+            - Path=/test/**
         - id: swagger-auth-docs
           uri: lb://fci-auth
           predicates:
@@ -44,7 +48,7 @@ fci:
   jwt:
     public-key-path: ${FCI_JWT_PUBLIC_KEY:./keys/jwt-public.pem}
   gateway:
-    whitelist: /auth/**,/swagger/**,/swagger-ui/**,/swagger-ui.html,/v3/api-docs/**
+    whitelist: /auth/**,/swagger/**,/swagger-ui/**,/swagger-ui.html,/v3/api-docs/**,/test/**
 
 springdoc:
   swagger-ui:

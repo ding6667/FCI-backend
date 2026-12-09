@@ -38,10 +38,7 @@ CREATE TABLE `t_platform_sku_mapping` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_platform_sku` (`platform_id`, `platform_sku_id`, `store_id`),
-  KEY `idx_psm_local_sku` (`sku_id`),
-  CONSTRAINT `fk_platform_sku_mapping_platform_id` FOREIGN KEY (`platform_id`) REFERENCES `t_platform` (`id`),
-  CONSTRAINT `fk_platform_sku_mapping_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_platform_sku_mapping_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_psm_local_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台商品与本地SKU映射';
 
 -- [OMP 线上商城] t_channel_alloc | 渠道可售量分配与同步
@@ -65,9 +62,7 @@ CREATE TABLE `t_channel_alloc` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_channel_alloc` (`sku_id`, `store_id`, `channel`),
-  KEY `idx_alloc_sync` (`sync_status`, `sync_time`),
-  CONSTRAINT `fk_channel_alloc_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_channel_alloc_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_alloc_sync` (`sync_status`, `sync_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='渠道可售量分配与同步';
 
 -- [OMP 线上商城] t_delivery_area | 配送范围与时效承诺
@@ -91,8 +86,7 @@ CREATE TABLE `t_delivery_area` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_delivery_area` (`store_id`, `area_code`),
-  KEY `idx_area_status` (`status`),
-  CONSTRAINT `fk_delivery_area_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  KEY `idx_area_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='配送范围与时效承诺';
 
 -- [OMP 线上商城] t_review | 购买评价
@@ -119,11 +113,7 @@ CREATE TABLE `t_review` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_review_sku_time` (`sku_id`, `create_time`),
-  KEY `idx_review_order` (`order_id`),
-  CONSTRAINT `fk_review_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_review_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_review_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_review_ticket_id` FOREIGN KEY (`ticket_id`) REFERENCES `t_after_sale_ticket` (`id`)
+  KEY `idx_review_order` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='购买评价';
 
 

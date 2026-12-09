@@ -34,8 +34,7 @@ CREATE TABLE `t_brand` (
   `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_brand_brand_name` (`brand_name`),
-  CONSTRAINT `fk_brand_supplier_id` FOREIGN KEY (`supplier_id`) REFERENCES `t_supplier` (`id`)
+  UNIQUE KEY `uk_brand_brand_name` (`brand_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品品牌';
 
 -- [ART 商品与定价] t_product | 商品基本信息（SPU）
@@ -63,9 +62,7 @@ CREATE TABLE `t_product` (
   UNIQUE KEY `uk_product_product_code` (`product_code`),
   KEY `idx_product_category` (`category_id`),
   KEY `idx_product_status` (`status`),
-  KEY `idx_product_name` (`product_name`),
-  CONSTRAINT `fk_product_category_id` FOREIGN KEY (`category_id`) REFERENCES `t_category` (`id`),
-  CONSTRAINT `fk_product_brand_id` FOREIGN KEY (`brand_id`) REFERENCES `t_brand` (`id`)
+  KEY `idx_product_name` (`product_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品基本信息（SPU）';
 
 -- [ART 商品与定价] t_sku | 商品SKU（规格·价格·计量）
@@ -97,8 +94,7 @@ CREATE TABLE `t_sku` (
   UNIQUE KEY `uk_sku_sku_code` (`sku_code`),
   UNIQUE KEY `uk_sku_barcode` (`barcode`),
   KEY `idx_sku_product` (`product_id`),
-  KEY `idx_sku_online` (`online_flag`, `status`),
-  CONSTRAINT `fk_sku_product_id` FOREIGN KEY (`product_id`) REFERENCES `t_product` (`id`)
+  KEY `idx_sku_online` (`online_flag`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品SKU（规格·价格·计量）';
 
 -- [ART 商品与定价] t_price_plan | 价格方案（标价/会员价/活动价/临期折价）
@@ -124,13 +120,7 @@ CREATE TABLE `t_price_plan` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   KEY `idx_price_lookup` (`sku_id`, `store_id`, `effect_start`, `effect_end`),
-  KEY `idx_price_batch` (`batch_id`),
-  CONSTRAINT `fk_price_plan_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`),
-  CONSTRAINT `fk_price_plan_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_price_plan_batch_id` FOREIGN KEY (`batch_id`) REFERENCES `t_batch` (`id`),
-  CONSTRAINT `fk_price_plan_promo_id` FOREIGN KEY (`promo_id`) REFERENCES `t_promotion` (`id`),
-  CONSTRAINT `fk_price_plan_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`),
-  CONSTRAINT `fk_price_plan_operator_emp_id` FOREIGN KEY (`operator_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_price_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='价格方案（标价/会员价/活动价/临期折价）';
 
 -- [ART 商品与定价] t_promotion | 促销活动
@@ -155,8 +145,7 @@ CREATE TABLE `t_promotion` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_promotion_promo_no` (`promo_no`),
-  KEY `idx_promo_time_status` (`status`, `start_time`, `end_time`),
-  CONSTRAINT `fk_promotion_approval_id` FOREIGN KEY (`approval_id`) REFERENCES `t_approval_record` (`id`)
+  KEY `idx_promo_time_status` (`status`, `start_time`, `end_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='促销活动';
 
 -- [ART 商品与定价] t_shelf_position | 陈列位（区/架/层/列）
@@ -180,9 +169,7 @@ CREATE TABLE `t_shelf_position` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_shelf_position_position_code` (`position_code`),
   KEY `idx_position_store` (`store_id`, `status`),
-  KEY `idx_position_sku` (`sku_id`),
-  CONSTRAINT `fk_shelf_position_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`),
-  CONSTRAINT `fk_shelf_position_sku_id` FOREIGN KEY (`sku_id`) REFERENCES `t_sku` (`id`)
+  KEY `idx_position_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='陈列位（区/架/层/列）';
 
 

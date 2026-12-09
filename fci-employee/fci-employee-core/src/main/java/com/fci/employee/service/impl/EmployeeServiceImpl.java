@@ -20,7 +20,7 @@ import com.fci.employee.entity.EmployeeRole;
 import com.fci.employee.entity.Permission;
 import com.fci.employee.entity.Role;
 import com.fci.employee.entity.RolePermission;
-import com.fci.employee.entity.Store;
+
 import com.fci.common.exception.BizException;
 import com.fci.employee.repository.ApprovalRecordRepository;
 import com.fci.employee.repository.EmployeeRepository;
@@ -28,11 +28,15 @@ import com.fci.employee.repository.EmployeeRoleRepository;
 import com.fci.employee.repository.PermissionRepository;
 import com.fci.employee.repository.RoleRepository;
 import com.fci.employee.repository.RolePermissionRepository;
-import com.fci.employee.repository.StoreRepository;
+
 import com.fci.employee.service.DataScopeHelper;
 import com.fci.employee.service.EmployeeService;
 import com.fci.employee.service.OperationLogService;
 import com.fci.employee.service.PermissionCacheService;
+import com.fci.store.api.dto.StoreBrief;
+import com.fci.store.api.dto.StoreBriefListResponse;
+import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.service.RemoteStoreService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -95,7 +99,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
 	private final ApprovalRecordRepository approvalRecordRepository;
 
-	private final StoreRepository storeRepository;
+	private final RemoteStoreService remoteStoreService;
 
 	private final StringRedisTemplate stringRedisTemplate;
 
@@ -491,11 +495,44 @@ public class EmployeeServiceImpl implements EmployeeService {
 			.toList();
 	}
 
+	/**
+	 * 门店名经 fci-store 只读接口获取；该服务不可用时降级为 null，不阻断员工查询。
+	 */
 	private String loadStoreName(Long storeId) {
 		if (storeId == null) {
 			return null;
 		}
-		return storeRepository.findById(storeId).map(Store::getStoreName).orElse(null);
+		try {
+			StoreBriefResponse response = remoteStoreService.brief(storeId);
+			StoreBrief brief = response == null ? null : response.data();
+			return brief == null ? null : brief.storeName();
+		}
+		catch (Exception e) {
+			return null;
+		}
+	}
+
+	private Map<Long, String> loadStoreNames(List<Long> storeIds) {
+		if (storeIds.isEmpty()) {
+			return Map.of();
+		}
+		try {
+			StoreBriefListResponse response = remoteStoreService.briefs(storeIds);
+			List<StoreBrief> briefs = response == null ? null : response.data();
+			if (CollUtil.isEmpty(briefs)) {
+				return Map.of();
+			}
+			Map<Long, String> names = new LinkedHashMap<>();
+			for (StoreBrief brief : briefs) {
+				if (brief != null && brief.id() != null) {
+					names.put(brief.id(), brief.storeName());
+				}
+			}
+			return names;
+		}
+		catch (Exception e) {
+			return Map.of();
+		}
 	}
 
 	/**
@@ -553,10 +590,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 			.filter(Objects::nonNull)
 			.distinct()
 			.toList();
-		Map<Long, String> storeNames = storeIds.isEmpty() ? Map.of()
-				: storeRepository.findAllByIdIn(storeIds)
-					.stream()
-					.collect(Collectors.toMap(Store::getId, store -> StrUtil.nullToEmpty(store.getStoreName())));
+		Map<Long, String> storeNames = loadStoreNames(storeIds);
 
 		List<EmployeeRole> bindings = employeeRoleRepository.findAllByEmployeeIdIn(empIds);
 		List<Long> roleIds = bindings.stream()
@@ -581,7 +615,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 			vo.setEmpName(employee.getEmpName());
 			vo.setPhone(employee.getPhone());
 			vo.setStoreId(employee.getStoreId());
-			vo.setStoreName(storeNames.get(employee.getStoreId()));
+			vo.setStoreName(employee.getStoreId() == null ? null : storeNames.get(employee.getStoreId()));
 			vo.setLoginName(employee.getLoginName());
 			vo.setJobTitle(employee.getJobTitle());
 			vo.setApprovalLimit(employee.getApprovalLimit());

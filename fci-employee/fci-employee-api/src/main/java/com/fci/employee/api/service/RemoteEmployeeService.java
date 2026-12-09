@@ -1,4 +1,6 @@
-package com.fci.employee.api;
+package com.fci.employee.api.service;
+
+import com.fci.employee.api.dto.LoadUserResponse;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -21,8 +21,7 @@ CREATE TABLE `t_employee` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_employee_emp_no` (`emp_no`),
   UNIQUE KEY `uk_employee_phone` (`phone`),
-  UNIQUE KEY `uk_employee_login_name` (`login_name`),
-  CONSTRAINT `fk_employee_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  UNIQUE KEY `uk_employee_login_name` (`login_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工与账号';
 
 -- [SYS 员工管理] t_role | 角色
@@ -71,10 +70,7 @@ CREATE TABLE `t_employee_role` (
   `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_employee_role` (`employee_id`, `role_id`),
-  CONSTRAINT `fk_employee_role_employee_id` FOREIGN KEY (`employee_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_employee_role_role_id` FOREIGN KEY (`role_id`) REFERENCES `t_role` (`id`),
-  CONSTRAINT `fk_employee_role_grant_by` FOREIGN KEY (`grant_by`) REFERENCES `t_employee` (`id`)
+  UNIQUE KEY `uk_employee_role` (`employee_id`, `role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工-角色关联（M:N 中间表）';
 
 -- [SYS 员工管理] t_role_permission | 角色-权限关联（M:N 中间表）
@@ -87,9 +83,7 @@ CREATE TABLE `t_role_permission` (
   `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_role_perm` (`role_id`, `perm_id`),
-  CONSTRAINT `fk_role_permission_role_id` FOREIGN KEY (`role_id`) REFERENCES `t_role` (`id`),
-  CONSTRAINT `fk_role_permission_perm_id` FOREIGN KEY (`perm_id`) REFERENCES `t_permission` (`id`)
+  UNIQUE KEY `uk_role_perm` (`role_id`, `perm_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色-权限关联（M:N 中间表）';
 
 -- [SYS 员工管理] t_approval_record | 敏感操作审批留痕
@@ -114,9 +108,7 @@ CREATE TABLE `t_approval_record` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_approval_record_approval_no` (`approval_no`),
   KEY `idx_approval_biz` (`biz_type`, `biz_id`),
-  KEY `idx_approval_approver` (`approver_emp_id`, `approve_result`),
-  CONSTRAINT `fk_approval_record_apply_emp_id` FOREIGN KEY (`apply_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_approval_record_approver_emp_id` FOREIGN KEY (`approver_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_approval_approver` (`approver_emp_id`, `approve_result`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='敏感操作审批留痕';
 
 -- [SYS 员工管理] t_operation_log | 操作审计日志

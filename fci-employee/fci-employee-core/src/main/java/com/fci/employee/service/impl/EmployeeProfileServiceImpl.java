@@ -8,13 +8,14 @@ import com.fci.employee.dto.EmployeeProfileSaveCmd;
 import com.fci.employee.dto.EmployeeProfileVO;
 import com.fci.employee.dto.OperationLogCmd;
 import com.fci.employee.entity.Employee;
-import com.fci.employee.entity.Store;
 import com.fci.employee.repository.EmployeeRepository;
-import com.fci.employee.repository.StoreRepository;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.service.CertificateService;
 import com.fci.employee.service.EmployeeProfileService;
 import com.fci.employee.service.OperationLogService;
+import com.fci.store.api.dto.StoreBrief;
+import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,7 @@ public class EmployeeProfileServiceImpl implements EmployeeProfileService {
 
 	private final EmployeeRepository employeeRepository;
 
-	private final StoreRepository storeRepository;
+	private final RemoteStoreService remoteStoreService;
 
 	private final CertificateService certificateService;
 
@@ -136,12 +137,21 @@ public class EmployeeProfileServiceImpl implements EmployeeProfileService {
 		return employee;
 	}
 
+	/**
+	 * 门店名经 fci-store 只读接口获取；该服务不可用时降级为 null，不阻断档案查询。
+	 */
 	private String loadStoreName(Long storeId) {
 		if (storeId == null) {
 			return null;
 		}
-		Store store = storeRepository.findById(storeId).orElse(null);
-		return store == null ? null : store.getStoreName();
+		try {
+			StoreBriefResponse response = remoteStoreService.brief(storeId);
+			StoreBrief brief = response == null ? null : response.data();
+			return brief == null ? null : brief.storeName();
+		}
+		catch (Exception e) {
+			return null;
+		}
 	}
 
 	private String loadSupervisorName(Long supervisorId) {

@@ -5,6 +5,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.fci.common.entity.CreateOnlyEntity;
 import lombok.Data;
 
 import java.io.Serial;

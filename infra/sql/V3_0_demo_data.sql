@@ -1,7 +1,8 @@
 -- 拟真演示数据 + 权限树分组修复（存量库执行一次，可重复执行）。
 -- 背景：t_permission 的 parent_id 原为全 0，/permissions/tree 会把 27 个权限点全部当成根节点，
 --       前端按「业务域分组 → 权限点」渲染时出现「每组都显示全选、权限点总数 0」。
--- 本脚本补 6 个业务域分组节点，并把权限点挂到对应分组下，同时补充门店/员工/审批/日志/人事数据。
+-- 本脚本补 6 个业务域分组节点，并把权限点挂到对应分组下，同时补充员工/审批/日志/人事数据。
+-- 门店档案（t_store）唯一权威源为 fci-store 库（docs/sql/05_STORE_门店运营与收银.sql），本脚本不再读写该表。
 -- 幂等：所有写入均使用 INSERT IGNORE 或固定 ID，重复执行不产生重复行。
 USE `fci_employee`;
 SET NAMES utf8mb4;
@@ -57,13 +58,7 @@ SELECT 3, p.`id`, '2026-11-01 00:00:00', '2026-11-01 00:00:00', 0
 FROM `t_permission` p
 WHERE p.`perm_code` = 'employee:list';
 
--- ============================== 3. 门店店长补齐 ==============================
-UPDATE `t_store` SET `manager_emp_id` = (SELECT e.`id` FROM `t_employee` e WHERE e.`emp_no` = '1006' LIMIT 1)
-WHERE `store_code` = 'S002';
-UPDATE `t_store` SET `manager_emp_id` = (SELECT e.`id` FROM `t_employee` e WHERE e.`emp_no` = '1007' LIMIT 1)
-WHERE `store_code` = 'S003';
-
--- ============================== 4. 员工（13 名补充，覆盖 3 店 / 多岗位 / 多状态）==============================
+-- ============================== 3. 员工（13 名补充，覆盖 3 店 / 多岗位 / 多状态）==============================
 -- 口令统一 123456，pwd_hash 与既有种子一致。
 INSERT IGNORE INTO `t_employee` (`emp_no`, `emp_name`, `phone`, `store_id`, `login_name`, `pwd_hash`, `job_title`,
                                  `approval_limit`, `health_cert_no`, `health_cert_expire`, `entry_date`, `status`,
@@ -111,7 +106,7 @@ VALUES ('1006', '周敏', '13800000006', 2, 'zhoumin',
 UPDATE `t_employee` SET `leave_date` = '2026-10-31', `leave_reason` = '个人职业规划', `rehire_flag` = 1
 WHERE `emp_no` = '1016';
 
--- ============================== 5. 员工-角色绑定 ==============================
+-- ============================== 4. 员工-角色绑定 ==============================
 INSERT IGNORE INTO `t_employee_role` (`employee_id`, `role_id`, `grant_by`, `grant_time`, `create_time`, `update_time`,
                                       `is_deleted`)
 SELECT e.`id`, r.`id`, 5, '2026-11-01 09:30:00', '2026-11-01 09:30:00', '2026-11-01 09:30:00', 0
@@ -125,7 +120,7 @@ WHERE (e.`emp_no`, r.`role_code`) IN (('1006', 'STORE_MANAGER'), ('1007', 'STORE
                                       ('1016', 'CASHIER'), ('1017', 'HR_SPECIALIST'),
                                       ('1018', 'WAREHOUSE'), ('1007', 'REGION_SUPERVISOR'));
 
--- ============================== 6. 审批单（18 条，覆盖 9 种业务类型与 3 种状态）==============================
+-- ============================== 5. 审批单（18 条，覆盖 9 种业务类型与 3 种状态）==============================
 INSERT IGNORE INTO `t_approval_record` (`approval_no`, `biz_type`, `biz_id`, `biz_no`, `apply_emp_id`,
                                         `apply_amount`, `need_level`, `approver_emp_id`, `approve_result`,
                                         `approve_time`, `approve_remark`, `snapshot_json`, `create_time`,
@@ -207,7 +202,7 @@ FROM (SELECT 'AP20261120000101' AS approval_no, 'PRICE' AS biz_type, 90001 AS bi
          JOIN `t_employee` e ON e.`emp_no` = v.apply_no
          JOIN `t_employee` a ON a.`emp_no` = v.approver_no;
 
--- ============================== 7. 操作日志（45 条）==============================
+-- ============================== 6. 操作日志（45 条）==============================
 INSERT IGNORE INTO `t_operation_log` (`id`, `operator_emp_id`, `operator_type`, `module`, `action`, `target_type`,
                                       `target_id`, `before_json`, `after_json`, `client_ip`, `create_time`)
 SELECT v.id, e.`id`, 1, v.module, v.action, v.target_type, v.target_id, v.before_json, v.after_json, v.ip, v.created
@@ -260,7 +255,7 @@ FROM (SELECT 1001 AS id, '1005' AS emp_no, 'SYS' AS module, 'EMP_CREATE' AS acti
       UNION ALL SELECT 1045, '1005', 'SYS', 'EMP_STATUS', 'EMPLOYEE', 16, '{"status":1}', '{"status":0,"leaveDate":"2026-10-31"}', '10.20.31.14', '2026-11-27 11:30:00') AS v
          JOIN `t_employee` e ON e.`emp_no` = v.emp_no;
 
--- ============================== 8. 排班（本周 2026-11-23 ~ 11-29）==============================
+-- ============================== 7. 排班（本周 2026-11-23 ~ 11-29）==============================
 INSERT IGNORE INTO `t_work_schedule` (`store_id`, `employee_id`, `work_date`, `shift_id`, `status`, `published_by`,
                                       `published_time`, `remark`, `create_time`, `update_time`, `is_deleted`)
 SELECT e.`store_id`, e.`id`, v.work_date,
@@ -318,7 +313,7 @@ FROM (SELECT '1001' AS emp_no, '2026-11-23' AS work_date, 'EARLY' AS shift_code,
       UNION ALL SELECT '1013', '2026-11-26', 'EARLY', 2) AS v
          JOIN `t_employee` e ON e.`emp_no` = v.emp_no;
 
--- ============================== 9. 考勤日汇总（2026-11-20 ~ 11-26）==============================
+-- ============================== 8. 考勤日汇总（2026-11-20 ~ 11-26）==============================
 INSERT IGNORE INTO `t_attendance` (`employee_id`, `store_id`, `work_date`, `should_minutes`, `actual_minutes`,
                                    `late_minutes`, `early_minutes`, `absent_flag`, `overtime_minutes`, `locked_flag`,
                                    `source`, `create_time`, `update_time`, `is_deleted`)
@@ -384,7 +379,7 @@ FROM (SELECT 1001 AS id, '1001' AS emp_no, '2026-11-20 07:58:00' AS punch_time, 
       UNION ALL SELECT 1014, '1004', '2026-11-24 16:03:00', 'DEV-S002-02') AS v
          JOIN `t_employee` e ON e.`emp_no` = v.emp_no;
 
--- ============================== 10. 请假单与假期余额 ==============================
+-- ============================== 9. 请假单与假期余额 ==============================
 -- 固定 id 的演示数据：先清后插，修正早期草稿把 attachment 误写入 approval_no 的列错位
 DELETE FROM `t_leave_request` WHERE `id` BETWEEN 1001 AND 1006;
 INSERT INTO `t_leave_request` (`id`, `employee_id`, `leave_type`, `start_time`, `end_time`, `duration_hours`,
@@ -412,7 +407,7 @@ FROM (SELECT 'ANNUAL' AS leave_type, 80.00 AS total_hours, 16.00 AS used_hours
 WHERE e.`status` IN (0, 1, 2)
   AND e.`emp_no` BETWEEN '1001' AND '1018';
 
--- ============================== 11. 证照台账（含 1 张临期、1 张已过期）==============================
+-- ============================== 10. 证照台账（含 1 张临期、1 张已过期）==============================
 INSERT IGNORE INTO `t_employee_certificate` (`id`, `employee_id`, `cert_type`, `cert_no`, `issuer`, `valid_from`,
                                              `valid_to`, `attachment`, `create_time`, `update_time`, `is_deleted`)
 SELECT v.id, e.`id`, v.cert_type, v.cert_no, v.issuer, v.valid_from, v.valid_to, v.attachment,
@@ -433,6 +428,3 @@ UPDATE `t_employee` e
 JOIN `t_employee_certificate` c ON c.`employee_id` = e.`id` AND c.`cert_type` = 'HEALTH' AND c.`is_deleted` = 0
 SET e.`health_cert_expire` = c.`valid_to`
 WHERE e.`emp_no` IN ('1006', '1007', '1010', '1014', '1015');
-
--- ============================== 12. 门店当前管理人数与客单价口径示例（仅日志可读数据，不改业务表）==============================
--- 说明：t_store.manager_emp_id 已在第 3 段更新，此处不再重复写入。

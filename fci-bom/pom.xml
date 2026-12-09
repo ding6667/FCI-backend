@@ -89,6 +89,16 @@
                 <artifactId>fci-employee-api</artifactId>
                 <version>${fci.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.fci</groupId>
+                <artifactId>fci-store-core</artifactId>
+                <version>${fci.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fci</groupId>
+                <artifactId>fci-store-api</artifactId>
+                <version>${fci.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 </project>

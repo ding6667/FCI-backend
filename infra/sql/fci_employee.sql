@@ -1,38 +1,15 @@
 -- fci_employee 初始化脚本（design.md §9）。由 mysql 容器 /docker-entrypoint-initdb.d 首次启动时执行。
--- 8 张 t_* 表逐字取自旧项目 fci-employee/src/main/resources/db/schema.sql，
+-- 14 张 t_* 表逐字取自旧项目 fci-employee/src/main/resources/db/schema.sql，
 -- 并合并 migration/V1_1__employee_last_login.sql 追加的 t_employee.last_login_time 列；
--- 种子取自旧 seed.sql（门店 3 / 角色 5 / 权限 19 / 员工 5 / 授权绑定 42 行），
+-- 种子取自旧 seed.sql（角色 5 / 权限 19 / 员工 5 / 授权绑定 42 行），
 -- 权限码按 design.md §8 替换为新码，pwd_hash 复用既有已验证 bcrypt 值（对应 123456）。
--- 建表顺序由外键依赖决定：t_store → t_employee → t_role → t_permission → t_employee_role
+-- 建表顺序由外键依赖决定：t_employee → t_role → t_permission → t_employee_role
 --                        → t_role_permission → t_approval_record → t_operation_log
+-- 门店档案不在本库：唯一权威源为 fci-store 库的 t_store（docs/sql/05_STORE_门店运营与收银.sql），
+-- 本库 t_employee.store_id 为指向它的逻辑外键，不建外键约束、不再存放门店数据。
 USE `fci_employee`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-
--- [STORE] t_store | 门店档案（本模块只读依赖）
-CREATE TABLE IF NOT EXISTS `t_store` (
-  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `store_code` VARCHAR(50) NOT NULL COMMENT '门店编码',
-  `store_name` VARCHAR(100) NOT NULL COMMENT '门店名称',
-  `region` VARCHAR(50) NOT NULL COMMENT '所属区域，BI 下钻维度',
-  `address` VARCHAR(255) NOT NULL COMMENT '地址',
-  `longitude` DECIMAL(10,6) COMMENT '经度，配送范围计算用',
-  `latitude` DECIMAL(10,6) COMMENT '纬度',
-  `contact_phone` VARCHAR(20) COMMENT '联系电话',
-  `store_type` TINYINT NOT NULL DEFAULT 1 COMMENT '类型（枚举：1-直营 2-加盟 3-前置仓）',
-  `area_m2` DECIMAL(10,2) COMMENT '营业面积㎡',
-  `business_hours` VARCHAR(50) COMMENT '营业时段，如 07:30-22:00',
-  `open_date` DATE COMMENT '开业日期',
-  `manager_emp_id` BIGINT COMMENT '店长员工ID（逻辑外键，避免与 t_employee.store_id 互指成环）',
-  `supports_delivery` TINYINT NOT NULL DEFAULT 1 COMMENT '是否支持配送',
-  `supports_pickup` TINYINT NOT NULL DEFAULT 1 COMMENT '是否支持自提',
-  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态（枚举：0-停业 1-营业 2-筹备中）',
-  `create_time` DATETIME NOT NULL COMMENT '创建时间',
-  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_store_store_code` (`store_code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门店档案';
 
 -- [SYS] t_employee | 员工与账号
 CREATE TABLE IF NOT EXISTS `t_employee` (
@@ -70,8 +47,7 @@ CREATE TABLE IF NOT EXISTS `t_employee` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_employee_emp_no` (`emp_no`),
   UNIQUE KEY `uk_employee_phone` (`phone`),
-  UNIQUE KEY `uk_employee_login_name` (`login_name`),
-  CONSTRAINT `fk_employee_store_id` FOREIGN KEY (`store_id`) REFERENCES `t_store` (`id`)
+  UNIQUE KEY `uk_employee_login_name` (`login_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工与账号';
 
 -- [SYS] t_role | 角色
@@ -117,10 +93,7 @@ CREATE TABLE IF NOT EXISTS `t_employee_role` (
   `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_employee_role` (`employee_id`, `role_id`),
-  CONSTRAINT `fk_employee_role_employee_id` FOREIGN KEY (`employee_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_employee_role_role_id` FOREIGN KEY (`role_id`) REFERENCES `t_role` (`id`),
-  CONSTRAINT `fk_employee_role_grant_by` FOREIGN KEY (`grant_by`) REFERENCES `t_employee` (`id`)
+  UNIQUE KEY `uk_employee_role` (`employee_id`, `role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工-角色关联（M:N 中间表）';
 
 -- [SYS] t_role_permission | 角色-权限关联（M:N 中间表）
@@ -132,9 +105,7 @@ CREATE TABLE IF NOT EXISTS `t_role_permission` (
   `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_role_perm` (`role_id`, `perm_id`),
-  CONSTRAINT `fk_role_permission_role_id` FOREIGN KEY (`role_id`) REFERENCES `t_role` (`id`),
-  CONSTRAINT `fk_role_permission_perm_id` FOREIGN KEY (`perm_id`) REFERENCES `t_permission` (`id`)
+  UNIQUE KEY `uk_role_perm` (`role_id`, `perm_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色-权限关联（M:N 中间表）';
 
 -- [SYS] t_approval_record | 敏感操作审批留痕
@@ -158,9 +129,7 @@ CREATE TABLE IF NOT EXISTS `t_approval_record` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_approval_record_approval_no` (`approval_no`),
   KEY `idx_approval_biz` (`biz_type`, `biz_id`),
-  KEY `idx_approval_approver` (`approver_emp_id`, `approve_result`),
-  CONSTRAINT `fk_approval_record_apply_emp_id` FOREIGN KEY (`apply_emp_id`) REFERENCES `t_employee` (`id`),
-  CONSTRAINT `fk_approval_record_approver_emp_id` FOREIGN KEY (`approver_emp_id`) REFERENCES `t_employee` (`id`)
+  KEY `idx_approval_approver` (`approver_emp_id`, `approve_result`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='敏感操作审批留痕';
 
 -- [SYS] t_operation_log | 操作审计日志（流水表：无 update_time / is_deleted）
@@ -314,16 +283,6 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================== 种子数据 ==============================
 
--- 门店（3）
-INSERT INTO `t_store` (`id`, `store_code`, `store_name`, `region`, `address`, `longitude`, `latitude`, `contact_phone`,
-                       `store_type`, `area_m2`, `business_hours`, `open_date`, `manager_emp_id`, `supports_delivery`,
-                       `supports_pickup`, `status`, `create_time`, `update_time`, `is_deleted`)
-VALUES (1, 'S001', '望江路店', '西南区', '成都市武侯区望江路 1 号', 104.083100, 30.630100, '028-85550001', 1, 320.00,
-        '07:30-22:00', '2024-03-01', 1, 1, 1, 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0),
-       (2, 'S002', '玉林路店', '西南区', '成都市武侯区玉林路 18 号', 104.064200, 30.628500, '028-85550002', 1, 260.00,
-        '07:30-22:30', '2024-05-18', 4, 1, 1, 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0),
-       (3, 'S003', '春熙路店', '西南区', '成都市锦江区春熙路 66 号', 104.081000, 30.657000, '028-85550003', 1, 410.00,
-        '08:00-23:00', '2024-09-01', NULL, 1, 1, 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', 0);
 
 -- 角色（5，均为内置角色）
 INSERT INTO `t_role` (`id`, `role_code`, `role_name`, `data_scope`, `is_builtin`, `remark`, `status`, `create_time`,

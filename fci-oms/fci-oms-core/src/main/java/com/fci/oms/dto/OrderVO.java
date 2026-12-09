@@ -1,0 +1,117 @@
+package com.fci.oms.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * 订单详情 VO。
+ *
+ * @author fci
+ */
+@Data
+@Schema(description = "订单详情")
+public class OrderVO implements Serializable {
+
+	@Serial
+	private static final long serialVersionUID = 1L;
+
+	@Schema(description = "订单ID")
+	private Long id;
+
+	@Schema(description = "订单号")
+	private String orderNo;
+
+	@Schema(description = "会员ID，0为散客")
+	private Long memberId;
+
+	@Schema(description = "履约门店ID")
+	private Long storeId;
+
+	@Schema(description = "来源平台ID")
+	private Long platformId;
+
+	@Schema(description = "渠道：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音")
+	private Byte channel;
+
+	@Schema(description = "订单类型：1-即时配送 2-到店自提 3-店内消费")
+	private Byte orderType;
+
+	@Schema(description = "订单状态：0-待支付 1-已支付 2-待拣货 3-拣货中 4-配送中 5-待自提 6-已完成 7-已取消 8-售后中")
+	private Byte status;
+
+	@Schema(description = "支付状态：0-未支付 1-支付中 2-已支付 3-部分退款 4-已全额退款")
+	private Byte payStatus;
+
+	@Schema(description = "商品金额")
+	private BigDecimal goodsAmount;
+
+	@Schema(description = "优惠合计")
+	private BigDecimal discountAmount;
+
+	@Schema(description = "配送费")
+	private BigDecimal freightAmount;
+
+	@Schema(description = "包装/果切加工费")
+	private BigDecimal packAmount;
+
+	@Schema(description = "应收金额")
+	private BigDecimal receivableAmount;
+
+	@Schema(description = "实收金额")
+	private BigDecimal receivedAmount;
+
+	@Schema(description = "使用的会员券实例")
+	private Long memberCouponId;
+
+	@Schema(description = "本单使用积分数")
+	private Integer pointsUsed;
+
+	@Schema(description = "本单获得积分（BR-31）")
+	private Integer pointsGained;
+
+	@Schema(description = "承诺送达/自提时点（BR-15）")
+	private Instant promiseArriveTime;
+
+	@Schema(description = "实际送达/签收时间")
+	private Instant arriveTime;
+
+	@Schema(description = "完成时间")
+	private Instant finishTime;
+
+	@Schema(description = "支付超时时刻（BR-16）")
+	private Instant expirePayTime;
+
+	@Schema(description = "取消/关单原因")
+	private String cancelReason;
+
+	@Schema(description = "收货人")
+	private String receiverName;
+
+	@Schema(description = "收货电话（脱敏存储）")
+	private String receiverPhone;
+
+	@Schema(description = "收货地址")
+	private String receiverAddress;
+
+	@Schema(description = "配送距离（公里）")
+	private BigDecimal deliveryDistanceKm;
+
+	@Schema(description = "自提核销码")
+	private String pickupCode;
+
+	@Schema(description = "顾客备注")
+	private String remark;
+
+	@Schema(description = "明细行")
+	private List<OrderItemVO> items;
+
+	@Schema(description = "创建时间")
+	private Instant createTime;
+
+}

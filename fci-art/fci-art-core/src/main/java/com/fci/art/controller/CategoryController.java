@@ -1,0 +1,68 @@
+package com.fci.art.controller;
+
+import com.fci.art.dto.CategorySaveCmd;
+import com.fci.art.dto.CategoryVO;
+import com.fci.art.service.CategoryService;
+import com.fci.common.api.ApiResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * 商品分类接口（REQ-PROD-002，UC-ART-002）。
+ *
+ * @author fci
+ */
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/categories")
+@Tag(name = "商品分类")
+public class CategoryController {
+
+	private final CategoryService categoryService;
+
+	@PostMapping
+	@Operation(summary = "新建或修改分类（编码唯一，最多4级）")
+	public ApiResult<Long> save(@Valid @RequestBody CategorySaveCmd cmd) {
+		return ApiResult.ok(categoryService.save(cmd));
+	}
+
+	@GetMapping("/{id}")
+	@Operation(summary = "分类详情")
+	public ApiResult<CategoryVO> getById(@Parameter(description = "分类ID", example = "12") @PathVariable Long id) {
+		return ApiResult.ok(categoryService.getById(id));
+	}
+
+	@GetMapping
+	@Operation(summary = "子分类列表（parentId 空为顶级）")
+	public ApiResult<List<CategoryVO>> listChildren(
+			@Parameter(description = "父分类ID，空为顶级", example = "0") @RequestParam(required = false) Long parentId) {
+		return ApiResult.ok(categoryService.listChildren(parentId));
+	}
+
+	@GetMapping("/search")
+	@Operation(summary = "按名称关键词检索（空则全量）")
+	public ApiResult<List<CategoryVO>> search(
+			@Parameter(description = "名称关键词", example = "浆果") @RequestParam(required = false) String keyword) {
+		return ApiResult.ok(categoryService.listByKeyword(keyword));
+	}
+
+	@GetMapping("/{id}/near-expiry-days")
+	@Operation(summary = "临期阈值天数（BR-13，PUR/STK 引用）")
+	public ApiResult<Integer> nearExpiryDays(@PathVariable Long id) {
+		return ApiResult.ok(categoryService.nearExpiryDays(id));
+	}
+
+	@PostMapping("/{id}/disable")
+	@Operation(summary = "停用分类（无子分类且无商品时允许）")
+	public ApiResult<Void> disable(@PathVariable Long id) {
+		categoryService.disable(id);
+		return ApiResult.ok();
+	}
+
+}

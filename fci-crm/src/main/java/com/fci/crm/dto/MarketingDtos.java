@@ -82,7 +82,7 @@ public final class MarketingDtos {
 		@Schema(description = "状态：0-停用 1-启用", example = "1")
 		private Integer status;
 
-		@Schema(description = "创建时间", example = "2026-12-01 09:00:00")
+		@Schema(description = "创建时间", example = "2026-12-01T09:00:00")
 		private LocalDateTime createTime;
 
 	}
@@ -160,7 +160,7 @@ public final class MarketingDtos {
 		@Schema(description = "消息模板内容，支持 {nickname} 变量", example = "尊敬的{nickname}，您有一张满99减15券待领取")
 		private String templateContent;
 
-		@Schema(description = "计划执行时间", example = "2026-12-12 09:00:00")
+		@Schema(description = "计划执行时间", example = "2026-12-12T09:00:00")
 		private LocalDateTime planTime;
 
 		@Schema(description = "预算金额（超限走审批，TODO 对接员工域审批中心）", example = "500.00")
@@ -226,7 +226,7 @@ public final class MarketingDtos {
 		@Schema(description = "消息模板", example = "尊敬的{nickname}，您有一张满99减15券待领取")
 		private String templateContent;
 
-		@Schema(description = "计划执行时间", example = "2026-12-12 09:00:00")
+		@Schema(description = "计划执行时间", example = "2026-12-12T09:00:00")
 		private LocalDateTime planTime;
 
 		@Schema(description = "预算金额", example = "500.00")
@@ -235,7 +235,7 @@ public final class MarketingDtos {
 		@Schema(description = "状态：0-待执行 1-执行中 2-已完成 3-已终止", example = "0")
 		private Integer status;
 
-		@Schema(description = "创建时间", example = "2026-12-09 09:00:00")
+		@Schema(description = "创建时间", example = "2026-12-09T09:00:00")
 		private LocalDateTime createTime;
 
 	}
@@ -256,7 +256,7 @@ public final class MarketingDtos {
 		@Schema(description = "会员ID", example = "1")
 		private Long memberId;
 
-		@Schema(description = "发送时间", example = "2026-12-12 09:00:05")
+		@Schema(description = "发送时间", example = "2026-12-12T09:00:05")
 		private LocalDateTime sendTime;
 
 		@Schema(description = "发送状态：0-待发送 1-成功 2-失败 3-退订", example = "1")
@@ -265,10 +265,10 @@ public final class MarketingDtos {
 		@Schema(description = "失败原因", example = "短信通道限流")
 		private String failReason;
 
-		@Schema(description = "到达时间", example = "2026-12-12 09:00:06")
+		@Schema(description = "到达时间", example = "2026-12-12T09:00:06")
 		private LocalDateTime arriveTime;
 
-		@Schema(description = "点击时间", example = "2026-12-12 09:12:00")
+		@Schema(description = "点击时间", example = "2026-12-12T09:12:00")
 		private LocalDateTime clickTime;
 
 		@Schema(description = "是否领券：0-否 1-是", example = "1")

@@ -151,10 +151,10 @@ public final class MemberDtos {
 		@Schema(description = "注册门店ID", example = "1001")
 		private Long registerStoreId;
 
-		@Schema(description = "注册时间", example = "2026-03-01 10:20:30")
+		@Schema(description = "注册时间", example = "2026-03-01T10:20:30")
 		private LocalDateTime registerTime;
 
-		@Schema(description = "最近下单时间", example = "2026-12-01 18:05:00")
+		@Schema(description = "最近下单时间", example = "2026-12-01T18:05:00")
 		private LocalDateTime lastOrderTime;
 
 		@Schema(description = "累计订单数", example = "42")
@@ -169,13 +169,13 @@ public final class MemberDtos {
 		@Schema(description = "状态：0-冻结 1-正常 2-已注销", example = "1")
 		private Integer status;
 
-		@Schema(description = "注销时间", example = "2026-12-01 09:00:00")
+		@Schema(description = "注销时间", example = "2026-12-01T09:00:00")
 		private LocalDateTime cancelTime;
 
 		@Schema(description = "备注", example = "门店大客户")
 		private String remark;
 
-		@Schema(description = "创建时间", example = "2026-03-01 10:20:30")
+		@Schema(description = "创建时间", example = "2026-03-01T10:20:30")
 		private LocalDateTime createTime;
 
 	}
@@ -251,7 +251,7 @@ public final class MemberDtos {
 		@Schema(description = "备注", example = "老会员关怀补赠")
 		private String remark;
 
-		@Schema(description = "发生时间", example = "2026-12-09 11:22:33")
+		@Schema(description = "发生时间", example = "2026-12-09T11:22:33")
 		private LocalDateTime createTime;
 
 	}

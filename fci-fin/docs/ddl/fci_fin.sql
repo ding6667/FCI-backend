@@ -2,9 +2,9 @@
 -- FCI 智慧零售 · FIN 账务与经营分析建表脚本（调整版 DDL）
 -- 来源：实验四产物/ddl/schema.sql（FIN 部分），按分库方案调整为独立库 fci_fin
 -- 调整说明：
---   * 已移除跨库物理外键，改为逻辑外键（跨服务以 /inner 接口校验）；
---   * 保留 FIN 内部表之间的物理外键；
---   * 其余字段、索引、注释与设计稿一致。
+--   * 全部物理外键已移除，改为逻辑外键（跨服务以 /inner 接口校验）；
+--   * 设计稿 fk_rpt_daily_sales_metric_version（INT→BIGINT）类型不兼容，导入会报错，一并移除；
+--   * 其余字段、索引、注释与设计稿一致；
 --   * 相对设计稿的增量（详见 docs/fin-module.md）：
 --       - t_reconciliation 新增 platform_trade_no / trade_time（BR-27 精确匹配用）；
 --       - 新增 t_refund_log（退款幂等台账，替代跨库写 t_refund_record）。
@@ -180,8 +180,7 @@ CREATE TABLE `t_rpt_daily_sales` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_rpt_sales` (`stat_date`, `store_id`, `sku_id`, `channel`),
   KEY `idx_rpt_sales_region` (`stat_date`, `region`),
-  KEY `idx_rpt_sales_category` (`stat_date`, `category_id`),
-  CONSTRAINT `fk_rpt_daily_sales_metric_version` FOREIGN KEY (`metric_version`) REFERENCES `t_bi_metric` (`id`)
+  KEY `idx_rpt_sales_category` (`stat_date`, `category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='销售日汇总（反范式宽表）';
 
 CREATE TABLE `t_rpt_batch_waste` (
@@ -230,18 +229,18 @@ CREATE TABLE `t_refund_log` (
 
 -- 指标口径初始化（与实验四 ddl/init 数据一致）
 INSERT INTO t_bi_metric
-  (metric_code, metric_name, metric_type, calc_formula, unit, refresh_freq, source_tables, version, status) VALUES
+  (metric_code, metric_name, metric_type, calc_formula, unit, refresh_freq, source_tables, version, status, create_time) VALUES
   ('BI001', '销售额', 'SALES', 'SUM(t_order.received_amount) 按营业日/门店/渠道汇总', '元', 'DAILY',
-   't_order,t_order_item,t_payment', 1, 1),
+   't_order,t_order_item,t_payment', 1, 1, NOW()),
   ('BI002', '损耗率', 'WASTE', 'SUM(t_waste_record.waste_amount)/SUM(批次入库成本)', '%', 'DAILY',
-   't_waste_record,t_batch,t_sku_cost', 1, 1),
+   't_waste_record,t_batch,t_sku_cost', 1, 1, NOW()),
   ('BI003', '库存周转天数', 'STOCK', '平均在库金额/日均销售成本', '天', 'DAILY',
-   't_inventory,t_batch,t_rpt_daily_sales', 1, 1),
+   't_inventory,t_batch,t_rpt_daily_sales', 1, 1, NOW()),
   ('BI004', '缺货率', 'STOCKOUT', '线上缺货关闭订单数/有效订单数', '%', 'HOURLY',
-   't_order,t_inventory_lock,t_channel_alloc', 1, 1),
+   't_order,t_inventory_lock,t_channel_alloc', 1, 1, NOW()),
   ('BI005', '会员复购率', 'MEMBER', '90天内下单≥2次会员数/活跃会员数', '%', 'WEEKLY',
-   't_order,t_member', 1, 1),
+   't_order,t_member', 1, 1, NOW()),
   ('BI006', '坏果赔付率', 'PROFIT', 'SUM(t_compensation.comp_amount)/SUM(销售额)', '%', 'DAILY',
-   't_compensation,t_after_sale_ticket,t_order', 1, 1);
+   't_compensation,t_after_sale_ticket,t_order', 1, 1, NOW());
 
 SET FOREIGN_KEY_CHECKS = 1;

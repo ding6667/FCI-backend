@@ -240,10 +240,10 @@ CREATE TABLE `t_outreach_receipt` (
 
 -- 等级配置初始化（与实验四 ddl/init 数据一致）
 INSERT INTO t_member_level_config
-  (level_code, level_name, discount_rate, threshold_growth, points_rate, status) VALUES
-  ('NORMAL', '普通会员', 1.0000, 0, 1.00, 1),
-  ('SILVER', '银卡会员', 0.9500, 300, 1.00, 1),
-  ('GOLD', '金卡会员', 0.9000, 800, 1.20, 1),
-  ('PLATINUM', '铂金会员', 0.8500, 2000, 1.50, 1);
+  (level_code, level_name, discount_rate, threshold_growth, points_rate, status, create_time) VALUES
+  ('NORMAL', '普通会员', 1.0000, 0, 1.00, 1, NOW()),
+  ('SILVER', '银卡会员', 0.9500, 300, 1.00, 1, NOW()),
+  ('GOLD', '金卡会员', 0.9000, 800, 1.20, 1, NOW()),
+  ('PLATINUM', '铂金会员', 0.8500, 2000, 1.50, 1, NOW());
 
 SET FOREIGN_KEY_CHECKS = 1;

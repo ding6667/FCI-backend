@@ -120,7 +120,7 @@ public final class CostDtos {
 		@Schema(description = "审批单ID（涨幅超阈值时待审批，TODO 员工域）", example = "88")
 		private Long approvalId;
 
-		@Schema(description = "创建时间", example = "2026-12-09 08:00:00")
+		@Schema(description = "创建时间", example = "2026-12-09T08:00:00")
 		private LocalDateTime createTime;
 
 	}

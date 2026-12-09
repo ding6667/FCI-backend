@@ -81,7 +81,7 @@ public final class InvoiceDtos {
 		@Schema(description = "税务发票号码", example = "044031900111")
 		private String taxInvoiceNo;
 
-		@Schema(description = "开具时间", example = "2026-12-09 11:00:00")
+		@Schema(description = "开具时间", example = "2026-12-09T11:00:00")
 		private LocalDateTime issueTime;
 
 		@Schema(description = "发票文件地址", example = "https://fci.com/invoice/20261209/xxx.pdf")
@@ -175,10 +175,10 @@ public final class InvoiceDtos {
 		@Schema(description = "税额", example = "0.00")
 		private BigDecimal taxAmount;
 
-		@Schema(description = "申请时间", example = "2026-12-09 10:30:00")
+		@Schema(description = "申请时间", example = "2026-12-09T10:30:00")
 		private LocalDateTime applyTime;
 
-		@Schema(description = "开具时间", example = "2026-12-09 11:00:00")
+		@Schema(description = "开具时间", example = "2026-12-09T11:00:00")
 		private LocalDateTime issueTime;
 
 		@Schema(description = "开票状态：0-申请中 1-已开具 2-失败 3-已红冲 4-已作废", example = "1")

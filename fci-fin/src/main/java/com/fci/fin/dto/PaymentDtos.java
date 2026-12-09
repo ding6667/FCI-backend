@@ -78,10 +78,10 @@ public final class PaymentDtos {
 		@Schema(description = "渠道调起参数（预下单串，现金渠道为空）", example = "{\"prepayId\":\"wx...\"}")
 		private String platformParams;
 
-		@Schema(description = "过期时间（渠道预下单有效期）", example = "2026-12-09 10:15:00")
+		@Schema(description = "过期时间（渠道预下单有效期）", example = "2026-12-09T10:15:00")
 		private LocalDateTime expireTime;
 
-		@Schema(description = "发起时间", example = "2026-12-09 10:00:00")
+		@Schema(description = "发起时间", example = "2026-12-09T10:00:00")
 		private LocalDateTime requestTime;
 
 	}
@@ -108,7 +108,7 @@ public final class PaymentDtos {
 		@Schema(description = "平台交易状态：SUCCESS/CLOSED/REFUND", example = "SUCCESS", defaultValue = "SUCCESS")
 		private String tradeStatus;
 
-		@Schema(description = "平台支付时间", example = "2026-12-09 10:01:03")
+		@Schema(description = "平台支付时间", example = "2026-12-09T10:01:03")
 		private LocalDateTime paidTime;
 
 		@Schema(description = "手续费（平台回执值）", example = "0.25")
@@ -194,13 +194,13 @@ public final class PaymentDtos {
 		@Schema(description = "对账状态：0-待对账 1-已平 2-差异 3-挂账", example = "0")
 		private Integer reconStatus;
 
-		@Schema(description = "发起时间", example = "2026-12-09 10:00:00")
+		@Schema(description = "发起时间", example = "2026-12-09T10:00:00")
 		private LocalDateTime requestTime;
 
-		@Schema(description = "回调时间", example = "2026-12-09 10:01:03")
+		@Schema(description = "回调时间", example = "2026-12-09T10:01:03")
 		private LocalDateTime callbackTime;
 
-		@Schema(description = "记账时间", example = "2026-12-09 10:00:00")
+		@Schema(description = "记账时间", example = "2026-12-09T10:00:00")
 		private LocalDateTime createTime;
 
 	}

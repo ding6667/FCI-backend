@@ -85,7 +85,7 @@ public final class BiDtos {
 		@Schema(description = "状态：0-停用 1-启用", example = "1")
 		private Integer status;
 
-		@Schema(description = "创建时间", example = "2026-12-01 09:00:00")
+		@Schema(description = "创建时间", example = "2026-12-01T09:00:00")
 		private LocalDateTime createTime;
 
 	}

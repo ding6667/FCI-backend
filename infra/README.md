@@ -7,7 +7,16 @@
 
 - Docker Desktop / Docker Engine + Compose V2（`docker compose version` ≥ 2.20，需要 `name:` 顶层字段）；
 - JDK 17 + Maven（用于在宿主机产出各服务 JAR）；
-- 宿主机 3306 / 6379 / 8848 / 9848 / 9000 / 9100 / 9999 / 8080 端口可用。
+- 宿主机 3306 / 6379 / 8848 / 9848 / 9000 / 9100 / 9999 / 8080 端口可用；
+- 本机如装有 MySQL Windows 服务（MySQL80）会占用 3306，需先停止（管理员）：
+  `net stop MySQL80`；
+- 首次拉取镜像若 Docker Hub 直连超时，可用国内加速源（本机已验证可用）：
+  ```bash
+  docker pull docker.1ms.run/library/mysql:8.0          && docker tag docker.1ms.run/library/mysql:8.0 mysql:8.0
+  docker pull docker.1ms.run/library/redis:7-alpine     && docker tag docker.1ms.run/library/redis:7-alpine redis:7-alpine
+  docker pull docker.1ms.run/nacos/nacos-server:v2.3.2  && docker tag docker.1ms.run/nacos/nacos-server:v2.3.2 nacos/nacos-server:v2.3.2
+  docker pull docker.1ms.run/curlimages/curl:8.6.0      && docker tag docker.1ms.run/curlimages/curl:8.6.0 curlimages/curl:8.6.0
+  ```
 
 ## 1 目录
 
@@ -114,8 +123,8 @@ curl -s -X POST http://localhost:9999/auth/refresh \
 
 ```bash
 curl -s http://localhost:8848/nacos/v1/console/health/readiness   # nacos
-docker exec fci-mysql mysqladmin ping -uroot -p123456 --silent     # mysql → mysqld is alive
-docker exec fci-redis redis-cli ping                               # redis → PONG
+docker exec mysql-shared mysqladmin ping -uroot -p123456 --silent     # mysql → mysqld is alive
+docker exec redis-shared redis-cli -a 123456 ping                    # redis → PONG
 curl -s http://localhost:9100/actuator/health                      # fci-employee
 curl -s http://localhost:9000/actuator/health                      # fci-auth
 curl -s http://localhost:9999/actuator/health                      # fci-gateway

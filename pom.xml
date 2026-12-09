@@ -24,6 +24,8 @@
         <module>fci-omp</module>
         <module>fci-omp/fci-omp-core</module>
         <module>fci-omp/fci-omp-api</module>
+        <module>fci-pur</module>
+        <module>fci-stk</module>
     </modules>
 
     <properties>

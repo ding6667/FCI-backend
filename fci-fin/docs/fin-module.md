@@ -11,7 +11,7 @@
 
 1. **`t_reconciliation` 新增 `platform_trade_no VARCHAR(64)`、`trade_time DATETIME`**（含索引 `idx_recon_platform_trade_no`）。设计稿只有订单号，BR-27 要求"订单号＋金额＋时间窗"三要素匹配，缺平台流水号与交易时间无法精确定位，因此补列。
 2. **新增 `t_refund_log`**：设计稿的 `t_refund_record` 属订单/售后域，分库后 FIN 不能跨库写入。本表只承担退款幂等键（`uk_refund_log_idempotent_key`）与动作留痕，售后明细仍以订单域为准，两边通过 `pay_no`/`refund_no` 对账。
-3. 移除指向其他库（`t_order`、`t_store`、`t_counter`、`t_member`、`t_employee`、`t_approval_record`、`t_sku`、`t_batch`、`t_supplier`、`t_platform` 等）的物理外键，改为逻辑外键；仅保留 `t_rpt_daily_sales.metric_version → t_bi_metric.id` 这条库内外键。
+3. 移除指向其他库（`t_order`、`t_store`、`t_counter`、`t_member`、`t_employee`、`t_approval_record`、`t_sku`、`t_batch`、`t_supplier`、`t_platform` 等）的物理外键，改为逻辑外键；设计稿中 `fk_rpt_daily_sales_metric_version`（INT→BIGINT）本身类型不兼容，导入会报错，调整版一并移除，`metric_version` 保留 INT 口径版本号。
 
 ## 2. 我需要的其他模块接口（TODO 占位）
 

@@ -52,10 +52,10 @@ public final class CouponDtos {
 		@Schema(description = "有效期类型：1-固定区间 2-领取后 N 天", example = "2", defaultValue = "2")
 		private Integer validType;
 
-		@Schema(description = "生效时间（validType=1 必填）", example = "2026-12-01 00:00:00")
+		@Schema(description = "生效时间（validType=1 必填）", example = "2026-12-01T00:00:00")
 		private LocalDateTime validFrom;
 
-		@Schema(description = "失效时间（validType=1 必填）", example = "2027-01-01 00:00:00")
+		@Schema(description = "失效时间（validType=1 必填）", example = "2027-01-01T00:00:00")
 		private LocalDateTime validTo;
 
 		@Schema(description = "领取后有效天数（validType=2 必填）", example = "30")
@@ -145,10 +145,10 @@ public final class CouponDtos {
 		@Schema(description = "有效期类型：1-固定区间 2-领取后 N 天", example = "2")
 		private Integer validType;
 
-		@Schema(description = "生效时间", example = "2026-12-01 00:00:00")
+		@Schema(description = "生效时间", example = "2026-12-01T00:00:00")
 		private LocalDateTime validFrom;
 
-		@Schema(description = "失效时间", example = "2027-01-01 00:00:00")
+		@Schema(description = "失效时间", example = "2027-01-01T00:00:00")
 		private LocalDateTime validTo;
 
 		@Schema(description = "领取后有效天数", example = "30")
@@ -178,7 +178,7 @@ public final class CouponDtos {
 		@Schema(description = "状态：0-草稿 1-发放中 2-已停发 3-已结束", example = "1")
 		private Integer status;
 
-		@Schema(description = "创建时间", example = "2026-12-01 09:00:00")
+		@Schema(description = "创建时间", example = "2026-12-01T09:00:00")
 		private LocalDateTime createTime;
 
 	}
@@ -225,13 +225,13 @@ public final class CouponDtos {
 		@Schema(description = "券码（唯一）", example = "MC202612090001")
 		private String couponCode;
 
-		@Schema(description = "领取时间", example = "2026-12-09 10:00:00")
+		@Schema(description = "领取时间", example = "2026-12-09T10:00:00")
 		private LocalDateTime receiveTime;
 
-		@Schema(description = "生效时间", example = "2026-12-09 10:00:00")
+		@Schema(description = "生效时间", example = "2026-12-09T10:00:00")
 		private LocalDateTime validFrom;
 
-		@Schema(description = "失效时间", example = "2027-01-08 10:00:00")
+		@Schema(description = "失效时间", example = "2027-01-08T10:00:00")
 		private LocalDateTime validTo;
 
 		@Schema(description = "门槛金额", example = "99.00")
@@ -243,7 +243,7 @@ public final class CouponDtos {
 		@Schema(description = "状态：0-未使用 1-使用中 2-已使用 3-已过期 4-已退回", example = "0")
 		private Integer status;
 
-		@Schema(description = "使用时间", example = "2026-12-09 12:00:00")
+		@Schema(description = "使用时间", example = "2026-12-09T12:00:00")
 		private LocalDateTime useTime;
 
 		@Schema(description = "核销订单ID", example = "90001")

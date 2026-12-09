@@ -41,7 +41,7 @@ public final class ReconDtos {
 		@Schema(description = "平台手续费", example = "0.25")
 		private BigDecimal fee;
 
-		@Schema(description = "平台交易时间", example = "2026-12-08 21:35:10")
+		@Schema(description = "平台交易时间", example = "2026-12-08T21:35:10")
 		private LocalDateTime tradeTime;
 
 		@Schema(description = "门店ID，平台级对账为 0", example = "1001", defaultValue = "0")
@@ -132,7 +132,7 @@ public final class ReconDtos {
 		@Schema(description = "订单号", example = "ORD202612090001")
 		private String orderNo;
 
-		@Schema(description = "平台交易时间", example = "2026-12-08 21:35:10")
+		@Schema(description = "平台交易时间", example = "2026-12-08T21:35:10")
 		private LocalDateTime tradeTime;
 
 		@Schema(description = "平台金额", example = "128.00")
@@ -159,10 +159,10 @@ public final class ReconDtos {
 		@Schema(description = "是否已幂等补账：0-否 1-是", example = "0")
 		private Integer idempotentFlag;
 
-		@Schema(description = "进入待对账池时间", example = "2026-12-09 07:00:00")
+		@Schema(description = "进入待对账池时间", example = "2026-12-09T07:00:00")
 		private LocalDateTime poolEnterTime;
 
-		@Schema(description = "处理完成时间", example = "2026-12-09 09:30:00")
+		@Schema(description = "处理完成时间", example = "2026-12-09T09:30:00")
 		private LocalDateTime resolveTime;
 
 		@Schema(description = "处理人", example = "9")

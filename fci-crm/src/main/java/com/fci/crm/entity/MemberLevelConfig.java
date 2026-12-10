@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 会员等级配置（t_member_level_config），折扣率与积分倍率的唯一口径。
+ * 会员等级配置（crm_member_level_config），折扣率与积分倍率的唯一口径。
  */
 @Data
-@TableName("t_member_level_config")
+@TableName("crm_member_level_config")
 public class MemberLevelConfig implements Serializable {
 
 	@Serial

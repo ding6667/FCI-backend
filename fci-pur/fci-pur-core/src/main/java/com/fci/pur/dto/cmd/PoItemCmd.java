@@ -23,7 +23,7 @@ public class PoItemCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "SKU ID不能为空")
-	@Schema(description = "SKU ID（商品域，校验为 TODO 占位）", example = "101")
+	@Schema(description = "SKU ID（商品域，校验为 TODO 占位）", example = "1")
 	private Long skuId;
 
 	@Schema(description = "要求等级：A/B/C", example = "A")

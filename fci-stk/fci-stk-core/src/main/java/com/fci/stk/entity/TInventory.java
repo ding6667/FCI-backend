@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_inventory", schema = "fci_stk")
+@Table(name = "stk_inventory")
 public class TInventory extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

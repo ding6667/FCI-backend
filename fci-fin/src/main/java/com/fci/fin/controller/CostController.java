@@ -47,8 +47,11 @@ public class CostController {
 	@GetMapping("/latest")
 	@PreAuthorize("hasAuthority('fin:cost:view')")
 	@Operation(summary = "SKU 最新成本")
-	public ApiResult<SkuCostVO> latest(@Parameter(description = "SKU ID", example = "20001") @RequestParam Long skuId,
-			@Parameter(description = "门店ID，0 为全店口径", example = "0") @RequestParam(defaultValue = "0") Long storeId) {
+	public ApiResult<SkuCostVO> latest(
+			@Parameter(description = "SKU ID", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID，0 为全店口径", example = "0")
+			@RequestParam(required = false, defaultValue = "0") Long storeId) {
 		return ApiResult.ok(skuCostService.latestCost(skuId, storeId));
 	}
 

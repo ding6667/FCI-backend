@@ -22,13 +22,13 @@ public class FoodSafetyLedgerSaveCmd {
     private String ledgerType;
 
     @NotNull
-    @Schema(description = "业务日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "业务日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate bizDate;
 
-    @Schema(description = "涉及SKU", defaultValue = "0", example = "1001")
+    @Schema(description = "涉及SKU", defaultValue = "1", example = "1")
     private Long skuId;
 
-    @Schema(description = "涉及批次", defaultValue = "0", example = "2001")
+    @Schema(description = "涉及批次", defaultValue = "1", example = "1")
     private Long batchId;
 
     @Schema(description = "台账内容 JSON（温度曲线/人员/处置方式等）", defaultValue = "{}", example = "{\"temperature\":4.5}")

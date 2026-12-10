@@ -40,10 +40,10 @@ public class ScheduleController {
 	@PreAuthorize("hasAuthority('hr:schedule')")
 	@Operation(summary = "排班区间查询")
 	public ApiResult<List<ScheduleVO>> list(
-			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false) Long storeId,
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
 		return ApiResult.ok(scheduleService.list(storeId, startDate, endDate));
 	}
@@ -83,9 +83,9 @@ public class ScheduleController {
 	@GetMapping("/schedules/mine")
 	@Operation(summary = "我的排班")
 	public ApiResult<List<ScheduleVO>> mine(
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
 		return ApiResult.ok(scheduleService.mine(startDate, endDate));
 	}

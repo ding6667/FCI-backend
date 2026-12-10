@@ -34,7 +34,7 @@ public class ReceiptItemSummaryVO implements Serializable {
 	@Schema(description = "拒收量kg", example = "10.000")
 	private BigDecimal rejectWeight;
 
-	@Schema(description = "生成的批次ID（STK 库 t_batch）", example = "1001")
+	@Schema(description = "生成的批次ID（STK 库 stk_batch）", example = "1001")
 	private Long batchId;
 
 }

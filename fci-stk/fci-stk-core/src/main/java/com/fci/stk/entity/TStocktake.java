@@ -17,7 +17,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_stocktake", schema = "fci_stk")
+@Table(name = "stk_stocktake")
 public class TStocktake extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

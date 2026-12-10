@@ -1,7 +1,7 @@
 -- ═══════════ CRM 会员经营与促销（指导书口径：MEMBER + MKT）═══════════
--- [CRM 会员经营与促销] t_member | 会员档案
+-- [CRM 会员经营与促销] crm_member | 会员档案
 --   存储：D6 ｜ 数据结构：DS-05 ｜ 数据项：DI-01 ｜ 业务规则：BR-25 BR-28 BR-30 BR-31 ｜ 系统用例：UC-CRM-001 UC-CRM-003 UC-CRM-015
-CREATE TABLE `t_member` (
+CREATE TABLE `crm_member` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_no` VARCHAR(12) NOT NULL COMMENT '会员编号＝M+手机号后8位（DI-01）',
   `phone` VARCHAR(20) NOT NULL COMMENT '手机号，全局唯一（BR-28）',
@@ -39,9 +39,9 @@ CREATE TABLE `t_member` (
   KEY `idx_member_status` (`status`, `register_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员档案';
 
--- [CRM 会员经营与促销] t_member_level_config | 会员等级配置
+-- [CRM 会员经营与促销] crm_member_level_config | 会员等级配置
 --   业务规则：BR-04 BR-31 ｜ 系统用例：UC-CRM-003
-CREATE TABLE `t_member_level_config` (
+CREATE TABLE `crm_member_level_config` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `level_code` VARCHAR(20) NOT NULL COMMENT '等级编码',
   `level_name` VARCHAR(30) NOT NULL COMMENT '等级名称：普通/银卡/金卡/铂金',
@@ -60,9 +60,9 @@ CREATE TABLE `t_member_level_config` (
   KEY `idx_level_threshold` (`threshold_growth`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员等级配置';
 
--- [CRM 会员经营与促销] t_points_record | 积分流水
+-- [CRM 会员经营与促销] crm_points_record | 积分流水
 --   存储：D6 ｜ 数据项：DI-08 ｜ 业务规则：BR-31 ｜ 系统用例：UC-CRM-003
-CREATE TABLE `t_points_record` (
+CREATE TABLE `crm_points_record` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `change_type` TINYINT NOT NULL COMMENT '变动类型（枚举：1-消费获积 2-退款扣回 3-积分兑换 4-过期清零 5-人工调整 6-赔付赠送）',
@@ -83,9 +83,9 @@ CREATE TABLE `t_points_record` (
   KEY `idx_points_ref` (`ref_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分流水';
 
--- [CRM 会员经营与促销] t_coupon | 优惠券模板（券种）
+-- [CRM 会员经营与促销] crm_coupon | 优惠券模板（券种）
 --   存储：D4 ｜ 数据结构：DS-05 ｜ 数据项：DI-11 ｜ 业务规则：BR-04 BR-06 BR-22 ｜ 系统用例：UC-CRM-008
-CREATE TABLE `t_coupon` (
+CREATE TABLE `crm_coupon` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `coupon_no` VARCHAR(32) NOT NULL COMMENT '券模板编号',
   `coupon_name` VARCHAR(100) NOT NULL COMMENT '券名称',
@@ -118,9 +118,9 @@ CREATE TABLE `t_coupon` (
   KEY `idx_coupon_promo` (`promo_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券模板（券种）';
 
--- [CRM 会员经营与促销] t_member_coupon | 会员持券实例
+-- [CRM 会员经营与促销] crm_member_coupon | 会员持券实例
 --   存储：D6 ｜ 数据项：DI-11 ｜ 业务规则：BR-06 BR-22 ｜ 系统用例：UC-CRM-008 UC-CRM-016
-CREATE TABLE `t_member_coupon` (
+CREATE TABLE `crm_member_coupon` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `coupon_id` BIGINT NOT NULL COMMENT '券模板ID',
@@ -146,9 +146,9 @@ CREATE TABLE `t_member_coupon` (
   KEY `idx_mc_expire` (`status`, `valid_to`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员持券实例';
 
--- [CRM 会员经营与促销] t_tag | 画像标签定义
+-- [CRM 会员经营与促销] crm_tag | 画像标签定义
 --   存储：D6 ｜ 系统用例：UC-CRM-005
-CREATE TABLE `t_tag` (
+CREATE TABLE `crm_tag` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `tag_code` VARCHAR(30) NOT NULL COMMENT '标签编码',
   `tag_name` VARCHAR(50) NOT NULL COMMENT '标签名称，如"浆果偏好""周末采购"',
@@ -164,9 +164,9 @@ CREATE TABLE `t_tag` (
   UNIQUE KEY `uk_tag_tag_code` (`tag_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='画像标签定义';
 
--- [CRM 会员经营与促销] t_member_tag | 会员-标签关联（M:N 中间表）
+-- [CRM 会员经营与促销] crm_member_tag | 会员-标签关联（M:N 中间表）
 --   存储：D6 ｜ 系统用例：UC-CRM-005
-CREATE TABLE `t_member_tag` (
+CREATE TABLE `crm_member_tag` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `tag_id` BIGINT NOT NULL COMMENT '标签ID',
@@ -182,9 +182,9 @@ CREATE TABLE `t_member_tag` (
   KEY `idx_mt_tag` (`tag_id`, `tag_value`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员-标签关联（M:N 中间表）';
 
--- [CRM 会员经营与促销] t_outreach_task | 触达任务
+-- [CRM 会员经营与促销] crm_outreach_task | 触达任务
 --   存储：D6 ｜ 业务规则：BR-30 ｜ 系统用例：UC-CRM-006
-CREATE TABLE `t_outreach_task` (
+CREATE TABLE `crm_outreach_task` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号',
   `task_name` VARCHAR(100) NOT NULL COMMENT '任务名称',
@@ -209,9 +209,9 @@ CREATE TABLE `t_outreach_task` (
   KEY `idx_outreach_tag` (`tag_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='触达任务';
 
--- [CRM 会员经营与促销] t_outreach_receipt | 触达回执与转化
+-- [CRM 会员经营与促销] crm_outreach_receipt | 触达回执与转化
 --   存储：D6 ｜ 系统用例：UC-CRM-007
-CREATE TABLE `t_outreach_receipt` (
+CREATE TABLE `crm_outreach_receipt` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `task_id` BIGINT NOT NULL COMMENT '任务ID',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',

@@ -38,7 +38,9 @@ public class CounterShiftController {
     @PutMapping("/counter-shifts/{id}")
     @PreAuthorize("hasAuthority('store:counter-shift')")
     @Operation(summary = "修改收银班次")
-    public ApiResult<Void> changeShift(@PathVariable Long id, @RequestBody CounterShiftSaveCmd cmd) {
+    public ApiResult<Void> changeShift(
+            @Parameter(description = "收银班次ID", example = "1") @PathVariable Long id,
+            @RequestBody CounterShiftSaveCmd cmd) {
         counterShiftService.changeShift(id, cmd);
         return ApiResult.ok();
     }
@@ -60,8 +62,9 @@ public class CounterShiftController {
     @PutMapping("/cashier-shifts/{id}/close")
     @PreAuthorize("hasAuthority('store:cashier-shift')")
     @Operation(summary = "收银员离岗")
-    public ApiResult<Void> close(@PathVariable Long id,
-                                 @RequestBody(required = false) CashierShiftSaveCmd cmd) {
+    public ApiResult<Void> close(
+            @Parameter(description = "收银员排班明细ID", example = "1") @PathVariable Long id,
+            @RequestBody(required = false) CashierShiftSaveCmd cmd) {
         counterShiftService.closeCashierShift(id, cmd);
         return ApiResult.ok();
     }

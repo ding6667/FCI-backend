@@ -1,0 +1,145 @@
+fci-backend Swagger 入口索引
+更新：2026-12-10
+数据库：fci_retail（单库，77 表）
+
+==================================================================
+一、统一入口（推荐：一个页面切换所有模块）
+==================================================================
+Swagger UI    : http://localhost:9999/swagger-ui.html
+                （备用直连：http://localhost:9999/webjars/swagger-ui/index.html）
+OpenAPI 配置  : http://localhost:9999/v3/api-docs/swagger-config
+
+
+==================================================================
+模块              服务名         端口    Swagger UI                                OpenAPI JSON
+--------------------------------------------------------------------------------------------
+认证服务          fci-auth       9000    http://localhost:9000/swagger-ui/index.html    http://localhost:9000/v3/api-docs
+员工服务          fci-employee   9100    http://localhost:9100/swagger-ui/index.html    http://localhost:9100/v3/api-docs
+会员服务          fci-crm        9101    http://localhost:9101/swagger-ui/index.html    http://localhost:9101/v3/api-docs
+账务服务          fci-fin        9102    http://localhost:9102/swagger-ui/index.html    http://localhost:9102/v3/api-docs
+库存服务          fci-stk        9200    http://localhost:9200/swagger-ui/index.html    http://localhost:9200/v3/api-docs
+门店服务          fci-store      9300    http://localhost:9300/swagger-ui/index.html    http://localhost:9300/v3/api-docs
+采购服务          fci-pur        9301    http://localhost:9301/swagger-ui/index.html    http://localhost:9301/v3/api-docs
+线上商城服务      fci-omp        9400    http://localhost:9400/swagger-ui/index.html    http://localhost:9400/v3/api-docs
+商品服务          fci-art        9500    http://localhost:9500/swagger-ui/index.html    http://localhost:9500/v3/api-docs
+订单服务          fci-oms        9600    http://localhost:9600/swagger-ui/index.html    http://localhost:9600/v3/api-docs
+网关本身(聚合)    fci-gateway    9999    http://localhost:9999/swagger-ui.html          http://localhost:9999/v3/api-docs
+
+==================================================================
+三、网关聚合文档路径（统一入口下拉项对应的地址）
+==================================================================
+认证服务    /swagger/auth/v3/api-docs
+员工服务    /swagger/employee/v3/api-docs
+会员服务    /swagger/crm/v3/api-docs
+账务服务    /swagger/fin/v3/api-docs
+库存服务    /swagger/stk/v3/api-docs
+门店服务    /swagger/store/v3/api-docs
+采购服务    /swagger/pur/v3/api-docs
+线上商城    /swagger/omp/v3/api-docs
+商品服务    /swagger/art/v3/api-docs
+订单服务    /swagger/oms/v3/api-docs
+
+完整地址示例：
+  http://localhost:9999/swagger/oms/v3/api-docs
+  http://localhost:9999/swagger/store/v3/api-docs
+
+==================================================================
+四、业务路由（经网关访问接口）
+==================================================================
+/auth/**       -> fci-auth        （网关白名单）
+/api/employee/** -> fci-employee
+/api/crm/**    -> fci-crm
+/api/fin/**    -> fci-fin
+/api/stk/**    -> fci-stk
+/api/store/**  -> fci-store
+/api/pur/**    -> fci-pur
+/api/omp/**    -> fci-omp
+/api/art/**    -> fci-art
+/api/oms/**    -> fci-oms
+（以上 /api/<module>/** 均 StripPrefix=2，转发到服务的根路径）
+
+==================================================================
+五、本地启动
+==================================================================
+方式一：脚本
+  cd E:/AAAmy/system-design/项目文件夹/fci-backend
+  bash infra/run-local.sh
+  （脚本导出 MYSQL_DB=fci_retail，并启动 11 个服务）
+
+方式二：单个服务
+  mvn -q -DskipTests package -pl fci-store/fci-store-core -am
+  java -jar fci-store/fci-store-core/target/fci-store.jar
+
+依赖的中间件（Docker）：
+  mysql-shared   : 127.0.0.1:3306  root/123456   库 fci_retail
+  redis-shared   : 127.0.0.1:6379  密码 123456
+  nacos-standalone : 127.0.0.1:8848 命名空间 fci-dev
+
+==================================================================
+六、常见问题
+==================================================================
+1. 切换服务后显示 503
+   目标服务未启动，或未注册到 Nacos 的 fci-dev 命名空间。
+   先启动该服务，确认启动日志出现 “nacos registry ... register finished”。
+
+2. 9999 端口被占用（Port already in use）
+   已有旧网关实例在运行，结束旧进程后重启网关。
+
+3. 健康检查提示 Redis 连接失败
+   确认 redis-shared 容器运行、密码为 123456；
+   检查 IDEA/Run Configuration 是否设置了 REDIS_ADDR / REDIS_PASSWORD 环境变量。
+
+4. 接口点击 Execute 返回 400
+   该接口的默认参数未覆盖或示例格式不符，请检查对应 Controller 的
+   @RequestParam(defaultValue)、@PathVariable(example)、DTO @Schema(example)。
+
+5. 接口执行 500 / Unknown column
+   确认 fci_retail 已按 infra/sql/fci_retail_schema.sql 建库（77 张表，表名为
+   模块前缀，如 store_store、oms_order、employee_employee）。
+6. 网关 Swagger 打开 404
+   网关是 WebFlux，请用 http://localhost:9999/swagger-ui.html
+   （或 http://localhost:9999/webjars/swagger-ui/index.html），
+   不要用 /swagger-ui/index.html。
+
+7. 单服务页面看不到“切换服务”下拉
+   属正常：单服务 Swagger 只展示自身接口。切换功能只在网关 9999 的聚合页面提供。
+
+8. 某个模块启动失败（Port already in use）
+   先检查端口是否被旧实例占用：
+     netstat -ano | findstr :9300
+   结束旧进程后重启；或确认 IDEA 里没有重复的 Run 配置同时启动。
+
+9. 网关下拉项数量不对（期望 10 个）
+   确认 IDEA 已重新 Build（配置从 src/main/resources 复制到 target/classes）后重启网关；
+   访问 http://localhost:9999/v3/api-docs/swagger-config 核对 urls 数量。
+==================================================================
+七、默认账号与已实测接口（2026-12-10 实测通过）
+==================================================================
+登录账号（密码均为 123456）：
+  1001      系统管理员（ADMIN，拥有全部 54 个权限点）
+  zhangsan  张三（ADMIN）
+  lisi      李四
+
+已实测：Swagger 默认参数直接 Execute，返回 HTTP 200 / code=0 且数据非空：
+  auth      POST /auth/login  {username:"1001", password:"123456"}
+  employee  GET  /roles/page?current=1&size=10&roleName=&roleCode=
+  store     GET  /store-licenses?storeId=1
+  pur       GET  /purchase-orders?status=2&storeId=1&supplierId=1&page=0&size=10
+  stk       GET  /transfer-orders?fromStoreId=1
+  omp       GET  /platform-sku-mappings:price-diff?platformId=1&storeId=1
+  art       GET  /promotions?status=2&page=0&size=10
+  oms       GET  /pick-tasks?storeId=1&status=0&page=1&size=10
+  crm       GET  /tags?current=1&size=10&status=1
+  fin       GET  /payments?orderId=1
+
+默认值约定：
+  - 所有 @RequestParam 必须 required=false + defaultValue；
+  - 分页参数按各服务实际语义：pur 为 0 基（defaultValue="0"），
+    employee/crm/oms 为 1 基（current/page 默认 "1"），art 为 0 基；
+  - 状态类参数必须用 Integer（不能用 Byte：OpenAPI 会把 Byte 默认值编码成 base64，
+    如 2 变成 Mg==，Swagger 原样发送会导致 400/500）；
+  - Feign 内部调用路径必须完整写在方法注解上（如 @GetMapping("/inner/employee/load-user")），
+    不要用 @FeignClient(path=...)，否则内部签名会因路径不一致被拒绝（COMMON_503）。  - seed 导入必须显式指定 utf8mb4 客户端字符集：
+      mysql -uroot -p123456 -h127.0.0.1 --default-character-set=utf8mb4 < fci-xxx/docs/seed/xxx_seed.sql
+    否则中文会被按 GBK 解释成双重编码，接口返回类似「绾㈠瘜澹?嫻鏋」的乱码；
+    seed 已统一使用 REPLACE INTO，重导可直接覆盖已写入的旧数据。

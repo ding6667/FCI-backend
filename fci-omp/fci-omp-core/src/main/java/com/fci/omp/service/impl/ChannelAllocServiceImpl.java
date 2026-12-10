@@ -140,7 +140,7 @@ public class ChannelAllocServiceImpl implements ChannelAllocService {
 
     private ChannelAlloc load(Long id) {
         return channelAllocRepository.findById(id)
-                .orElseThrow(() -> new BizException("OMP_008", "渠道分配记录不存在"));
+                .orElseThrow(() -> new BizException("COMMON_400", "渠道分配记录不存在"));
     }
 
     private void apply(ChannelAlloc entity, ChannelAllocSaveCmd cmd) {

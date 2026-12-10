@@ -21,18 +21,18 @@ public class RefundApplyCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "售后工单ID不能为空")
-	@Schema(description = "来源售后工单ID")
+	@Schema(description = "来源售后工单ID", example = "1")
 	private Long ticketId;
 
 	@NotNull(message = "退款金额不能为空")
-	@Schema(description = "退款金额")
+	@Schema(description = "退款金额", example = "19.80")
 	private BigDecimal refundAmount;
 
 	@NotNull(message = "退款渠道不能为空")
 	@Schema(description = "退款渠道：1-原路退回 2-现金 3-余额 4-转补偿券", example = "1")
 	private Byte refundChannel;
 
-	@Schema(description = "明细行序号（整单退款为空）")
+	@Schema(description = "明细行序号（整单退款为空）", example = "1")
 	private Integer lineSeq;
 
 }

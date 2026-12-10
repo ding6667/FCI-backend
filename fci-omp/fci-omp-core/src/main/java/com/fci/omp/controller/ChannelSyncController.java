@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/channels")
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('omp:channel')")
+@PreAuthorize("hasAuthority('omp:alloc')")
 @Tag(name = "渠道同步")
 public class ChannelSyncController {
 

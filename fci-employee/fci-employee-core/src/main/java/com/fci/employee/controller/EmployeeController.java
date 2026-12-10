@@ -134,7 +134,7 @@ public class EmployeeController {
 	@Data
 	public static class LeaveCmd {
 
-		@Schema(description = "离职日期", example = "2026-11-30")
+		@Schema(description = "离职日期", example = "2026-12-31")
 		private LocalDate leaveDate;
 
 	}

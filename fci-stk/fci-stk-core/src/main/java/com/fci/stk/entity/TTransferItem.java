@@ -13,7 +13,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_transfer_item", schema = "fci_stk")
+@Table(name = "stk_transfer_item")
 public class TTransferItem extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

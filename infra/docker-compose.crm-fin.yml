@@ -4,8 +4,9 @@
 #     mysql-shared redis-shared nacos-standalone nacos-init fci-crm fci-fin
 # 说明：
 #   * mysql-shared 宿主端口改为 3307（3306 常被本机 MySQL 占用），容器间仍用 mysql-shared:3306；
-#   * MySQL 数据卷首次初始化时，在 01/02 之后追加执行 CRM/FIN 调整版 DDL
-#     （docs/ddl 下，均含 CREATE DATABASE IF NOT EXISTS，可重复导入）；
+#   * MySQL 数据卷首次初始化时执行统一单库脚本 infra/sql/fci_retail_schema.sql
+#     （CREATE DATABASE IF NOT EXISTS fci_retail + 69 张 CREATE TABLE IF NOT EXISTS，可重复导入）；
+#   * 原 CRM/FIN 分库 DDL 不再挂载，统一走单库 fci_retail；
 #   * 两个服务与团队服务共用 nacos-net，可被 fci-gateway 按服务名发现。
 name: fci
 
@@ -14,8 +15,7 @@ services:
     ports: !override
       - "3307:3306"
     volumes:
-      - ../fci-crm/docs/ddl/fci_crm.sql:/docker-entrypoint-initdb.d/03-fci_crm.sql:ro
-      - ../fci-fin/docs/ddl/fci_fin.sql:/docker-entrypoint-initdb.d/04-fci_fin.sql:ro
+      - ./sql/fci_retail_schema.sql:/docker-entrypoint-initdb.d/03-fci_retail_schema.sql:ro
 
   fci-crm:
     build:

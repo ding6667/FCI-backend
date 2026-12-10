@@ -8,7 +8,7 @@ import com.fci.pur.dto.vo.GoodsReceiptVO;
  * 到货验收服务（REQ-SCM-005、BR-02 皮重、BR-08 定级扣重、BR-09 索证、BR-12 批次追溯）。
  *
  * <p>
- * 验收合格行生成 STK 批次（t_batch）并写库存流水（type=1），经 fci-stk-api
+ * 验收合格行生成 STK 批次（stk_batch）并写库存流水（type=1），经 fci-stk-api
  * {@code RemoteStkBatchService} 完成；批次号由库存域生成。
  * </p>
  *

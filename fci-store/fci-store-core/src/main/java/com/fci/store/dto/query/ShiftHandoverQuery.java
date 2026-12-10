@@ -17,7 +17,7 @@ public class ShiftHandoverQuery extends PageQuery {
     @Schema(description = "收银台ID", defaultValue = "1", example = "1")
     private Long counterId;
 
-    @Schema(description = "班次日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "班次日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate shiftDate;
 
     @Schema(description = "状态：0-待交接 1-已交接 2-差异待核", defaultValue = "0", example = "0")

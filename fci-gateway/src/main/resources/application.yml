@@ -22,6 +22,54 @@ spring:
             - Path=/api/employee/**
           filters:
             - StripPrefix=2
+        - id: fci-crm
+          uri: lb://fci-crm
+          predicates:
+            - Path=/api/crm/**
+          filters:
+            - StripPrefix=2
+        - id: fci-fin
+          uri: lb://fci-fin
+          predicates:
+            - Path=/api/fin/**
+          filters:
+            - StripPrefix=2
+        - id: fci-stk
+          uri: lb://fci-stk
+          predicates:
+            - Path=/api/stk/**
+          filters:
+            - StripPrefix=2
+        - id: fci-store
+          uri: lb://fci-store
+          predicates:
+            - Path=/api/store/**
+          filters:
+            - StripPrefix=2
+        - id: fci-pur
+          uri: lb://fci-pur
+          predicates:
+            - Path=/api/pur/**
+          filters:
+            - StripPrefix=2
+        - id: fci-omp
+          uri: lb://fci-omp
+          predicates:
+            - Path=/api/omp/**
+          filters:
+            - StripPrefix=2
+        - id: fci-art
+          uri: lb://fci-art
+          predicates:
+            - Path=/api/art/**
+          filters:
+            - StripPrefix=2
+        - id: fci-oms
+          uri: lb://fci-oms
+          predicates:
+            - Path=/api/oms/**
+          filters:
+            - StripPrefix=2
         - id: fci-store-test
           uri: lb://fci-store
           predicates:
@@ -36,6 +84,54 @@ spring:
           uri: lb://fci-employee
           predicates:
             - Path=/swagger/employee/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-crm-docs
+          uri: lb://fci-crm
+          predicates:
+            - Path=/swagger/crm/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-fin-docs
+          uri: lb://fci-fin
+          predicates:
+            - Path=/swagger/fin/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-stk-docs
+          uri: lb://fci-stk
+          predicates:
+            - Path=/swagger/stk/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-store-docs
+          uri: lb://fci-store
+          predicates:
+            - Path=/swagger/store/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-pur-docs
+          uri: lb://fci-pur
+          predicates:
+            - Path=/swagger/pur/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-omp-docs
+          uri: lb://fci-omp
+          predicates:
+            - Path=/swagger/omp/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-art-docs
+          uri: lb://fci-art
+          predicates:
+            - Path=/swagger/art/v3/api-docs
+          filters:
+            - StripPrefix=2
+        - id: swagger-oms-docs
+          uri: lb://fci-oms
+          predicates:
+            - Path=/swagger/oms/v3/api-docs
           filters:
             - StripPrefix=2
   config:
@@ -58,6 +154,22 @@ springdoc:
         url: /swagger/auth/v3/api-docs
       - name: fci-employee 员工服务
         url: /swagger/employee/v3/api-docs
+      - name: fci-crm 会员服务
+        url: /swagger/crm/v3/api-docs
+      - name: fci-fin 账务服务
+        url: /swagger/fin/v3/api-docs
+      - name: fci-stk 库存服务
+        url: /swagger/stk/v3/api-docs
+      - name: fci-store 门店服务
+        url: /swagger/store/v3/api-docs
+      - name: fci-pur 采购服务
+        url: /swagger/pur/v3/api-docs
+      - name: fci-omp 线上商城服务
+        url: /swagger/omp/v3/api-docs
+      - name: fci-art 商品服务
+        url: /swagger/art/v3/api-docs
+      - name: fci-oms 订单服务
+        url: /swagger/oms/v3/api-docs
 
 management:
   health:

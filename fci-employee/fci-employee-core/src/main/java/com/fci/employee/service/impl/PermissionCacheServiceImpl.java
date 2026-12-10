@@ -159,7 +159,7 @@ public class PermissionCacheServiceImpl implements PermissionCacheService {
 	}
 
 	/**
-	 * 回源查询：t_employee_role ⋈ t_role ⋈ t_role_permission ⋈ t_permission，过滤软删除与停用角色
+	 * 回源查询：employee_employee_role ⋈ employee_role ⋈ employee_role_permission ⋈ employee_permission，过滤软删除与停用角色
 	 */
 	private Set<String> loadPermissions(Long empId) {
 		List<Long> roleIds = employeeRoleRepository.findAllByEmployeeId(empId)

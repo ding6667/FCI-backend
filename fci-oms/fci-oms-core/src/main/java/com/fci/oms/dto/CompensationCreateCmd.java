@@ -21,23 +21,23 @@ public class CompensationCreateCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "售后工单ID不能为空")
-	@Schema(description = "售后工单ID")
+	@Schema(description = "售后工单ID", example = "1")
 	private Long ticketId;
 
 	@NotNull(message = "补偿方式不能为空")
-	@Schema(description = "补偿方式：1-现金/原路退 2-发放优惠券 3-补发商品 4-赠送积分", example = "2")
+	@Schema(description = "补偿方式：1-现金/原路退 2-发放优惠券 3-补发商品 4-赠送积分", example = "1")
 	private Byte compType;
 
-	@Schema(description = "现金补偿金额")
+	@Schema(description = "现金补偿金额", example = "5.00")
 	private BigDecimal compAmount;
 
-	@Schema(description = "发放的券模板")
+	@Schema(description = "发放的券模板", example = "0")
 	private Long couponId;
 
-	@Schema(description = "补偿积分数")
+	@Schema(description = "补偿积分数", example = "0")
 	private Integer points;
 
-	@Schema(description = "原因码：TIMEOUT/BAD_FRUIT/SHORT_WEIGHT/DAMAGE")
+	@Schema(description = "原因码：TIMEOUT/BAD_FRUIT/SHORT_WEIGHT/DAMAGE", example = "BAD_FRUIT")
 	private String reasonCode;
 
 }

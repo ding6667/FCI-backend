@@ -122,15 +122,15 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 
 		// BR-12 上游追溯：跨域调用 fci-pur（Feign，摘要字段以 Map 透传）
 		if (batch.getSupplierId() != null) {
-			SupplierSummaryVO supplier = remotePurchaseService.getSupplier(batch.getSupplierId());
+			SupplierSummaryVO supplier = remotePurchaseService.getSupplier(batch.getSupplierId()).getData();
 			vo.setSupplier(toMap(supplier));
 		}
 		if (batch.getReceiptId() != null) {
-			ReceiptSummaryVO receipt = remotePurchaseService.getReceipt(batch.getReceiptId());
+			ReceiptSummaryVO receipt = remotePurchaseService.getReceipt(batch.getReceiptId()).getData();
 			vo.setReceipt(toMap(receipt));
 		}
 		if (batch.getPoId() != null) {
-			PurchaseOrderSummaryVO po = remotePurchaseService.getPurchaseOrder(batch.getPoId());
+			PurchaseOrderSummaryVO po = remotePurchaseService.getPurchaseOrder(batch.getPoId()).getData();
 			vo.setPurchaseOrder(toMap(po));
 		}
 		vo.setAffectedOrderIds(lockRepository.findByBatchId(batch.getId())

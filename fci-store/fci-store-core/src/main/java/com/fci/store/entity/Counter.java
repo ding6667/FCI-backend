@@ -21,7 +21,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_counter")
+@Table(name = "store_counter")
 @SQLRestriction("is_deleted = 0")
 public class Counter extends AuditEntity {
 

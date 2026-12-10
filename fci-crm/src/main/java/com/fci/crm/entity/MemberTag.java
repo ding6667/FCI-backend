@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 会员标签快照（t_member_tag），每天一阵列，由标签计算任务写入。
+ * 会员标签快照（crm_member_tag），每天一阵列，由标签计算任务写入。
  */
 @Data
-@TableName("t_member_tag")
+@TableName("crm_member_tag")
 public class MemberTag implements Serializable {
 
 	@Serial

@@ -47,7 +47,7 @@ public class RoleServiceImpl implements RoleService {
 
 	private static final int BUILTIN_YES = 1;
 
-	/** t_permission.perm_type=3：接口权限点；perm_type=1 的业务域分组节点不可直接授权 */
+	/** employee_permission.perm_type=3：接口权限点；perm_type=1 的业务域分组节点不可直接授权 */
 	private static final int PERM_TYPE_API = 3;
 
 	private static final String MODULE_SYS = "SYS";

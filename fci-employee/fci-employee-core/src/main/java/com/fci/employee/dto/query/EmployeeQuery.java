@@ -21,10 +21,10 @@ public class EmployeeQuery extends PageQuery implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "员工编号（模糊）", example = "1001")
+	@Schema(description = "员工编号（模糊）", example = "E001")
 	private String empNo;
 
-	@Schema(description = "姓名（模糊）", example = "陈店长")
+	@Schema(description = "姓名（模糊）", example = "张三")
 	private String empName;
 
 	@Schema(description = "手机号（模糊）", example = "13800000001")

@@ -13,7 +13,7 @@ USE `fci_crm`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE TABLE `t_member` (
+CREATE TABLE `crm_member` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_no` VARCHAR(12) NOT NULL COMMENT '会员编号＝M+手机号后8位（DI-01）',
   `phone` VARCHAR(20) NOT NULL COMMENT '手机号，全局唯一（BR-28）',
@@ -49,10 +49,10 @@ CREATE TABLE `t_member` (
   KEY `idx_member_level` (`level_code`, `points_balance`),
   KEY `idx_member_last_order` (`last_order_time`),
   KEY `idx_member_status` (`status`, `register_time`),
-  CONSTRAINT `fk_member_level_code` FOREIGN KEY (`level_code`) REFERENCES `t_member_level_config` (`level_code`)
+  CONSTRAINT `fk_member_level_code` FOREIGN KEY (`level_code`) REFERENCES `crm_member_level_config` (`level_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员档案';
 
-CREATE TABLE `t_member_level_config` (
+CREATE TABLE `crm_member_level_config` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `level_code` VARCHAR(20) NOT NULL COMMENT '等级编码',
   `level_name` VARCHAR(30) NOT NULL COMMENT '等级名称：普通/银卡/金卡/铂金',
@@ -71,7 +71,7 @@ CREATE TABLE `t_member_level_config` (
   KEY `idx_level_threshold` (`threshold_growth`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员等级配置';
 
-CREATE TABLE `t_points_record` (
+CREATE TABLE `crm_points_record` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `change_type` TINYINT NOT NULL COMMENT '变动类型（枚举：1-消费获积 2-退款扣回 3-积分兑换 4-过期清零 5-人工调整 6-赔付赠送）',
@@ -90,10 +90,10 @@ CREATE TABLE `t_points_record` (
   KEY `idx_points_member_time` (`member_id`, `create_time`),
   KEY `idx_points_expire` (`expire_date`, `change_type`),
   KEY `idx_points_ref` (`ref_no`),
-  CONSTRAINT `fk_points_record_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`)
+  CONSTRAINT `fk_points_record_member_id` FOREIGN KEY (`member_id`) REFERENCES `crm_member` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分流水';
 
-CREATE TABLE `t_coupon` (
+CREATE TABLE `crm_coupon` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `coupon_no` VARCHAR(32) NOT NULL COMMENT '券模板编号',
   `coupon_name` VARCHAR(100) NOT NULL COMMENT '券名称',
@@ -126,7 +126,7 @@ CREATE TABLE `t_coupon` (
   KEY `idx_coupon_promo` (`promo_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券模板（券种）';
 
-CREATE TABLE `t_member_coupon` (
+CREATE TABLE `crm_member_coupon` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `coupon_id` BIGINT NOT NULL COMMENT '券模板ID',
@@ -150,11 +150,11 @@ CREATE TABLE `t_member_coupon` (
   KEY `idx_mc_member_status` (`member_id`, `status`, `valid_to`),
   KEY `idx_mc_order` (`order_id`),
   KEY `idx_mc_expire` (`status`, `valid_to`),
-  CONSTRAINT `fk_member_coupon_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_member_coupon_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `t_coupon` (`id`)
+  CONSTRAINT `fk_member_coupon_member_id` FOREIGN KEY (`member_id`) REFERENCES `crm_member` (`id`),
+  CONSTRAINT `fk_member_coupon_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `crm_coupon` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员持券实例';
 
-CREATE TABLE `t_tag` (
+CREATE TABLE `crm_tag` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `tag_code` VARCHAR(30) NOT NULL COMMENT '标签编码',
   `tag_name` VARCHAR(50) NOT NULL COMMENT '标签名称，如"浆果偏好""周末采购"',
@@ -170,7 +170,7 @@ CREATE TABLE `t_tag` (
   UNIQUE KEY `uk_tag_tag_code` (`tag_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='画像标签定义';
 
-CREATE TABLE `t_member_tag` (
+CREATE TABLE `crm_member_tag` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
   `tag_id` BIGINT NOT NULL COMMENT '标签ID',
@@ -184,11 +184,11 @@ CREATE TABLE `t_member_tag` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_member_tag` (`member_id`, `tag_id`, `calc_date`),
   KEY `idx_mt_tag` (`tag_id`, `tag_value`),
-  CONSTRAINT `fk_member_tag_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`),
-  CONSTRAINT `fk_member_tag_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `t_tag` (`id`)
+  CONSTRAINT `fk_member_tag_member_id` FOREIGN KEY (`member_id`) REFERENCES `crm_member` (`id`),
+  CONSTRAINT `fk_member_tag_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `crm_tag` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员-标签关联（M:N 中间表）';
 
-CREATE TABLE `t_outreach_task` (
+CREATE TABLE `crm_outreach_task` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号',
   `task_name` VARCHAR(100) NOT NULL COMMENT '任务名称',
@@ -211,11 +211,11 @@ CREATE TABLE `t_outreach_task` (
   UNIQUE KEY `uk_outreach_task_task_no` (`task_no`),
   KEY `idx_outreach_plan` (`status`, `plan_time`),
   KEY `idx_outreach_tag` (`tag_id`),
-  CONSTRAINT `fk_outreach_task_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `t_tag` (`id`),
-  CONSTRAINT `fk_outreach_task_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `t_coupon` (`id`)
+  CONSTRAINT `fk_outreach_task_tag_id` FOREIGN KEY (`tag_id`) REFERENCES `crm_tag` (`id`),
+  CONSTRAINT `fk_outreach_task_coupon_id` FOREIGN KEY (`coupon_id`) REFERENCES `crm_coupon` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='触达任务';
 
-CREATE TABLE `t_outreach_receipt` (
+CREATE TABLE `crm_outreach_receipt` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `task_id` BIGINT NOT NULL COMMENT '任务ID',
   `member_id` BIGINT NOT NULL COMMENT '会员ID',
@@ -234,12 +234,12 @@ CREATE TABLE `t_outreach_receipt` (
   PRIMARY KEY (`id`),
   KEY `idx_receipt_task` (`task_id`, `send_status`),
   KEY `idx_receipt_convert` (`convert_order_no`),
-  CONSTRAINT `fk_outreach_receipt_task_id` FOREIGN KEY (`task_id`) REFERENCES `t_outreach_task` (`id`),
-  CONSTRAINT `fk_outreach_receipt_member_id` FOREIGN KEY (`member_id`) REFERENCES `t_member` (`id`)
+  CONSTRAINT `fk_outreach_receipt_task_id` FOREIGN KEY (`task_id`) REFERENCES `crm_outreach_task` (`id`),
+  CONSTRAINT `fk_outreach_receipt_member_id` FOREIGN KEY (`member_id`) REFERENCES `crm_member` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='触达回执与转化';
 
 -- 等级配置初始化（与实验四 ddl/init 数据一致）
-INSERT INTO t_member_level_config
+INSERT INTO crm_member_level_config
   (level_code, level_name, discount_rate, threshold_growth, points_rate, status, create_time) VALUES
   ('NORMAL', '普通会员', 1.0000, 0, 1.00, 1, NOW()),
   ('SILVER', '银卡会员', 0.9500, 300, 1.00, 1, NOW()),

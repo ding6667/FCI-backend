@@ -21,14 +21,14 @@ public class StockAdjustCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "SKU ID不能为空")
-	@Schema(description = "SKU ID", example = "101")
+	@Schema(description = "SKU ID", example = "1")
 	private Long skuId;
 
 	@NotNull(message = "门店ID不能为空")
 	@Schema(description = "门店ID", example = "1")
 	private Long storeId;
 
-	@Schema(description = "批次ID，散称/批次变动必填", example = "1001")
+	@Schema(description = "批次ID，散称/批次变动必填", example = "1")
 	private Long batchId;
 
 	@NotNull(message = "变动类型不能为空")
@@ -45,7 +45,7 @@ public class StockAdjustCmd implements Serializable {
 	@Schema(description = "来源单据号", example = "GR20261208001")
 	private String refNo;
 
-	@Schema(description = "操作人ID，系统任务为空", example = "1001")
+	@Schema(description = "操作人ID，系统任务为空", example = "1")
 	private Long operatorEmpId;
 
 	@Schema(description = "备注", example = "验收单 GR20261208001 入库")

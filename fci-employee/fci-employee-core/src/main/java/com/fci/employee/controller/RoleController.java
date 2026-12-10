@@ -43,10 +43,10 @@ public class RoleController {
 	@PreAuthorize("hasAuthority('role:list')")
 	@Operation(summary = "角色分页查询")
 	public ApiResult<PageResult<RoleVO>> page(
-			@Parameter(description = "当前页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size,
-			@Parameter(description = "角色名称（模糊）", example = "店长") @RequestParam(required = false) String roleName,
-			@Parameter(description = "角色编码（模糊）", example = "STORE_MANAGER") @RequestParam(required = false) String roleCode) {
+			@Parameter(description = "当前页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size,
+			@Parameter(description = "角色名称（模糊）", example = "店长") @RequestParam(required = false, defaultValue = "") String roleName,
+			@Parameter(description = "角色编码（模糊）", example = "STORE_MANAGER") @RequestParam(required = false, defaultValue = "") String roleCode) {
 		return ApiResult.ok(roleService.pageRoles(current, size, roleName, roleCode));
 	}
 

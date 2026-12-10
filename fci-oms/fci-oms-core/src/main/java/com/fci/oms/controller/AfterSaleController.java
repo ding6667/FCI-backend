@@ -13,6 +13,7 @@ import com.fci.oms.service.AfterSaleService;
 import com.fci.oms.service.CompensationService;
 import com.fci.oms.service.RefundService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -45,22 +46,28 @@ public class AfterSaleController {
 
 	@GetMapping("/after-sales")
 	@Operation(summary = "售后工单分页（storeId/status/memberId 任一过滤）")
-	public ApiResult<PageResult<AfterSaleTicketVO>> listTickets(@RequestParam(required = false) Long storeId,
-			@RequestParam(required = false) Byte status, @RequestParam(required = false) Long memberId,
-			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
-		Page<AfterSaleTicketVO> data = afterSaleService.list(storeId, status, memberId, page - 1, size);
+	public ApiResult<PageResult<AfterSaleTicketVO>> listTickets(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "工单状态：0-待受理 1-处理中 2-待顾客确认 3-已完结 4-已驳回 5-已关闭",
+					example = "0") @RequestParam(required = false, defaultValue = "0") Integer status,
+			@Parameter(description = "会员ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long memberId,
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") int page,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
+		Page<AfterSaleTicketVO> data = afterSaleService.list(storeId, status == null ? null : status.byteValue(), memberId, page - 1, size);
 		return ApiResult.ok(PageResult.of(data.getContent(), data.getTotalElements(), page, size));
 	}
 
 	@GetMapping("/after-sales/{ticketNo}")
 	@Operation(summary = "售后工单详情")
-	public ApiResult<AfterSaleTicketVO> getTicket(@PathVariable String ticketNo) {
+	public ApiResult<AfterSaleTicketVO> getTicket(
+			@Parameter(description = "售后工单号", example = "AS20261201001") @PathVariable String ticketNo) {
 		return ApiResult.ok(afterSaleService.getByTicketNo(ticketNo));
 	}
 
 	@PostMapping("/after-sales/{ticketNo}/handle")
 	@Operation(summary = "处理工单（受理/提交/完结/驳回/关闭）")
-	public ApiResult<AfterSaleTicketVO> handleTicket(@PathVariable String ticketNo,
+	public ApiResult<AfterSaleTicketVO> handleTicket(
+			@Parameter(description = "售后工单号", example = "AS20261201001") @PathVariable String ticketNo,
 			@Valid @RequestBody AfterSaleHandleCmd cmd) {
 		return ApiResult.ok(afterSaleService.handle(ticketNo, cmd));
 	}
@@ -73,22 +80,28 @@ public class AfterSaleController {
 
 	@GetMapping("/refunds/{refundNo}")
 	@Operation(summary = "退款单详情")
-	public ApiResult<RefundRecordVO> getRefund(@PathVariable String refundNo) {
+	public ApiResult<RefundRecordVO> getRefund(
+			@Parameter(description = "退款单号", example = "RF20261201001") @PathVariable String refundNo) {
 		return ApiResult.ok(refundService.getByRefundNo(refundNo));
 	}
 
 	@GetMapping("/refunds/order/{orderId}")
 	@Operation(summary = "订单退款流水")
-	public ApiResult<List<RefundRecordVO>> listRefunds(@PathVariable Long orderId) {
+	public ApiResult<List<RefundRecordVO>> listRefunds(
+			@Parameter(description = "订单ID", example = "1") @PathVariable Long orderId) {
 		return ApiResult.ok(refundService.listByOrder(orderId));
 	}
 
 	@PostMapping("/refunds/{refundNo}/finish")
 	@Operation(summary = "退款结果回写（平台回调/人工登记）")
-	public ApiResult<Void> finishRefund(@PathVariable String refundNo, @RequestParam Byte refundStatus,
-			@RequestParam(required = false) String platformRefundNo,
-			@RequestParam(required = false) String failReason) {
-		refundService.finish(refundNo, refundStatus, platformRefundNo, failReason);
+	public ApiResult<Void> finishRefund(
+			@Parameter(description = "退款单号", example = "RF20261201001") @PathVariable String refundNo,
+			@Parameter(description = "退款状态：1-退款成功 2-退款失败 3-已退回处理 4-部分退款",
+					example = "1") @RequestParam(required = false, defaultValue = "1") Integer refundStatus,
+			@Parameter(description = "平台退款流水号",
+					example = "PAYRF20261201001") @RequestParam(required = false, defaultValue = "PAYRF20261201001") String platformRefundNo,
+			@Parameter(description = "失败原因", example = "") @RequestParam(required = false, defaultValue = "") String failReason) {
+		refundService.finish(refundNo, refundStatus == null ? null : refundStatus.byteValue(), platformRefundNo, failReason);
 		return ApiResult.ok();
 	}
 
@@ -100,13 +113,15 @@ public class AfterSaleController {
 
 	@GetMapping("/compensations/{compNo}")
 	@Operation(summary = "赔付单详情")
-	public ApiResult<CompensationVO> getCompensation(@PathVariable String compNo) {
+	public ApiResult<CompensationVO> getCompensation(
+			@Parameter(description = "赔付单号", example = "CP20261201001") @PathVariable String compNo) {
 		return ApiResult.ok(compensationService.getByCompNo(compNo));
 	}
 
 	@PostMapping("/compensations/{compNo}/issue")
 	@Operation(summary = "执行发放（0-待发放→1-已发放）")
-	public ApiResult<Void> issueCompensation(@PathVariable String compNo) {
+	public ApiResult<Void> issueCompensation(
+			@Parameter(description = "赔付单号", example = "CP20261201002") @PathVariable String compNo) {
 		compensationService.issue(compNo);
 		return ApiResult.ok();
 	}

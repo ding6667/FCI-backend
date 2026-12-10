@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_delivery_area")
+@Table(name = "omp_delivery_area")
 @SQLRestriction("is_deleted = 0")
 public class DeliveryArea extends AuditEntity {
 

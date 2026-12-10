@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_inventory_log", schema = "fci_stk")
+@Table(name = "stk_inventory_log")
 public class TInventoryLog extends CreateOnlyEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

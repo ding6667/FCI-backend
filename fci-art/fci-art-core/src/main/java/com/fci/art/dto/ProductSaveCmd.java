@@ -24,14 +24,14 @@ public class ProductSaveCmd implements Serializable {
 	private Long id;
 
 	@NotNull(message = "分类ID不能为空")
-	@Schema(description = "分类ID", example = "12")
+	@Schema(description = "分类ID", example = "1")
 	private Long categoryId;
 
 	@Schema(description = "品牌ID，0为无品牌（散装农产品）", example = "0")
 	private Long brandId;
 
 	@NotBlank(message = "商品编码不能为空")
-	@Schema(description = "商品编码（SKU 父级），全局唯一", example = "PROD-BERRY-0001")
+	@Schema(description = "商品编码（SKU 父级），全局唯一", example = "PROD-NEW-0001")
 	private String productCode;
 
 	@NotBlank(message = "商品名称不能为空")

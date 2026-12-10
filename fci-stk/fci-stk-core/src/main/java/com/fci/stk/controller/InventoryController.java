@@ -5,6 +5,7 @@ import com.fci.stk.dto.cmd.InventorySaveCmd;
 import com.fci.stk.dto.vo.InventoryVO;
 import com.fci.stk.service.InventoryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,19 +40,26 @@ public class InventoryController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "库存汇总详情")
-	public ApiResult<InventoryVO> getById(@PathVariable Long id) {
+	public ApiResult<InventoryVO> getById(
+			@Parameter(description = "库存汇总ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(inventoryService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按门店查询库存汇总列表")
-	public ApiResult<List<InventoryVO>> list(@RequestParam Long storeId) {
+	public ApiResult<List<InventoryVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId) {
 		return ApiResult.ok(inventoryService.listByStore(storeId));
 	}
 
 	@GetMapping("/detail")
 	@Operation(summary = "按SKU与门店查询库存汇总")
-	public ApiResult<InventoryVO> detail(@RequestParam Long skuId, @RequestParam Long storeId) {
+	public ApiResult<InventoryVO> detail(
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long skuId,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId) {
 		return ApiResult.ok(inventoryService.getBySkuAndStore(skuId, storeId));
 	}
 

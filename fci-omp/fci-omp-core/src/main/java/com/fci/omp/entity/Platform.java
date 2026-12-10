@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_platform")
+@Table(name = "omp_platform")
 @SQLRestriction("is_deleted = 0")
 public class Platform extends AuditEntity {
 

@@ -22,7 +22,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_store")
+@Table(name = "store_store")
 @SQLRestriction("is_deleted = 0")
 public class Store extends AuditEntity {
 

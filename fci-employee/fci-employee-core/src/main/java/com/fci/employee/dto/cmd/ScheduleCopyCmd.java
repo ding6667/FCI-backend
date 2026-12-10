@@ -25,11 +25,11 @@ public class ScheduleCopyCmd implements Serializable {
 	private Long storeId;
 
 	@NotNull(message = "源周起始日不能为空")
-	@Schema(description = "源周起始日（周一） yyyy-MM-dd", example = "2026-11-23")
+	@Schema(description = "源周起始日（周一） yyyy-MM-dd", example = "2026-12-01")
 	private LocalDate fromWeekStart;
 
 	@NotNull(message = "目标周起始日不能为空")
-	@Schema(description = "目标周起始日（周一） yyyy-MM-dd", example = "2026-11-30")
+	@Schema(description = "目标周起始日（周一） yyyy-MM-dd", example = "2026-12-08")
 	private LocalDate toWeekStart;
 
 }

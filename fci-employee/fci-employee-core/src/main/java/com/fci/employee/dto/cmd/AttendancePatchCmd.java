@@ -26,11 +26,11 @@ public class AttendancePatchCmd implements Serializable {
 	private Long employeeId;
 
 	@NotNull(message = "考勤日期必填")
-	@Schema(description = "考勤日期 yyyy-MM-dd，显式传 null 时取打卡时间当日", example = "2026-11-23")
+	@Schema(description = "考勤日期 yyyy-MM-dd，显式传 null 时取打卡时间当日", example = "2026-12-01")
 	private LocalDate workDate;
 
 	@NotNull(message = "补卡时间必填")
-	@Schema(description = "补卡时间 yyyy-MM-ddTHH:mm:ss", example = "2026-11-23T08:00:00")
+	@Schema(description = "补卡时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-01 08:00:00")
 	private LocalDateTime punchTime;
 
 	@Schema(description = "补卡原因，仅写入操作审计", example = "设备未识别，人工补卡")

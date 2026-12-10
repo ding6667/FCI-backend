@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_shift_handover")
+@Table(name = "store_shift_handover")
 @SQLRestriction("is_deleted = 0")
 public class ShiftHandover extends AuditEntity {
 

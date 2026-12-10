@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 排班（t_work_schedule）。
+ * 排班（employee_work_schedule）。
  *
  * <p>
  * status：0-草稿 1-发布 2-锁定；(employee_id, work_date) 唯一，一人一天最多一班。
@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Entity
-@Table(name = "t_work_schedule")
+@Table(name = "employee_work_schedule")
 @SQLRestriction("is_deleted = 0")
 public class WorkSchedule extends com.fci.common.entity.AuditEntity implements Serializable {
 

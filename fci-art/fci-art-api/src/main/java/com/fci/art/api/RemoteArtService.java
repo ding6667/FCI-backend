@@ -1,5 +1,6 @@
 package com.fci.art.api;
 
+import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +14,7 @@ import java.util.List;
  * fci-pur/fci-stk 分级与临期阈值等消费）。
  *
  * <p>
+ * 返回体为 {@link ApiResult} 响应壳（成功 {@code code="0"}），消费方取 {@code data}；
  * url 默认走注册中心负载均衡；直连调试时可配置 {@code fci.art.base-url}。
  * </p>
  *
@@ -27,25 +29,25 @@ public interface RemoteArtService {
 	 * SKU 摘要（STORE/OMP 价差判定契约：/inner/art/sku/{skuId}）。
 	 */
 	@GetMapping("/inner/art/sku/{skuId}")
-	SkuInfoVO getSku(@PathVariable("skuId") Long skuId);
+	ApiResult<SkuInfoVO> getSku(@PathVariable("skuId") Long skuId);
 
 	/**
 	 * 品类临期阈值天数（BR-13，PUR/STK 引用）。
 	 */
 	@GetMapping("/inner/art/categories/{categoryId}/near-expiry-days")
-	Integer getNearExpiryDays(@PathVariable("categoryId") Long categoryId);
+	ApiResult<Integer> getNearExpiryDays(@PathVariable("categoryId") Long categoryId);
 
 	/**
 	 * 果品分级标准（BR-08，PUR 验收定级引用）。
 	 */
 	@GetMapping("/inner/art/grade-standards")
-	List<GradeStandardVO> listGradeStandards(@RequestParam("categoryId") Long categoryId);
+	ApiResult<List<GradeStandardVO>> listGradeStandards(@RequestParam("categoryId") Long categoryId);
 
 	/**
 	 * 商品计价（BR-04/05/06/14，OMS 下单计价引用；memberId 为空按散客计）。
 	 */
 	@GetMapping("/inner/art/price/calc")
-	PriceCalcResultVO calcPrice(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId,
+	ApiResult<PriceCalcResultVO> calcPrice(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId,
 			@RequestParam(value = "qty", required = false) BigDecimal qty,
 			@RequestParam(value = "memberId", required = false) Long memberId);
 

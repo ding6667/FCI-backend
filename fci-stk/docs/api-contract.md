@@ -1,7 +1,7 @@
 # fci-stk 库存域 · 接口契约与协作说明
 
 > 模块：fci-stk（储鲜与损耗管控，指导书口径 INV）
-> 端口：9200 ｜ 独立库：`fci_stk` ｜ 服务名：`fci-stk`（Nacos 命名空间 fci-dev）
+> 端口：9200 ｜ 统一库：`fci_retail`（单库，见 design C-DB@1） ｜ 服务名：`fci-stk`（Nacos 命名空间 fci-dev）
 > 需求映射：REQ-INV-001~009 ｜ 错误码：INV_001~006 / STK_001~002 / TRF_001~006 / BAT_001~002
 > 直连 Swagger：`http://localhost:9200/swagger-ui.html`
 
@@ -38,7 +38,7 @@
 ### 2.3 SYS/employee 员工域
 | 用途 | 需要的接口（建议形态） | DTO 关键参数 | 传递方式 |
 |---|---|---|---|
-| 调拨审批额度（BR-07，TRF_003） | 复用 employee 审批中心：`POST /approvals/submit` | bizType=TRANSFER、amount；回写 approval_id | Feign；STK 仅透传 `t_transfer_order.approval_id` |
+| 调拨审批额度（BR-07，TRF_003） | 复用 employee 审批中心：`POST /approvals/submit` | bizType=TRANSFER、amount；回写 approval_id | Feign；STK 仅透传 `stk_transfer_order.approval_id` |
 | 差异处置审批（TRF_006）/ 超额报损审批（BR-07/14） | 同上 | bizType=WASTE/HANDLE_DIFF | 同上；当前校验 approvalId 非空（STK_001） |
 
 ### 2.4 OMP 订单与渠道域
@@ -58,7 +58,20 @@
 | `getInventory(skuId, storeId)` | SKU×门店库存汇总 Map（warehouse/shelf/frozen/available/inTransit/safety） |
 
 ### 3.2 REST 内部接口（`/inner/stk/**`，需内部签名头）
-同 3.1 三个端点（裸 JSON，无 ApiResult 包装——Feign 端按 VO 直接反序列化）。
+全部为裸 JSON（无 ApiResult 包装——Feign 端按 VO 直接反序列化）：
+| 端点 | 说明 | 响应 |
+|---|---|---|
+| `POST /inner/stk/batch/create` | 验收合格行生成批次（PUR 调用） | `BatchSummaryVO` |
+| `POST /inner/stk/batch/stock-in` | 批次入库写流水（type=1/11） | void |
+| `GET /inner/stk/inventory?skuId&storeId` | SKU×门店库存汇总 | `Map` |
+| `GET /inner/stk/inventory/by-store?storeId` | 按门店全部 SKU 库存 | `List<InventoryItem>` |
+| `GET /inner/stk/available?skuId&storeId` | SKU×门店可用量（fci-store/fci-omp） | `AvailableQty` |
+| `GET /inner/stk/batches/summary?skuId&storeId` | 在库批次汇总（fci-art） | `List<BatchSummaryVO>` |
+| `GET /inner/stk/sku/{skuId}/locked-qty` | SKU 锁定中汇总（fci-art） | `LockedQty` |
+| `GET /inner/stk/batches/{batchId}` | 批次详情（fci-oms） | `BatchVO` |
+| `POST /inner/stk/batches/lock?skuId&storeId&quantity&orderId&orderNo` | 锁定库存（fci-oms） | `List<LockResult>` |
+| `POST /inner/stk/inventory/deduct?orderId&orderNo` | 扣减库存（fci-oms） | `Map`（success/orderId） |
+| `POST /inner/stk/inventory/release?orderId&reason` | 整单释放（fci-oms） | `Map`（success/orderId/releasedCount） |
 
 ### 3.3 业务 REST（`/contract/**`，订单域/收银/渠道同步直接消费）
 | 端点 | 说明 |
@@ -77,15 +90,15 @@
 ## 4. 数据库定义调整（相对 docs/sql/04_STK）
 
 调整后 DDL 见本目录 `ddl-adjusted.sql`：
-- **移除跨库物理外键 29 个**（t_sku/t_store/t_shelf_position/t_employee/t_approval_record 及 PUR 库三表引用）→ 逻辑外键，列与索引保留
+- **移除跨库物理外键 29 个**（art_sku/store_store/store_shelf_position/employee_employee/employee_approval_record 及 PUR 库三表引用）→ 逻辑外键，列与索引保留
 - **保留同库外键 6 个**（inventory_lock→batch、inventory_log→batch、transfer_item→transfer_order/batch、stocktake_item→stocktake、waste_record→batch）
 - 实体映射采用对象关联（`@ManyToOne TBatch batch`），与既有 STK 代码一致
 - `infra/sql/fci_stk.sql`（Docker 初始化）与 `ddl-adjusted.sql` 结构一致，已验证
 
 ## 5. 分表策略声明（当前不分表）
 
-- 当前仅分库（`fci_stk` 独立库），表原样落地；
-- 预留分表声明：`t_inventory_log` 为审计与 BI 数据源（唯一无唯一键的大流水表），建议按 `create_time` 月份水平分表（`t_inventory_log_yyyyMM`），路由键 `store_id`，T+1 归档至 FIN 数据集市；`t_inventory_lock` 保留近 90 天热数据。现阶段不实现。
+- 当前为单库（统一库 `fci_retail`，不做 schema 前缀），表原样落地；
+- 预留分表声明：`stk_inventory_log` 为审计与 BI 数据源（唯一无唯一键的大流水表），建议按 `create_time` 月份水平分表（`stk_inventory_log_yyyyMM`），路由键 `store_id`，T+1 归档至 FIN 数据集市；`stk_inventory_lock` 保留近 90 天热数据。现阶段不实现。
 
 ## 6. 已验证链路（2026-12-08）
 

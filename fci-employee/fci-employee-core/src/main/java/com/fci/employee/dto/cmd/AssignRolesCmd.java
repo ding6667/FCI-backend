@@ -19,7 +19,7 @@ public class AssignRolesCmd implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "角色ID列表（全量替换）", example = "[2]")
+	@Schema(description = "角色ID列表（全量替换）", example = "[1,2]")
 	private List<Long> roleIds;
 
 }

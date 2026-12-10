@@ -14,10 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 电子发票（t_invoice）。
+ * 电子发票（fin_invoice）。
  */
 @Data
-@TableName("t_invoice")
+@TableName("fin_invoice")
 public class Invoice implements Serializable {
 
 	@Serial

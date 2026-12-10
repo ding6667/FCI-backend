@@ -23,7 +23,7 @@ public class WasteRecordSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "报损单号不能为空")
-	@Schema(description = "报损/转制单号", example = "WS2026120700001")
+	@Schema(description = "报损/转制单号", example = "WS20261202001")
 	private String wasteNo;
 
 	@NotNull(message = "门店ID不能为空")
@@ -67,7 +67,7 @@ public class WasteRecordSaveCmd implements Serializable {
 	private Long operatorEmpId;
 
 	@NotNull(message = "发生时间不能为空")
-	@Schema(description = "发生时间", example = "2026-12-07T10:00:00Z")
+	@Schema(description = "发生时间", example = "2026-12-01 10:00:00")
 	private LocalDateTime occurTime;
 
 }

@@ -15,7 +15,7 @@ public class HandoverCmd {
     @Schema(description = "收银台ID", defaultValue = "1", example = "1")
     private Long counterId;
 
-    @Schema(description = "班次日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "班次日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate shiftDate;
 
     @Schema(description = "班次时段：早班 中班 晚班", defaultValue = "早班", example = "早班")

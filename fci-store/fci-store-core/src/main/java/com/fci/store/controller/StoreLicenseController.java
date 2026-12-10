@@ -61,7 +61,7 @@ public class StoreLicenseController {
     @PreAuthorize("hasAuthority('store:license')")
     @Operation(summary = "按门店查询证照清单（含到期预警）")
     public ApiResult<List<StoreLicenseVO>> listByStore(
-            @Parameter(description = "门店ID", example = "1", required = true) @RequestParam("storeId") Long storeId) {
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId) {
         return ApiResult.ok(storeLicenseService.listByStore(storeId));
     }
 
@@ -70,7 +70,7 @@ public class StoreLicenseController {
     @Operation(summary = "查询证照到期预警清单")
     public ApiResult<List<LicenseExpiryVO>> expiryWarnings(
             @Parameter(description = "预警天数阈值，缺省按每条证照的预警天数", example = "60")
-            @RequestParam(value = "warnDays", required = false) Integer warnDays) {
+            @RequestParam(value = "warnDays", required = false, defaultValue = "60") Integer warnDays) {
         return ApiResult.ok(storeLicenseService.expiryWarnings(warnDays));
     }
 }

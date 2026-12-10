@@ -37,14 +37,15 @@ public class TransferApplyCmd implements Serializable {
 	@Schema(description = "申请原因：缺货/临期消化/陈列调整", example = "临期消化")
 	private String applyReason;
 
-	@Schema(description = "效期约束：调入后须在到期前售完", example = "2026-12-14T00:00:00Z")
+	@Schema(description = "效期约束：调入后须在到期前售完", example = "2026-12-01 10:00:00")
 	private LocalDateTime deadline;
 
 	@Schema(description = "承运方式/自提", example = "店间自提")
 	private String carrier;
 
 	@NotEmpty(message = "调拨明细不能为空")
-	@Schema(description = "调拨明细（按批次）", example = "[]")
+	@Schema(description = "调拨明细（按批次）",
+			example = "[{\"batchId\":1,\"skuId\":1,\"applyQty\":10.000}]")
 	private List<TransferApplyItem> items;
 
 	/**
@@ -58,11 +59,11 @@ public class TransferApplyCmd implements Serializable {
 		private static final long serialVersionUID = 1L;
 
 		@NotNull(message = "批次ID不能为空")
-		@Schema(description = "批次ID，调拨以批次为最小单位", example = "1001")
+		@Schema(description = "批次ID，调拨以批次为最小单位", example = "1")
 		private Long batchId;
 
 		@NotNull(message = "SKU ID不能为空")
-		@Schema(description = "SKU ID", example = "101")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
 		@NotNull(message = "申请量不能为空")

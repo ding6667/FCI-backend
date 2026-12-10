@@ -1,6 +1,7 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
@@ -220,7 +221,8 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 			}
 			BatchCreateCmd batchCmd = batchCmds.get(batchIndex++);
 			batchCmd.setReceiptId(receipt.getId());
-			BatchSummaryVO batch = remoteStkBatchService.createBatch(batchCmd);
+			ApiResult<BatchSummaryVO> created = remoteStkBatchService.createBatch(batchCmd);
+			BatchSummaryVO batch = created == null ? null : created.getData();
 			item.setBatchId(batch.getId());
 
 			StockAdjustCmd adjust = new StockAdjustCmd();

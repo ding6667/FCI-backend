@@ -39,7 +39,7 @@ public class ReservationVO {
     @Schema(description = "待收尾款", defaultValue = "0.00", example = "80.00")
     private BigDecimal balanceAmount;
 
-    @Schema(description = "自提截止时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-10 18:00:00")
+    @Schema(description = "自提截止时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-10 18:00:00")
     private LocalDateTime pickupDeadline;
 
     @Schema(description = "自提核销码", defaultValue = "000000", example = "123456")
@@ -51,9 +51,9 @@ public class ReservationVO {
     @Schema(description = "状态（0-待付定金 1-已锁货 2-待自提 3-已核销 4-超时取消 5-违约没收）", defaultValue = "0", example = "0")
     private Integer status;
 
-    @Schema(description = "创建时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "创建时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime createTime;
 
-    @Schema(description = "更新时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "更新时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime updateTime;
 }

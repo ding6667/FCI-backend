@@ -22,15 +22,15 @@ public class InventoryLockSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "锁定流水号不能为空")
-	@Schema(description = "锁定流水号", example = "LK2026120700001")
+	@Schema(description = "锁定流水号", example = "LK20261202001")
 	private String lockNo;
 
 	@NotNull(message = "订单ID不能为空")
-	@Schema(description = "订单ID（逻辑外键）", example = "1001")
+	@Schema(description = "订单ID（逻辑外键）", example = "1")
 	private Long orderId;
 
 	@NotBlank(message = "订单号不能为空")
-	@Schema(description = "订单号冗余，便于对账", example = "OM202612070001")
+	@Schema(description = "订单号冗余，便于对账", example = "O20261201001")
 	private String orderNo;
 
 	@NotNull(message = "批次ID不能为空")

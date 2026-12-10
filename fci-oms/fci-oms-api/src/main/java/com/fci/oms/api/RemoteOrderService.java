@@ -1,5 +1,6 @@
 package com.fci.oms.api;
 
+import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,6 @@ public interface RemoteOrderService {
 	 * 订单摘要（STORE/OMP 契约：/inner/oms/order/{orderId}）。
 	 */
 	@GetMapping("/inner/oms/order/{orderId}")
-	OrderBriefVO getOrderBrief(@PathVariable("orderId") Long orderId);
+	ApiResult<OrderBriefVO> getOrderBrief(@PathVariable("orderId") Long orderId);
 
 }

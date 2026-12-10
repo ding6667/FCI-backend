@@ -1,7 +1,7 @@
 # fci-fin 模块说明（FIN 账务与经营分析）
 
 负责范围：支付流水与回调、退款、渠道对账、发票、SKU 成本、BI 指标与经营报表。
-库：`fci_fin`（调整版 DDL 见 [docs/ddl/fci_fin.sql](ddl/fci_fin.sql)）。端口 9102，直接 Swagger：`http://localhost:9102/swagger-ui.html`。
+库：`fci_retail`（调整版 DDL 见 [docs/ddl/fci_fin.sql](ddl/fci_fin.sql)）。端口 9102，直接 Swagger：`http://localhost:9102/swagger-ui.html`。
 
 ## 1. 数据表（7 + 1 张）
 

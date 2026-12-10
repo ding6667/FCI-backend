@@ -57,7 +57,7 @@ public class MemberController {
 	@PreAuthorize("hasAuthority('member:view')")
 	@Operation(summary = "按手机号查询会员")
 	public ApiResult<MemberVO> byPhone(
-			@Parameter(description = "手机号", example = "13800138000") @RequestParam String phone) {
+			@Parameter(description = "手机号", example = "13800000001") @RequestParam(required = false, defaultValue = "13800000001") String phone) {
 		return ApiResult.ok(memberService.getByPhone(phone));
 	}
 
@@ -98,8 +98,8 @@ public class MemberController {
 	@Operation(summary = "积分流水分页")
 	public ApiResult<PageResult<PointsRecordVO>> points(
 			@Parameter(description = "会员ID", example = "1") @PathVariable Long id,
-			@Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size) {
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size) {
 		return ApiResult.ok(memberService.pagePoints(id, current, size));
 	}
 

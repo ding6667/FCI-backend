@@ -13,7 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 角色-权限关联（t_role_permission）。
+ * 角色-权限关联（employee_role_permission）。
  *
  * <p>
  * UK(role_id, perm_id) 保证重复授权幂等。
@@ -21,7 +21,7 @@ import java.io.Serializable;
  */
 @Data
 @Entity
-@Table(name = "t_role_permission")
+@Table(name = "employee_role_permission")
 @SQLRestriction("is_deleted = 0")
 public class RolePermission extends com.fci.common.entity.AuditEntity implements Serializable {
 

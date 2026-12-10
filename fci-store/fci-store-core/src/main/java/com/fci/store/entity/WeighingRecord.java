@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_weighing_record")
+@Table(name = "store_weighing_record")
 public class WeighingRecord extends CreateOnlyEntity {
 
     @Id

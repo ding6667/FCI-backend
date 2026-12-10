@@ -50,7 +50,7 @@ public class InventoryLogCmd implements Serializable {
 	@Schema(description = "来源单据类型：ORDER/TRANSFER/RECEIPT/WASTE/STOCKTAKE", example = "ORDER")
 	private String refType;
 
-	@Schema(description = "来源单据号", example = "OM202612070001")
+	@Schema(description = "来源单据号", example = "O20261201001")
 	private String refNo;
 
 	@Schema(description = "操作人，系统任务为空", example = "1")

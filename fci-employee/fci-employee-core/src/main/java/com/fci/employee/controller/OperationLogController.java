@@ -36,7 +36,7 @@ public class OperationLogController {
 	@PreAuthorize("hasAuthority('audit:read')")
 	@Operation(summary = "审计日志分页查询", description = "按 module/action/targetType/targetId/时间范围过滤")
 	public ApiResult<PageResult<OperationLogVO>> page(
-			@Parameter(description = "审计日志查询条件：module=SYS、action=APPROVAL_SUBMIT、targetType=APPROVAL、targetId=90001、startTime=2026-11-20、endTime=2026-11-27、current=1、size=10") OperationLogQuery query) {
+			@Parameter(description = "审计日志查询条件：module=SYS、action=APPROVAL_SUBMIT、targetType=APPROVAL、targetId=1、startTime=2026-12-01、endTime=2026-12-31、current=1、size=10") OperationLogQuery query) {
 		return ApiResult.ok(operationLogService.pageLogs(query));
 	}
 

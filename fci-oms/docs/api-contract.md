@@ -1,7 +1,7 @@
 # fci-oms 备货交付与售后域 · 接口契约与协作说明
 
 > 模块：fci-oms（备货交付与售后，指导书口径 ORDER）
-> 端口：9600 ｜ 独立库：`fci_oms` ｜ 服务名：`fci-oms`（Nacos 命名空间 fci-dev）
+> 端口：9600 ｜ 单库：`fci_retail` ｜ 服务名：`fci-oms`（Nacos 命名空间 fci-dev）
 > 需求映射：REQ-ORDER-005~014 ｜ 错误码：OMS_001~012 ｜ 直连 Swagger：`http://localhost:9600/swagger-ui.html`
 > 建表脚本：仓库根 `docs/sql/07_OMS_备货交付与售后.sql`（按原样使用，见 §4）
 
@@ -60,7 +60,7 @@
 | 支付后发布可售 | `POST /inner/omp/sellable/publish` | skuId、storeId | Feign：待建 |
 | 门店营业校验 | `GET /inner/store/stores/{storeId}/brief` | storeId；返回：status | fci-store 已有 `/inner/store/brief` |
 | 批次/供应商定责 | `GET /inner/purchase/receipt/{receiptId}` → 验收摘要 | receiptId（经 STK batchId 反查） | fci-pur-api `RemotePurchaseService.getReceipt` |
-| 超额赔付审批（OMS_010） | `POST /approvals/submit` → approvalId | bizType=COMPENSATION、amount、standardAmount | Feign：`RemoteApprovalService.submit(...)`，OMS 侧透传 `t_compensation.approval_id` |
+| 超额赔付审批（OMS_010） | `POST /approvals/submit` → approvalId | bizType=COMPENSATION、amount、standardAmount | Feign：`RemoteApprovalService.submit(...)`，OMS 侧透传 `oms_compensation.approval_id` |
 | 操作人身份 | 网关头 `X-User-Id`（已实现，OperatorContext.currentEmpId()） | — | HTTP Header，网关注入 |
 
 ## 3. 我能为其他模块提供的预留接口
@@ -85,9 +85,9 @@
 
 ## 4. 数据库定义调整（相对 docs/sql/07_OMS）
 
-**无调整，按原 DDL 落地。** 原脚本未包含任何外键，JSON 列（spec_json_snap/shortage_json/evidence_json）在实体层以 String 映射；`t_order.version` 映射为 JPA `@Version` 乐观锁（配合 `casPay` 原子推进）；`t_order_status_log` 无 is_deleted，实体未映射软删字段。仅需执行前手动创建库：`CREATE DATABASE fci_oms DEFAULT CHARSET utf8mb4;`
+**无调整，按原 DDL 落地。** 原脚本未包含任何外键，JSON 列（spec_json_snap/shortage_json/evidence_json）在实体层以 String 映射；`oms_order.version` 映射为 JPA `@Version` 乐观锁（配合 `casPay` 原子推进）；`oms_order_status_log` 无 is_deleted，实体未映射软删字段。统一单库 `fci_retail`，建库与建表见 `infra/sql/fci_retail_schema.sql`。
 
 ## 5. 分表策略声明（当前不分表）
 
-- 当前仅分库（`fci_oms` 独立库），表按 docs/sql 原样落地；
-- 预留分表声明：`t_order`/`t_order_item`/`t_order_status_log` 为最高频单据，若单表超 1000 万行，按 `create_time` 月份水平分表（`t_order_yyyyMM` 等），以 `order_no`（含日期段）为全局路由键；`t_refund_record` 按 `idempotent_key` 哈希 16 分表。现阶段不实现。
+- 当前统一单库（`fci_retail`），表按 docs/sql 原样落地；
+- 预留分表声明：`oms_order`/`oms_order_item`/`oms_order_status_log` 为最高频单据，若单表超 1000 万行，按 `create_time` 月份水平分表（`oms_order_yyyyMM` 等），以 `order_no`（含日期段）为全局路由键；`oms_refund_record` 按 `idempotent_key` 哈希 16 分表。现阶段不实现。

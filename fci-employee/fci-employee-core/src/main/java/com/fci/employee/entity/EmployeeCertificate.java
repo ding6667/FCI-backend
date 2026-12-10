@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.time.LocalDate;
 
 /**
- * 员工证照台账（t_employee_certificate）。
+ * 员工证照台账（employee_employee_certificate）。
  *
  * <p>
  * certType：HEALTH/ONBOARD/TRAINING/OTHER；有效健康证判定为 certType=HEALTH 且 validTo>=workDate。
@@ -22,7 +22,7 @@ import java.time.LocalDate;
  */
 @Data
 @Entity
-@Table(name = "t_employee_certificate")
+@Table(name = "employee_employee_certificate")
 @SQLRestriction("is_deleted = 0")
 public class EmployeeCertificate extends com.fci.common.entity.AuditEntity implements Serializable {
 

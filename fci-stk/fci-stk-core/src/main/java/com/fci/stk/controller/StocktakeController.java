@@ -5,6 +5,7 @@ import com.fci.stk.dto.cmd.StocktakeSaveCmd;
 import com.fci.stk.dto.vo.StocktakeVO;
 import com.fci.stk.service.StocktakeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,20 +40,25 @@ public class StocktakeController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "盘点单详情（含明细）")
-	public ApiResult<StocktakeVO> getById(@PathVariable Long id) {
+	public ApiResult<StocktakeVO> getById(
+			@Parameter(description = "盘点单ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(stocktakeService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按门店查询盘点单列表")
-	public ApiResult<List<StocktakeVO>> list(@RequestParam Long storeId) {
+	public ApiResult<List<StocktakeVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId) {
 		return ApiResult.ok(stocktakeService.listByStore(storeId));
 	}
 
 	@GetMapping("/by-status")
 	@Operation(summary = "按状态查询盘点单列表")
-	public ApiResult<List<StocktakeVO>> listByStatus(@RequestParam Byte status) {
-		return ApiResult.ok(stocktakeService.listByStatus(status));
+	public ApiResult<List<StocktakeVO>> listByStatus(
+			@Parameter(description = "状态：0-待盘 1-盘点中 2-差异待审 3-已完成 4-已作废", example = "0")
+			@RequestParam(required = false, defaultValue = "0") Integer status) {
+		return ApiResult.ok(stocktakeService.listByStatus(status == null ? null : status.byteValue()));
 	}
 
 }

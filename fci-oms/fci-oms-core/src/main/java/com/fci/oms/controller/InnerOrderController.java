@@ -1,6 +1,8 @@
 package com.fci.oms.controller;
 
 import com.fci.common.api.ApiResult;
+import com.fci.common.exception.BizException;
+import com.fci.common.exception.ErrorCode;
 import com.fci.oms.api.MemberOrderStatVO;
 import com.fci.oms.api.OrderBriefVO;
 import com.fci.oms.api.OrderPayInfoVO;
@@ -9,6 +11,7 @@ import com.fci.oms.entity.TOrder;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -43,7 +46,8 @@ public class InnerOrderController {
 
 	@GetMapping("/inner/order/pay-info")
 	@Operation(summary = "订单支付要素（FIN 支付前校验）")
-	public ApiResult<OrderPayInfoVO> payInfo(@RequestParam("orderId") Long orderId) {
+	public ApiResult<OrderPayInfoVO> payInfo(
+			@Parameter(description = "订单ID", example = "1") @RequestParam(name = "orderId", required = false, defaultValue = "1") Long orderId) {
 		TOrder order = orderService.requireOrder(orderId);
 		OrderPayInfoVO vo = new OrderPayInfoVO();
 		vo.setOrderId(order.getId());
@@ -57,8 +61,10 @@ public class InnerOrderController {
 
 	@PostMapping("/inner/order/paid")
 	@Operation(summary = "支付成功回调（FIN），推进订单状态")
-	public ApiResult<Void> notifyPaid(@RequestParam("orderId") Long orderId, @RequestParam("payNo") String payNo,
-			@RequestParam("amount") BigDecimal amount) {
+	public ApiResult<Void> notifyPaid(
+			@Parameter(description = "订单ID", example = "1") @RequestParam(name = "orderId", required = false, defaultValue = "1") Long orderId,
+			@Parameter(description = "支付流水号", example = "P20261201001") @RequestParam(name = "payNo", required = false, defaultValue = "P20261201001") String payNo,
+			@Parameter(description = "支付金额", example = "19.80") @RequestParam(name = "amount", required = false, defaultValue = "19.80") BigDecimal amount) {
 		orderService.notifyPaid(orderId, payNo, amount);
 		return ApiResult.ok();
 	}
@@ -66,8 +72,10 @@ public class InnerOrderController {
 	@GetMapping({"/inner/order/members/{memberId}/unfinished-count", "/inner/order/members/unfinished-count"})
 	@Operation(summary = "会员未完成订单数（CRM 注销前校验）")
 	public ApiResult<Long> countUnfinishedOrders(
-			@PathVariable(name = "memberId", required = false) String pathMemberId,
-			@RequestParam(name = "memberId", required = false) Long paramMemberId) {
+			@Parameter(description = "会员ID（路径变量）", example = "1") @PathVariable(name = "memberId",
+					required = false) String pathMemberId,
+			@Parameter(description = "会员ID（query 参数兼容）", example = "1") @RequestParam(name = "memberId",
+					required = false, defaultValue = "1") Long paramMemberId) {
 		Long memberId = resolveMemberId(pathMemberId, paramMemberId);
 		return ApiResult.ok(orderRepository.countByMemberIdAndStatusIn(memberId, UNFINISHED_STATUSES));
 	}
@@ -75,8 +83,10 @@ public class InnerOrderController {
 	@GetMapping({"/inner/order/members/{memberId}/stat", "/inner/order/members/stat"})
 	@Operation(summary = "会员近90天消费统计（CRM RFM）")
 	public ApiResult<MemberOrderStatVO> memberOrderStat(
-			@PathVariable(name = "memberId", required = false) String pathMemberId,
-			@RequestParam(name = "memberId", required = false) Long paramMemberId) {
+			@Parameter(description = "会员ID（路径变量）", example = "1") @PathVariable(name = "memberId",
+					required = false) String pathMemberId,
+			@Parameter(description = "会员ID（query 参数兼容）", example = "1") @RequestParam(name = "memberId",
+					required = false, defaultValue = "1") Long paramMemberId) {
 		Long memberId = resolveMemberId(pathMemberId, paramMemberId);
 		MemberOrderStatVO vo = new MemberOrderStatVO();
 		Instant now = Instant.now();
@@ -95,13 +105,14 @@ public class InnerOrderController {
 
 	@GetMapping("/inner/oms/order/{orderId}")
 	@Operation(summary = "订单摘要（渠道端/门店端查询）")
-	public OrderBriefVO getOrderBrief(@PathVariable Long orderId) {
+	public ApiResult<OrderBriefVO> getOrderBrief(
+			@Parameter(description = "订单ID", example = "1") @PathVariable("orderId") Long orderId) {
 		TOrder order = orderService.requireOrder(orderId);
 		OrderBriefVO vo = new OrderBriefVO();
 		vo.setOrderId(order.getId());
 		vo.setOrderAmount(order.getReceivableAmount());
 		vo.setStatus(order.getStatus());
-		return vo;
+		return ApiResult.ok(vo);
 	}
 
 	private Long resolveMemberId(String pathMemberId, Long paramMemberId) {
@@ -111,7 +122,7 @@ public class InnerOrderController {
 		if (pathMemberId != null && pathMemberId.matches("\\d+")) {
 			return Long.parseLong(pathMemberId);
 		}
-		throw new IllegalArgumentException("memberId 不能为空");
+		throw new BizException(ErrorCode.COMMON_400, "memberId 不能为空");
 	}
 
 }

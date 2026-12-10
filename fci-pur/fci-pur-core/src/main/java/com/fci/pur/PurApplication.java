@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /**
- * 采购域服务启动类（端口 9300）。
+ * 采购域服务启动类（端口 9301）。
  *
  * <p>
  * 实体位于本模块 {@code com.fci.pur.entity}，默认扫描即覆盖；fci-common 的过滤器/异常处理器

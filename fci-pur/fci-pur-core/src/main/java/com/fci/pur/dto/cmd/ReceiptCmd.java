@@ -17,7 +17,7 @@ import java.util.List;
  *
  * <p>
  * 验收流程：索证校验（BR-09）→ 过磅定级（BR-08）→ 生成验收单与明细 →
- * 合格行生成 STK 批次（t_batch）并写库存流水（type=1）→ 回写采购单到货量。
+ * 合格行生成 STK 批次（stk_batch）并写库存流水（type=1）→ 回写采购单到货量。
  * </p>
  */
 @Data

@@ -21,20 +21,20 @@ public interface StockContractService {
 
 	/**
 	 * 按订单锁定库存：按剩余效期升序跨批次分摊锁定（BR-03/BR-11），
-	 * 写 t_inventory_lock（计划释放 T+10min，BR-16）与 t_inventory_log(type=3)。
+	 * 写 stk_inventory_lock（计划释放 T+10min，BR-16）与 stk_inventory_log(type=3)。
 	 * @return 逐批锁定结果
 	 */
 	List<LockResult> lockInventory(Long skuId, Long storeId, BigDecimal quantity, Long orderId, String orderNo);
 
 	/**
 	 * 扣减库存（订单已支付）：锁定记录 status→1-已扣减，批次 locked/sold 结转，
-	 * t_inventory shelf_qty−qty、frozen_qty−qty，写 t_inventory_log(type=2)。
+	 * stk_inventory shelf_qty−qty、frozen_qty−qty，写 stk_inventory_log(type=2)。
 	 */
 	void deductInventory(Long orderId, String orderNo);
 
 	/**
 	 * 按订单整单释放（取消或超时）：锁定记录 status→2-已释放，
-	 * 批次 locked 回落、available 回升，写 t_inventory_log(type=4)。
+	 * 批次 locked 回落、available 回升，写 stk_inventory_log(type=4)。
 	 * @return 释放的锁定记录行数
 	 */
 	int releaseByOrder(Long orderId, String reason);
@@ -47,7 +47,7 @@ public interface StockContractService {
 
 	/**
 	 * 报损与转制入账（BR-05/BR-07/BR-14）：审批单须已通过（对接 employee 审批中心为
-	 * TODO 占位，当前校验 approvalId 非空），扣减批次与库存，写 t_inventory_log(type=7)。
+	 * TODO 占位，当前校验 approvalId 非空），扣减批次与库存，写 stk_inventory_log(type=7)。
 	 */
 	Long recordWaste(WasteRecordSaveCmd cmd);
 
@@ -58,7 +58,7 @@ public interface StockContractService {
 
 	/**
 	 * 批次入库并写库存流水 type=1（fci-pur 跨域入口）：批次 available/in_qty 增加，
-	 * t_inventory warehouse/shelf 增加。
+	 * stk_inventory warehouse/shelf 增加。
 	 */
 	void stockInFromReceipt(com.fci.stk.api.StockAdjustCmd cmd);
 

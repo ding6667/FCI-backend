@@ -1,6 +1,7 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
@@ -21,7 +22,7 @@ import com.fci.pur.security.OperatorContext;
 import com.fci.pur.service.PurchaseOrderService;
 import com.fci.stk.api.InventoryItem;
 import com.fci.stk.api.RemoteStkBatchService;
-import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -96,8 +97,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		// BR-07：金额超授权额度须先审批（PUR_002）。审批中心对接 employee 审批中心，TODO 占位：
 		//   审批额度查询与提交审批走 RemoteEmployeeService，接口就绪前以 approvalId 透传保存。
 		// R2：校验收货门店存在（PUR_004）
-		StoreBriefResponse storeResp = remoteStoreService.brief(cmd.getStoreId());
-		if (storeResp == null || storeResp.data() == null) {
+		ApiResult<StoreBrief> storeResp = remoteStoreService.brief(cmd.getStoreId());
+		if (storeResp == null || storeResp.getData() == null) {
 			throw new BizException("PUR_004", "收货门店不存在");
 		}
 		Long creatorEmpId = OperatorContext.currentEmpId();
@@ -224,7 +225,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		if (storeId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "门店ID不能为空");
 		}
-		List<InventoryItem> inv = remoteStkBatchService.listByStore(storeId);
+		ApiResult<List<InventoryItem>> invResult = remoteStkBatchService.listByStore(storeId);
+		List<InventoryItem> inv = invResult == null ? null : invResult.getData();
 		List<String> suggestions = new ArrayList<>();
 		for (InventoryItem item : inv) {
 			if (item == null || item.availableQty() == null || item.safetyQty() == null) {

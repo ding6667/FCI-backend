@@ -34,33 +34,35 @@ public class CategoryController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "分类详情")
-	public ApiResult<CategoryVO> getById(@Parameter(description = "分类ID", example = "12") @PathVariable Long id) {
+	public ApiResult<CategoryVO> getById(@Parameter(description = "分类ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(categoryService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "子分类列表（parentId 空为顶级）")
 	public ApiResult<List<CategoryVO>> listChildren(
-			@Parameter(description = "父分类ID，空为顶级", example = "0") @RequestParam(required = false) Long parentId) {
+			@Parameter(description = "父分类ID，0 或空为顶级", example = "0")
+			@RequestParam(required = false, defaultValue = "0") Long parentId) {
 		return ApiResult.ok(categoryService.listChildren(parentId));
 	}
 
 	@GetMapping("/search")
 	@Operation(summary = "按名称关键词检索（空则全量）")
 	public ApiResult<List<CategoryVO>> search(
-			@Parameter(description = "名称关键词", example = "浆果") @RequestParam(required = false) String keyword) {
+			@Parameter(description = "名称关键词", example = "水果")
+			@RequestParam(required = false, defaultValue = "") String keyword) {
 		return ApiResult.ok(categoryService.listByKeyword(keyword));
 	}
 
 	@GetMapping("/{id}/near-expiry-days")
 	@Operation(summary = "临期阈值天数（BR-13，PUR/STK 引用）")
-	public ApiResult<Integer> nearExpiryDays(@PathVariable Long id) {
+	public ApiResult<Integer> nearExpiryDays(@Parameter(description = "分类ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(categoryService.nearExpiryDays(id));
 	}
 
 	@PostMapping("/{id}/disable")
 	@Operation(summary = "停用分类（无子分类且无商品时允许）")
-	public ApiResult<Void> disable(@PathVariable Long id) {
+	public ApiResult<Void> disable(@Parameter(description = "分类ID", example = "1") @PathVariable Long id) {
 		categoryService.disable(id);
 		return ApiResult.ok();
 	}

@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 渠道对账流水（t_reconciliation），一行对应平台一笔入账。
+ * 渠道对账流水（fin_reconciliation），一行对应平台一笔入账。
  */
 @Data
-@TableName("t_reconciliation")
+@TableName("fin_reconciliation")
 public class Reconciliation implements Serializable {
 
 	@Serial
@@ -41,7 +41,7 @@ public class Reconciliation implements Serializable {
 
 	private String orderNo;
 
-	/** 调整：平台流水号，用于与 t_payment.platform_trade_no 精确匹配（见 docs/ddl/fci_fin.sql）。 */
+	/** 调整：平台流水号，用于与 fin_payment.platform_trade_no 精确匹配（见 docs/ddl/fci_fin.sql）。 */
 	private String platformTradeNo;
 
 	/** 调整：平台交易时间，用于 BR-27 时间窗校验。 */

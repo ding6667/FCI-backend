@@ -1,5 +1,6 @@
 package com.fci.pur.api;
 
+import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @author fci
  */
 @FeignClient(contextId = "remotePurchaseService", name = "fci-pur",
-		url = "${fci.purchase.base-url:http://localhost:9300}",
+		url = "${fci.purchase.base-url:http://localhost:9301}",
 		configuration = PurFeignInnerConfig.class)
 public interface RemotePurchaseService {
 
@@ -22,24 +23,24 @@ public interface RemotePurchaseService {
 	 * 查询供应商摘要（BR-12 批次绑定供应商）。
 	 */
 	@GetMapping("/inner/purchase/supplier/{supplierId}")
-	SupplierSummaryVO getSupplier(@PathVariable("supplierId") Long supplierId);
+	ApiResult<SupplierSummaryVO> getSupplier(@PathVariable("supplierId") Long supplierId);
 
 	/**
 	 * 供应商资质校验（BR-09 索证完整性，缺失即阻断入库）。
 	 */
-	@GetMapping("/inner/purchase/supplier/{supplierId}/qualification")
-	SupplierQualificationVO checkSupplierQualification(@PathVariable("supplierId") Long supplierId);
+	@GetMapping("/inner/purchase/suppliers/{supplierId}/qualification")
+	ApiResult<SupplierQualificationVO> checkSupplierQualification(@PathVariable("supplierId") Long supplierId);
 
 	/**
 	 * 查询采购单摘要（批次追溯 po_id 反查）。
 	 */
-	@GetMapping("/inner/purchase/purchase-order/{poId}")
-	PurchaseOrderSummaryVO getPurchaseOrder(@PathVariable("poId") Long poId);
+	@GetMapping("/inner/purchase/purchase-orders/{poId}")
+	ApiResult<PurchaseOrderSummaryVO> getPurchaseOrder(@PathVariable("poId") Long poId);
 
 	/**
 	 * 查询验收单摘要（批次追溯 receipt_id 反查）。
 	 */
-	@GetMapping("/inner/purchase/receipt/{receiptId}")
-	ReceiptSummaryVO getReceipt(@PathVariable("receiptId") Long receiptId);
+	@GetMapping("/inner/purchase/receipts/{receiptId}")
+	ApiResult<ReceiptSummaryVO> getReceipt(@PathVariable("receiptId") Long receiptId);
 
 }

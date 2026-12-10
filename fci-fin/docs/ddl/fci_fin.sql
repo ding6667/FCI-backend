@@ -6,8 +6,8 @@
 --   * 设计稿 fk_rpt_daily_sales_metric_version（INT→BIGINT）类型不兼容，导入会报错，一并移除；
 --   * 其余字段、索引、注释与设计稿一致；
 --   * 相对设计稿的增量（详见 docs/fin-module.md）：
---       - t_reconciliation 新增 platform_trade_no / trade_time（BR-27 精确匹配用）；
---       - 新增 t_refund_log（退款幂等台账，替代跨库写 t_refund_record）。
+--       - fin_reconciliation 新增 platform_trade_no / trade_time（BR-27 精确匹配用）；
+--       - 新增 fin_refund_log（退款幂等台账，替代跨库写 oms_refund_record）。
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `fci_fin` DEFAULT CHARACTER SET utf8mb4;
@@ -16,7 +16,7 @@ USE `fci_fin`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE TABLE `t_payment` (
+CREATE TABLE `fin_payment` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `pay_no` VARCHAR(32) NOT NULL COMMENT '系统支付流水号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
@@ -46,7 +46,7 @@ CREATE TABLE `t_payment` (
   KEY `idx_payment_channel_date` (`pay_channel`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='支付与收款流水';
 
-CREATE TABLE `t_invoice` (
+CREATE TABLE `fin_invoice` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `invoice_no` VARCHAR(32) NOT NULL COMMENT '系统发票申请号',
   `tax_invoice_no` VARCHAR(50) COMMENT '税务发票号码（开票平台回填）',
@@ -78,7 +78,7 @@ CREATE TABLE `t_invoice` (
   KEY `idx_invoice_status` (`issue_status`, `apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='发票开具记录';
 
-CREATE TABLE `t_reconciliation` (
+CREATE TABLE `fin_reconciliation` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `recon_no` VARCHAR(32) NOT NULL COMMENT '对账批次明细号',
   `recon_date` DATE NOT NULL COMMENT '对账日期（T+1）',
@@ -87,7 +87,7 @@ CREATE TABLE `t_reconciliation` (
   `store_id` BIGINT NOT NULL DEFAULT 0 COMMENT '门店，平台级对账为0',
   `order_id` BIGINT COMMENT '匹配到的系统订单（逻辑外键）',
   `order_no` VARCHAR(22) COMMENT '匹配用订单号',
-  `platform_trade_no` VARCHAR(64) COMMENT '平台流水号，与 t_payment.platform_trade_no 精确匹配（BR-27）',
+  `platform_trade_no` VARCHAR(64) COMMENT '平台流水号，与 fin_payment.platform_trade_no 精确匹配（BR-27）',
   `trade_time` DATETIME COMMENT '平台交易时间，BR-27 时间窗校验用',
   `platform_amount` DECIMAL(10,2) NOT NULL COMMENT '平台侧金额',
   `system_amount` DECIMAL(10,2) DEFAULT 0.00 COMMENT '系统侧金额',
@@ -113,7 +113,7 @@ CREATE TABLE `t_reconciliation` (
   KEY `idx_recon_platform_trade_no` (`platform_trade_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='渠道对账记录';
 
-CREATE TABLE `t_sku_cost` (
+CREATE TABLE `fin_sku_cost` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL DEFAULT 0 COMMENT '门店，0为全店口径',
@@ -133,7 +133,7 @@ CREATE TABLE `t_sku_cost` (
   KEY `idx_cost_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='SKU 成本变动记录';
 
-CREATE TABLE `t_bi_metric` (
+CREATE TABLE `fin_bi_metric` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `metric_code` VARCHAR(10) NOT NULL COMMENT '指标编码 BI+3位序号（DI-13）',
   `metric_name` VARCHAR(50) NOT NULL COMMENT '指标名称：销售额/损耗率/周转天数/缺货率/会员复购率',
@@ -153,12 +153,12 @@ CREATE TABLE `t_bi_metric` (
   UNIQUE KEY `uk_bi_metric_metric_code` (`metric_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='BI 指标口径定义';
 
-CREATE TABLE `t_rpt_daily_sales` (
+CREATE TABLE `fin_rpt_daily_sales` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stat_date` DATE NOT NULL COMMENT '统计日期',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `region` VARCHAR(50) NOT NULL COMMENT '区域（冗余，免 JOIN 出区域报表）',
-  `channel` TINYINT NOT NULL COMMENT '渠道（冗余自 t_order）（枚举：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音）',
+  `channel` TINYINT NOT NULL COMMENT '渠道（冗余自 oms_order）（枚举：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音）',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `category_id` BIGINT NOT NULL COMMENT '分类ID（冗余）',
   `brand_id` BIGINT NOT NULL DEFAULT 0 COMMENT '品牌ID（冗余）',
@@ -183,7 +183,7 @@ CREATE TABLE `t_rpt_daily_sales` (
   KEY `idx_rpt_sales_category` (`stat_date`, `category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='销售日汇总（反范式宽表）';
 
-CREATE TABLE `t_rpt_batch_waste` (
+CREATE TABLE `fin_rpt_batch_waste` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stat_date` DATE NOT NULL COMMENT '统计日期',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -211,9 +211,9 @@ CREATE TABLE `t_rpt_batch_waste` (
   KEY `idx_rpt_waste_store` (`stat_date`, `store_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='批次损耗与周转汇总（反范式宽表）';
 
-CREATE TABLE `t_refund_log` (
+CREATE TABLE `fin_refund_log` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `pay_id` BIGINT NOT NULL COMMENT '原支付流水ID（t_payment.id，逻辑外键）',
+  `pay_id` BIGINT NOT NULL COMMENT '原支付流水ID（fin_payment.id，逻辑外键）',
   `pay_no` VARCHAR(32) NOT NULL COMMENT '原支付流水号，便于对账检索',
   `refund_no` VARCHAR(32) NOT NULL COMMENT '退款单号',
   `refund_amount` DECIMAL(10,2) NOT NULL COMMENT '本次退款金额',
@@ -228,19 +228,19 @@ CREATE TABLE `t_refund_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款动作与幂等台账（FIN 侧）';
 
 -- 指标口径初始化（与实验四 ddl/init 数据一致）
-INSERT INTO t_bi_metric
+INSERT INTO fin_bi_metric
   (metric_code, metric_name, metric_type, calc_formula, unit, refresh_freq, source_tables, version, status, create_time) VALUES
-  ('BI001', '销售额', 'SALES', 'SUM(t_order.received_amount) 按营业日/门店/渠道汇总', '元', 'DAILY',
-   't_order,t_order_item,t_payment', 1, 1, NOW()),
-  ('BI002', '损耗率', 'WASTE', 'SUM(t_waste_record.waste_amount)/SUM(批次入库成本)', '%', 'DAILY',
-   't_waste_record,t_batch,t_sku_cost', 1, 1, NOW()),
+  ('BI001', '销售额', 'SALES', 'SUM(oms_order.received_amount) 按营业日/门店/渠道汇总', '元', 'DAILY',
+   'oms_order,oms_order_item,fin_payment', 1, 1, NOW()),
+  ('BI002', '损耗率', 'WASTE', 'SUM(stk_waste_record.waste_amount)/SUM(批次入库成本)', '%', 'DAILY',
+   'stk_waste_record,stk_batch,fin_sku_cost', 1, 1, NOW()),
   ('BI003', '库存周转天数', 'STOCK', '平均在库金额/日均销售成本', '天', 'DAILY',
-   't_inventory,t_batch,t_rpt_daily_sales', 1, 1, NOW()),
+   'stk_inventory,stk_batch,fin_rpt_daily_sales', 1, 1, NOW()),
   ('BI004', '缺货率', 'STOCKOUT', '线上缺货关闭订单数/有效订单数', '%', 'HOURLY',
-   't_order,t_inventory_lock,t_channel_alloc', 1, 1, NOW()),
+   'oms_order,stk_inventory_lock,omp_channel_alloc', 1, 1, NOW()),
   ('BI005', '会员复购率', 'MEMBER', '90天内下单≥2次会员数/活跃会员数', '%', 'WEEKLY',
-   't_order,t_member', 1, 1, NOW()),
-  ('BI006', '坏果赔付率', 'PROFIT', 'SUM(t_compensation.comp_amount)/SUM(销售额)', '%', 'DAILY',
-   't_compensation,t_after_sale_ticket,t_order', 1, 1, NOW());
+   'oms_order,crm_member', 1, 1, NOW()),
+  ('BI006', '坏果赔付率', 'PROFIT', 'SUM(oms_compensation.comp_amount)/SUM(销售额)', '%', 'DAILY',
+   'oms_compensation,oms_after_sale_ticket,oms_order', 1, 1, NOW());
 
 SET FOREIGN_KEY_CHECKS = 1;

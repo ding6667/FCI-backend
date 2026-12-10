@@ -40,33 +40,35 @@ public class ProductController {
 	@GetMapping
 	@Operation(summary = "商品分页列表（分类/状态/名称筛选）")
 	public ApiResult<Page<ProductVO>> list(
-			@Parameter(description = "分类ID", example = "12") @RequestParam(required = false) Long categoryId,
+			@Parameter(description = "分类ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long categoryId,
 			@Parameter(description = "状态：0-草稿 1-在库 2-销售中 3-已下架", example = "2")
-			@RequestParam(required = false) Byte status,
-			@Parameter(description = "名称关键词", example = "车厘子") @RequestParam(required = false) String keyword,
-			@Parameter(description = "页码，从0开始", example = "0") @RequestParam(defaultValue = "0") int page,
-			@Parameter(description = "每页条数", example = "20") @RequestParam(defaultValue = "20") int size) {
-		return ApiResult.ok(productService.list(categoryId, status, keyword, page, size));
+			@RequestParam(required = false, defaultValue = "1") Integer status,
+			@Parameter(description = "名称关键词", example = "苹果")
+			@RequestParam(required = false, defaultValue = "") String keyword,
+			@Parameter(description = "页码，从0开始", example = "0") @RequestParam(required = false, defaultValue = "0") int page,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
+		return ApiResult.ok(productService.list(categoryId, status == null ? null : status.byteValue(), keyword, page, size));
 	}
 
 	@PostMapping("/{id}/on-stock")
 	@Operation(summary = "入库（草稿→在库）")
-	public ApiResult<Void> onStock(@PathVariable Long id) {
+	public ApiResult<Void> onStock(@Parameter(description = "商品ID", example = "1") @PathVariable Long id) {
 		productService.onStock(id);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/on-shelf")
 	@Operation(summary = "上架销售（在库/已下架→销售中）")
-	public ApiResult<Void> onShelf(@PathVariable Long id) {
+	public ApiResult<Void> onShelf(@Parameter(description = "商品ID", example = "1") @PathVariable Long id) {
 		productService.onShelf(id);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/off-shelf")
 	@Operation(summary = "下架停售（销售中→已下架）")
-	public ApiResult<Void> offShelf(@PathVariable Long id,
-			@Parameter(description = "下架原因", example = "季节结束") @RequestParam(required = false) String reason) {
+	public ApiResult<Void> offShelf(@Parameter(description = "商品ID", example = "1") @PathVariable Long id,
+			@Parameter(description = "下架原因", example = "季节结束")
+			@RequestParam(required = false, defaultValue = "") String reason) {
 		productService.offShelf(id, reason);
 		return ApiResult.ok();
 	}

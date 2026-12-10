@@ -1,13 +1,15 @@
 # fci-crm 模块说明（CRM 会员经营与促销）
 
 负责范围：会员档案与等级、积分记账、优惠券发放/核销/退券、标签圈选与触达任务。
-库：`fci_crm`（调整版 DDL 见 [docs/ddl/fci_crm.sql](ddl/fci_crm.sql)）。端口 9101，直接 Swagger：`http://localhost:9101/swagger-ui.html`。
+库：`fci_retail`（调整版 DDL 见 [docs/ddl/fci_crm.sql](ddl/fci_crm.sql)）。端口 9101，直接 Swagger：`http://localhost:9101/swagger-ui.html`。
 
 ## 1. 数据表（9 张）
 
-`t_member`、`t_member_level_config`、`t_points_record`、`t_coupon`、`t_member_coupon`、`t_tag`、`t_member_tag`、`t_outreach_task`、`t_outreach_receipt`。
+`crm_member`、`crm_member_level_config`、`crm_points_record`、`crm_coupon`、`crm_member_coupon`、`crm_tag`、`crm_member_tag`、`crm_outreach_task`、`crm_outreach_receipt`。
 
-调整版 DDL 相对实验四设计稿只做了一处分库适配：移除指向其他库（`t_store`、`t_employee`、`t_approval_record`、`t_promotion`）的物理外键，改为逻辑外键；模块内部外键（会员↔积分/券/标签/触达）保留。
+测试数据见 [docs/seed/crm_seed.sql](seed/crm_seed.sql)，导入顺序为 SYS→ART→PUR→STK→STORE→OMP→OMS→CRM→FIN。
+
+调整版 DDL 相对实验四设计稿只做了一处分库适配：移除指向其他库（`store_store`、`employee_employee`、`employee_approval_record`、`art_promotion`）的物理外键，改为逻辑外键；模块内部外键（会员↔积分/券/标签/触达）保留。
 
 ## 2. 我需要的其他模块接口（TODO 占位）
 

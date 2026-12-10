@@ -30,11 +30,11 @@ public class LeaveSubmitCmd implements Serializable {
 	private String leaveType;
 
 	@NotNull(message = "开始时间必填")
-	@Schema(description = "请假开始时间 yyyy-MM-ddTHH:mm:ss", example = "2026-11-20T08:00:00")
+	@Schema(description = "请假开始时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-01 10:00:00")
 	private LocalDateTime startTime;
 
 	@NotNull(message = "结束时间必填")
-	@Schema(description = "请假结束时间 yyyy-MM-ddTHH:mm:ss", example = "2026-11-20T16:00:00")
+	@Schema(description = "请假结束时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-01 16:00:00")
 	private LocalDateTime endTime;
 
 	@Schema(description = "请假事由", example = "年假调休")

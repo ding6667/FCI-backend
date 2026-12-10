@@ -14,7 +14,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_supplier", schema = "fci_pur")
+@Table(name = "pur_supplier")
 public class TSupplier extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

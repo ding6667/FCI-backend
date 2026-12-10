@@ -27,13 +27,13 @@ public interface TransferWorkflowService {
 	void approve(String transferNo, Long approverEmpId, boolean pass);
 
 	/**
-	 * 出库发运（TRF_004 状态不允许）：扣调出店批次可用量，写 t_inventory_log(type=6)，
+	 * 出库发运（TRF_004 状态不允许）：扣调出店批次可用量，写 stk_inventory_log(type=6)，
 	 * status→3-在途。
 	 */
 	void ship(String transferNo);
 
 	/**
-	 * 收货入库（TRF_005 实收超实发）：调入店生成/增加批次并写 t_inventory_log(type=5)，
+	 * 收货入库（TRF_005 实收超实发）：调入店生成/增加批次并写 stk_inventory_log(type=5)，
 	 * status→4-已入库；存在差异 → 5-差异处理中。
 	 */
 	void receive(String transferNo, java.math.BigDecimal receivedQty, String remark);

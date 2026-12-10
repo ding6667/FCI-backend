@@ -78,10 +78,10 @@ public class PlatformController {
 	@Operation(summary = "维护平台同步状态")
 	public ApiResult<Void> updateSyncStatus(
 			@Parameter(description = "平台ID", example = "1") @PathVariable("id") Long id,
-			@Parameter(description = "同步状态：0-中断 1-正常 2-降级", example = "1") @RequestParam("syncStatus")
+			@Parameter(description = "同步状态：0-中断 1-正常 2-降级", example = "1") @RequestParam(value = "syncStatus", required = false, defaultValue = "1")
 			Integer syncStatus,
-			@Parameter(description = "最近同步时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-08 09:00:00")
-			@RequestParam(value = "lastSyncTime", required = false)
+			@Parameter(description = "最近同步时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-01 10:00:00")
+			@RequestParam(value = "lastSyncTime", required = false, defaultValue = "2026-12-01 10:00:00")
 			@DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime lastSyncTime) {
 		platformService.updateSyncStatus(id, syncStatus, lastSyncTime);
 		return ApiResult.ok();

@@ -1,5 +1,6 @@
 package com.fci.omp.service.impl;
 
+import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.omp.dto.query.DeliveryAreaQuery;
@@ -9,7 +10,7 @@ import com.fci.omp.entity.DeliveryArea;
 import com.fci.omp.repository.DeliveryAreaRepository;
 import com.fci.omp.service.DeliveryAreaService;
 import com.fci.store.api.dto.StoreDelivery;
-import com.fci.store.api.dto.StoreDeliveryResponse;
+
 import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -99,9 +100,9 @@ public class DeliveryAreaServiceImpl implements DeliveryAreaService {
     private void checkGeometry(Long storeId) {
         StoreDelivery store = null;
         try {
-            StoreDeliveryResponse response = remoteStoreService.delivery(storeId);
+            ApiResult<StoreDelivery> response = remoteStoreService.delivery(storeId);
             if (response != null) {
-                store = response.data();
+                store = response.getData();
             }
         } catch (RuntimeException e) {
             // 外部门店信息不可得：降级跳过几何校验，不中断配置维护
@@ -115,7 +116,7 @@ public class DeliveryAreaServiceImpl implements DeliveryAreaService {
 
     private DeliveryArea load(Long id) {
         return deliveryAreaRepository.findById(id)
-                .orElseThrow(() -> new BizException("OMP_008", "配送区域记录不存在"));
+                .orElseThrow(() -> new BizException("COMMON_400", "配送区域记录不存在"));
     }
 
     private void apply(DeliveryArea entity, DeliveryAreaSaveCmd cmd) {

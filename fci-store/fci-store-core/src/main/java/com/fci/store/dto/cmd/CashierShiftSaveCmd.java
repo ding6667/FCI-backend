@@ -16,16 +16,16 @@ public class CashierShiftSaveCmd {
     @Schema(description = "收银台ID", defaultValue = "1", example = "1")
     private Long counterId;
 
-    @Schema(description = "班次日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "班次日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate shiftDate;
 
     @Schema(description = "班次时段：早班 中班 晚班", defaultValue = "早班", example = "早班")
     private String shiftTime;
 
-    @Schema(description = "实际上岗时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "实际上岗时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime shiftStart;
 
-    @Schema(description = "实际离岗时间", defaultValue = "2026-12-08 18:00:00", example = "2026-12-08 18:00:00")
+    @Schema(description = "实际离岗时间", defaultValue = "2026-12-01 18:00:00", example = "2026-12-01 18:00:00")
     private LocalDateTime shiftEnd;
 
     @Schema(description = "开班钱箱备用金", defaultValue = "0.00", example = "0.00")

@@ -1,5 +1,6 @@
 package com.fci.stk.service.contract;
 
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.omp.api.service.RemoteOmpService;
@@ -224,7 +225,8 @@ public class StockContractServiceImpl implements StockContractService {
 	@Override
 	public BigDecimal calcSellable(Long skuId, Long storeId, String channel) {
 		// 渠道分配比例取自 OMP 渠道分配配置（t_channel_alloc.alloc_ratio，缺省 1）
-		BigDecimal ratio = remoteOmpService.channelRatio(skuId, storeId, channel);
+		ApiResult<BigDecimal> ratioResult = remoteOmpService.channelRatio(skuId, storeId, channel);
+		BigDecimal ratio = ratioResult == null ? BigDecimal.ONE : ratioResult.getData();
 		return inventoryRepository.findBySkuIdAndStoreId(skuId, storeId)
 			.map(inventory -> inventory.getShelfQty()
 				.subtract(inventory.getFrozenQty())

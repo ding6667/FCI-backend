@@ -13,7 +13,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_pick_task", schema = "fci_oms")
+@Table(name = "oms_pick_task")
 public class TPickTask {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

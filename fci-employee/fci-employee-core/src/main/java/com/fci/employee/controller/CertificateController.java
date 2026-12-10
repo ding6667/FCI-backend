@@ -5,6 +5,7 @@ import com.fci.employee.dto.cmd.CertificateSaveCmd;
 import com.fci.employee.dto.vo.CertificateVO;
 import com.fci.employee.service.CertificateService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class CertificateController {
 	@GetMapping
 	@PreAuthorize("hasAuthority('hr:cert') or #employeeId == T(com.fci.employee.security.OperatorContext).currentEmpId()")
 	@Operation(summary = "按员工查询证照（本人或 hr:cert）")
-	public ApiResult<List<CertificateVO>> list(@RequestParam Long employeeId) {
+	public ApiResult<List<CertificateVO>> list(@Parameter(description = "员工ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long employeeId) {
 		return ApiResult.ok(certificateService.listByEmployee(employeeId));
 	}
 
@@ -50,7 +51,7 @@ public class CertificateController {
 	@PutMapping("/{id}")
 	@PreAuthorize("hasAuthority('hr:cert')")
 	@Operation(summary = "更新证照")
-	public ApiResult<Void> update(@PathVariable Long id, @Valid @RequestBody CertificateSaveCmd cmd) {
+	public ApiResult<Void> update(@Parameter(description = "证照ID", example = "1") @PathVariable Long id, @Valid @RequestBody CertificateSaveCmd cmd) {
 		certificateService.update(id, cmd);
 		return ApiResult.ok();
 	}
@@ -58,8 +59,8 @@ public class CertificateController {
 	@GetMapping("/expiring")
 	@PreAuthorize("hasAuthority('hr:cert')")
 	@Operation(summary = "证照到期预警")
-	public ApiResult<List<CertificateVO>> expiring(@RequestParam(required = false) Integer days,
-			@RequestParam(required = false) Long storeId) {
+	public ApiResult<List<CertificateVO>> expiring(@Parameter(description = "到期预警天数", example = "30") @RequestParam(required = false, defaultValue = "30") Integer days,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId) {
 		return ApiResult.ok(certificateService.expiring(days, storeId));
 	}
 

@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 批次损耗报表（t_rpt_batch_waste），唯一键 stat_date+batch_id。
+ * 批次损耗报表（fin_rpt_batch_waste），唯一键 stat_date+batch_id。
  */
 @Data
-@TableName("t_rpt_batch_waste")
+@TableName("fin_rpt_batch_waste")
 public class RptBatchWaste implements Serializable {
 
 	@Serial

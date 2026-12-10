@@ -22,7 +22,7 @@ public class ReceiptItemCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "SKU ID不能为空")
-	@Schema(description = "SKU ID（商品域，分级标准引用为 TODO 占位）", example = "101")
+	@Schema(description = "SKU ID（商品域，分级标准引用为 TODO 占位）", example = "1")
 	private Long skuId;
 
 	@NotBlank(message = "实测定级不能为空")
@@ -48,7 +48,7 @@ public class ReceiptItemCmd implements Serializable {
 	@Schema(description = "拒收量 kg", example = "0.000")
 	private BigDecimal rejectWeight;
 
-	@Schema(description = "问题类型：腐烂/冻伤/规格不符/农残超标", example = "")
+	@Schema(description = "问题类型：腐烂/冻伤/规格不符/农残超标，无问题留空", example = "腐烂")
 	private String issueType;
 
 }

@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_waste_record", schema = "fci_stk")
+@Table(name = "stk_waste_record")
 public class TWasteRecord extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

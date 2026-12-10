@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 日销售宽表（t_rpt_daily_sales），ETL 产出，唯一键 stat_date+store_id+sku_id+channel。
+ * 日销售宽表（fin_rpt_daily_sales），ETL 产出，唯一键 stat_date+store_id+sku_id+channel。
  */
 @Data
-@TableName("t_rpt_daily_sales")
+@TableName("fin_rpt_daily_sales")
 public class RptDailySales implements Serializable {
 
 	@Serial

@@ -16,7 +16,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_transfer_order", schema = "fci_stk")
+@Table(name = "stk_transfer_order")
 public class TTransferOrder extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

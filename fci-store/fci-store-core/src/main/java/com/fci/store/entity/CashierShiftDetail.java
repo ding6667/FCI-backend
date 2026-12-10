@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_cashier_shift_detail")
+@Table(name = "store_cashier_shift_detail")
 @SQLRestriction("is_deleted = 0")
 public class CashierShiftDetail extends AuditEntity {
 

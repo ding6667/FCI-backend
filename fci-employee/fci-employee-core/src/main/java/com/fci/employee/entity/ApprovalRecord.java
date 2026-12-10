@@ -16,7 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 敏感操作审批留痕（t_approval_record）。
+ * 敏感操作审批留痕（employee_approval_record）。
  *
  * <p>
  * approveResult：0-待审 1-通过 2-驳回 3-撤回；needLevel=1 为额度内自动通过，2 为需上级裁决。
@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Entity
-@Table(name = "t_approval_record")
+@Table(name = "employee_approval_record")
 @SQLRestriction("is_deleted = 0")
 public class ApprovalRecord extends com.fci.common.entity.AuditEntity implements Serializable {
 

@@ -21,7 +21,7 @@ public class FoodSafetyLedgerVO {
     @Schema(description = "台账类型（INBOUND/MORNING/TEMP/DISINFECT/UNQUALIFIED/RETURN）", defaultValue = "INBOUND", example = "INBOUND")
     private String ledgerType;
 
-    @Schema(description = "业务日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "业务日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate bizDate;
 
     @Schema(description = "涉及SKU", defaultValue = "0", example = "1001")
@@ -45,6 +45,6 @@ public class FoodSafetyLedgerVO {
     @Schema(description = "凭证附件地址", defaultValue = "/files/ledger/demo.jpg", example = "/files/ledger/demo.jpg")
     private String attachmentUrl;
 
-    @Schema(description = "创建时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "创建时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime createTime;
 }

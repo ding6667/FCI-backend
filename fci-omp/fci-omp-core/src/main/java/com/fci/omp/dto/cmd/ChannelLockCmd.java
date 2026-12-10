@@ -13,11 +13,11 @@ import java.math.BigDecimal;
 public class ChannelLockCmd {
 
     @NotNull
-    @Schema(description = "渠道", defaultValue = "SELF_MP", example = "SELF_MP")
+    @Schema(description = "渠道", defaultValue = "MEITUAN", example = "MEITUAN")
     private String channel;
 
     @NotNull
-    @Schema(description = "SKU ID", defaultValue = "1001", example = "1001")
+    @Schema(description = "SKU ID", defaultValue = "1", example = "1")
     private Long skuId;
 
     @NotNull

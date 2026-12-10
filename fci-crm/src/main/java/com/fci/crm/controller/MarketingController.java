@@ -47,9 +47,9 @@ public class MarketingController {
 	@PreAuthorize("hasAuthority('marketing:view')")
 	@Operation(summary = "标签分页")
 	public ApiResult<PageResult<TagVO>> pageTags(
-			@Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size,
-			@Parameter(description = "状态：0-停用 1-启用", example = "1") @RequestParam(required = false) Integer status) {
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size,
+			@Parameter(description = "状态：0-停用 1-启用", example = "1") @RequestParam(required = false, defaultValue = "1") Integer status) {
 		return ApiResult.ok(marketingService.pageTags(current, size, status));
 	}
 

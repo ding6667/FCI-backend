@@ -9,7 +9,9 @@ import com.fci.art.repository.CategoryRepository;
 import com.fci.art.repository.ProductRepository;
 import com.fci.art.repository.SkuRepository;
 import com.fci.art.service.PricePlanService;
+import com.fci.common.api.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +27,9 @@ import java.util.List;
 /**
  * 商品域内部接口，仅服务间调用（/inner/art/**），供 fci-oms 计价、fci-store/fci-omp 价差判定、
  * fci-pur/fci-stk 分级与临期阈值消费。
+ *
+ * <p>统一返回 {@link ApiResult} 响应壳，成功 {@code code="0"}，查不到时 {@code data=null}，
+ * 不以 4xx 中断跨域降级。</p>
  *
  * @author fci
  */
@@ -44,10 +49,11 @@ public class InnerArtController {
 
 	@GetMapping({"/sku/{skuId}", "/skus/{skuId}"})
 	@Operation(summary = "SKU 摘要（STORE/OMP 价差判定、PUR/STK 批次校验）")
-	public SkuInfoVO getSku(@PathVariable Long skuId) {
+	public ApiResult<SkuInfoVO> getSku(
+			@Parameter(description = "SKU ID", example = "1") @PathVariable("skuId") Long skuId) {
 		TSku sku = skuRepository.findById(skuId).orElse(null);
 		if (sku == null) {
-			return null;
+			return ApiResult.ok(null);
 		}
 		TProduct product = productRepository.findById(sku.getProductId()).orElse(null);
 		SkuInfoVO vo = new SkuInfoVO();
@@ -60,25 +66,29 @@ public class InnerArtController {
 		vo.setShelfLifeDays(sku.getShelfLifeDays() != null ? sku.getShelfLifeDays()
 				: (product == null ? null : product.getShelfLifeDays()));
 		vo.setTempZone(product == null ? null : product.getStorageCondition());
-		return vo;
+		return ApiResult.ok(vo);
 	}
 
 	@GetMapping("/categories/{categoryId}/near-expiry-days")
 	@Operation(summary = "品类临期阈值天数（BR-13）")
-	public Integer getNearExpiryDays(@PathVariable Long categoryId) {
-		return categoryRepository.findById(categoryId)
+	public ApiResult<Integer> getNearExpiryDays(
+			@Parameter(description = "分类ID", example = "1") @PathVariable("categoryId") Long categoryId) {
+		return ApiResult.ok(categoryRepository.findById(categoryId)
 			.map(c -> c.getNearExpiryDays())
-			.orElse(null);
+			.orElse(null));
 	}
 
 	@GetMapping("/grade-standards")
 	@Operation(summary = "果品分级标准（BR-08，取品类下 SKU 已维护等级）")
-	public List<GradeStandardVO> listGradeStandards(@RequestParam Long categoryId) {
+	public ApiResult<List<GradeStandardVO>> listGradeStandards(
+			@Parameter(description = "分类ID", example = "1") @RequestParam(value = "categoryId",
+				required = false, defaultValue = "1") Long categoryId) {
 		List<TProduct> products = productRepository.findByCategoryId(categoryId);
 		if (products.isEmpty()) {
-			return List.of();
+			return ApiResult.ok(List.of());
 		}
-		return skuRepository.findByProductIdIn(products.stream().map(TProduct::getId).toList())
+		List<GradeStandardVO> standards = skuRepository
+			.findByProductIdIn(products.stream().map(TProduct::getId).toList())
 			.stream()
 			.filter(s -> s.getGrade() != null && !s.getGrade().isBlank())
 			.map(s -> {
@@ -91,13 +101,21 @@ public class InnerArtController {
 			.sorted(Comparator.comparing(GradeStandardVO::getGrade))
 			.distinct()
 			.toList();
+		return ApiResult.ok(standards);
 	}
 
 	@GetMapping("/price/calc")
 	@Operation(summary = "商品计价（BR-04/05/06/14，OMS 下单计价引用）")
-	public PriceCalcResultVO calcPrice(@RequestParam Long skuId, @RequestParam(required = false) Long storeId,
-			@RequestParam(required = false) BigDecimal qty, @RequestParam(required = false) Long memberId) {
-		return pricePlanService.calcPrice(skuId, storeId, qty, memberId);
+	public ApiResult<PriceCalcResultVO> calcPrice(
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(value = "skuId",
+				required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID，空按总部标价", example = "1") @RequestParam(value = "storeId",
+					required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "计价数量（散称按重），空按 1", example = "1.5") @RequestParam(value = "qty",
+					required = false, defaultValue = "1.5") BigDecimal qty,
+			@Parameter(description = "会员ID，空按散客计", example = "1") @RequestParam(value = "memberId",
+					required = false, defaultValue = "1") Long memberId) {
+		return ApiResult.ok(pricePlanService.calcPrice(skuId, storeId, qty, memberId));
 	}
 
 }

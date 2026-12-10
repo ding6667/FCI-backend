@@ -5,6 +5,7 @@ import com.fci.stk.dto.cmd.InventoryLockSaveCmd;
 import com.fci.stk.dto.vo.InventoryLockVO;
 import com.fci.stk.service.InventoryLockService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,20 +40,26 @@ public class InventoryLockController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "锁定记录详情")
-	public ApiResult<InventoryLockVO> getById(@PathVariable Long id) {
+	public ApiResult<InventoryLockVO> getById(
+			@Parameter(description = "锁定记录ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(inventoryLockService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按门店与状态查询锁定记录")
-	public ApiResult<List<InventoryLockVO>> list(@RequestParam Long storeId,
-			@RequestParam(required = false) Byte status) {
-		return ApiResult.ok(inventoryLockService.listByStoreAndStatus(storeId, status));
+	public ApiResult<List<InventoryLockVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId,
+			@Parameter(description = "状态：0-锁定中 1-已扣减 2-已释放 3-部分扣减", example = "0")
+			@RequestParam(required = false, defaultValue = "0") Integer status) {
+		return ApiResult.ok(inventoryLockService.listByStoreAndStatus(storeId, status == null ? null : status.byteValue()));
 	}
 
 	@GetMapping("/by-batch")
 	@Operation(summary = "按批次查询锁定记录")
-	public ApiResult<List<InventoryLockVO>> listByBatch(@RequestParam Long batchId) {
+	public ApiResult<List<InventoryLockVO>> listByBatch(
+			@Parameter(description = "批次ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long batchId) {
 		return ApiResult.ok(inventoryLockService.listByBatch(batchId));
 	}
 

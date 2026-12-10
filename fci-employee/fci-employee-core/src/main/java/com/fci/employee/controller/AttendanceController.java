@@ -49,16 +49,16 @@ public class AttendanceController {
 	@PreAuthorize("hasAuthority('hr:attendance')")
 	@Operation(summary = "考勤分页查询")
 	public ApiResult<PageResult<AttendanceVO>> page(
-			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false) Long storeId,
-			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false) Long employeeId,
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long employeeId,
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
 			@Parameter(description = "缺勤标记：0-否 1-是（可选）", example = "0")
-			@RequestParam(required = false) Integer absentFlag,
-			@Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size) {
+			@RequestParam(required = false, defaultValue = "0") Integer absentFlag,
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size) {
 		return ApiResult.ok(
 				attendanceService.pageAttendance(storeId, employeeId, startDate, endDate, absentFlag, current, size));
 	}
@@ -67,11 +67,11 @@ public class AttendanceController {
 	@PreAuthorize("hasAuthority('hr:attendance')")
 	@Operation(summary = "考勤区间汇总")
 	public ApiResult<AttendanceSummaryVO> summary(
-			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false) Long storeId,
-			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false) Long employeeId,
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long employeeId,
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
 		return ApiResult.ok(attendanceService.summary(storeId, employeeId, startDate, endDate));
 	}
@@ -96,9 +96,9 @@ public class AttendanceController {
 	@GetMapping("/attendance/mine")
 	@Operation(summary = "我的考勤")
 	public ApiResult<List<AttendanceVO>> mine(
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
 		return ApiResult.ok(attendanceService.mine(startDate, endDate));
 	}

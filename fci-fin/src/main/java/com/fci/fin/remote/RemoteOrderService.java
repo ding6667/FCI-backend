@@ -10,14 +10,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 
 /**
- * 【TODO-跨模块】FIN 依赖订单域，但 fci-order 尚未在本仓库落地。
+ * 【TODO-跨模块】FIN 依赖订单域，订单域由 fci-oms 提供 /inner/order 实现。
  *
  * <p>需要订单域提供：① 支付前校验订单状态与应收金额；② 支付成功后回调推进订单状态；
- * ③ 按订单号取金额（发票/对账校验）。订单域上线后由其提供 /inner/order 实现。</p>
+ * ③ 按订单号取金额（发票/对账校验）。</p>
  *
  * @author 韩德沛 2400580417
  */
-@FeignClient(contextId = "remoteOrderServiceFin", name = "fci-order", path = "/inner/order")
+@FeignClient(contextId = "remoteOrderServiceFin", name = "fci-oms", path = "/inner/order",
+		url = "${fci.oms.base-url:http://localhost:9600}")
 public interface RemoteOrderService {
 
 	/**

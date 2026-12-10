@@ -24,7 +24,7 @@ public class TransferOrderSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "调拨单号不能为空")
-	@Schema(description = "调拨单号", example = "TR2026120700001")
+	@Schema(description = "调拨单号", example = "TR20261202001")
 	private String transferNo;
 
 	@NotNull(message = "调出门店不能为空")
@@ -47,7 +47,8 @@ public class TransferOrderSaveCmd implements Serializable {
 
 	@NotEmpty(message = "调拨明细不能为空")
 	@Valid
-	@Schema(description = "调拨明细（按批次）")
+	@Schema(description = "调拨明细（按批次）",
+			example = "[{\"skuId\":1,\"batchId\":1,\"applyQty\":10.000}]")
 	private List<TransferItemCmd> items;
 
 }

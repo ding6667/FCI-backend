@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_channel_alloc")
+@Table(name = "omp_channel_alloc")
 @SQLRestriction("is_deleted = 0")
 public class ChannelAlloc extends AuditEntity {
 

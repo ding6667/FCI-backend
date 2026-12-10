@@ -11,22 +11,22 @@ import lombok.Data;
 public class ReviewSaveCmd {
 
     @NotNull
-    @Schema(description = "订单ID（逻辑外键）", defaultValue = "0", example = "100001")
+    @Schema(description = "订单ID（逻辑外键）", defaultValue = "1", example = "1")
     private Long orderId;
 
-    @Schema(description = "订单行ID", defaultValue = "0", example = "10000101")
+    @Schema(description = "订单行ID", defaultValue = "1", example = "1")
     private Long orderItemId;
 
     @NotNull
-    @Schema(description = "会员ID", defaultValue = "0", example = "2001")
+    @Schema(description = "会员ID", defaultValue = "1", example = "1")
     private Long memberId;
 
     @NotNull
-    @Schema(description = "SKU ID", defaultValue = "0", example = "1001")
+    @Schema(description = "SKU ID", defaultValue = "1", example = "1")
     private Long skuId;
 
     @NotNull
-    @Schema(description = "门店ID", defaultValue = "0", example = "1")
+    @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
     @Schema(description = "品质评分（1~5）", defaultValue = "5", example = "5")

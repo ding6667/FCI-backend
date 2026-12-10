@@ -11,7 +11,7 @@ import com.fci.auth.dto.vo.LoginVO;
 import com.fci.auth.dto.cmd.RefreshCmd;
 import com.fci.auth.dto.vo.UserInfo;
 import com.fci.common.api.ApiResult;
-import com.fci.employee.api.dto.LoadUserResponse;
+
 import com.fci.employee.api.dto.RemoteUser;
 import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.common.exception.BizException;
@@ -114,11 +114,11 @@ public class AuthService {
     }
 
     private RemoteUser loadUser(String account) {
-        LoadUserResponse response = remoteEmployeeService.loadUser(account);
-        if (response == null || !ApiResult.SUCCESS_CODE.equals(response.code())) {
+        ApiResult<RemoteUser> response = remoteEmployeeService.loadUser(account);
+        if (response == null || !ApiResult.SUCCESS_CODE.equals(response.getCode())) {
             return null;
         }
-        return response.data();
+        return response.getData();
     }
 
     private boolean passwordMatches(String rawPassword, String storedHash) {

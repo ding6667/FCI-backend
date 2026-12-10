@@ -22,17 +22,17 @@ public class BatchCreateCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "SKU ID不能为空")
-	@Schema(description = "SKU ID", example = "101")
+	@Schema(description = "SKU ID", example = "1")
 	private Long skuId;
 
 	@NotNull(message = "门店ID不能为空")
 	@Schema(description = "入库门店/仓ID", example = "1")
 	private Long storeId;
 
-	@Schema(description = "来源验收单ID（PUR t_goods_receipt）", example = "1")
+	@Schema(description = "来源验收单ID（PUR pur_goods_receipt）", example = "1")
 	private Long receiptId;
 
-	@Schema(description = "来源采购单ID（PUR t_purchase_order）", example = "1")
+	@Schema(description = "来源采购单ID（PUR pur_purchase_order）", example = "1")
 	private Long poId;
 
 	@NotNull(message = "供应商ID不能为空")
@@ -46,11 +46,11 @@ public class BatchCreateCmd implements Serializable {
 	@Schema(description = "入库量 kg", example = "200.000")
 	private BigDecimal inQty;
 
-	@Schema(description = "生产/采摘日期 yyyy-MM-dd", example = "2026-12-07")
+	@Schema(description = "生产/采摘日期 yyyy-MM-dd", example = "2026-12-01")
 	private LocalDate productionDate;
 
 	@NotNull(message = "到期日不能为空")
-	@Schema(description = "到期日 yyyy-MM-dd", example = "2026-12-14")
+	@Schema(description = "到期日 yyyy-MM-dd", example = "2026-12-31")
 	private LocalDate expireDate;
 
 	@Schema(description = "批次成本（毛利与赔付计算依据）", example = "12.50")

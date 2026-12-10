@@ -45,7 +45,7 @@ public class StoreVO {
     @Schema(description = "营业时段", defaultValue = "07:30-22:00", example = "07:30-22:00")
     private String businessHours;
 
-    @Schema(description = "开业日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "开业日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate openDate;
 
     @Schema(description = "店长员工ID", defaultValue = "0", example = "1")

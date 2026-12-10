@@ -45,22 +45,25 @@ public class InnerFinController {
 	@GetMapping("/payments/{payNo}")
 	@Operation(summary = "按支付流水号查询（订单域核账）")
 	public ApiResult<PaymentVO> payment(
-			@Parameter(description = "支付流水号", example = "P20261209100001") @PathVariable String payNo) {
+			@Parameter(description = "支付流水号", example = "P20261201001") @PathVariable String payNo) {
 		return ApiResult.ok(paymentService.getByPayNo(payNo));
 	}
 
 	@GetMapping("/sku-costs/latest")
 	@Operation(summary = "SKU 最新成本（订单域毛利/定价）")
 	public ApiResult<SkuCostVO> latestCost(
-			@Parameter(description = "SKU ID", example = "20001") @RequestParam Long skuId,
-			@Parameter(description = "门店ID，0 为全店口径", example = "0") @RequestParam(defaultValue = "0") Long storeId) {
+			@Parameter(description = "SKU ID", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID，0 为全店口径", example = "0")
+			@RequestParam(required = false, defaultValue = "0") Long storeId) {
 		return ApiResult.ok(skuCostService.latestCost(skuId, storeId));
 	}
 
 	@GetMapping("/reconciliations/credit-used")
 	@Operation(summary = "渠道挂账额度（风控联动）")
 	public ApiResult<CreditUsedVO> creditUsed(
-			@Parameter(description = "渠道", example = "MEITUAN") @RequestParam String channel) {
+			@Parameter(description = "渠道", example = "WECHAT")
+			@RequestParam(required = false, defaultValue = "WECHAT") String channel) {
 		return ApiResult.ok(reconciliationService.creditLimitUsed(channel));
 	}
 

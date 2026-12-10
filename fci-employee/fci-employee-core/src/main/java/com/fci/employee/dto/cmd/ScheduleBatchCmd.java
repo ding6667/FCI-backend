@@ -28,7 +28,7 @@ public class ScheduleBatchCmd implements Serializable {
 
 	@Valid
 	@NotEmpty(message = "排班明细不能为空")
-	@Schema(description = "排班明细", example = "[{\"employeeId\":1,\"workDate\":\"2026-11-23\",\"shiftId\":1}]")
+	@Schema(description = "排班明细", example = "[{\"employeeId\":1,\"workDate\":\"2026-12-02\",\"shiftId\":1}]")
 	private List<ScheduleItemCmd> items;
 
 }

@@ -16,6 +16,7 @@ import com.fci.pur.repository.ReceiptItemRepository;
 import com.fci.pur.repository.SupplierRepository;
 import com.fci.pur.service.SupplierService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,10 +49,11 @@ public class InnerPurchaseController {
 
 	@GetMapping("/supplier/{supplierId}")
 	@Operation(summary = "供应商摘要（BR-12 批次绑定供应商）")
-	public SupplierSummaryVO getSupplier(@PathVariable Long supplierId) {
+	public ApiResult<SupplierSummaryVO> getSupplier(
+			@Parameter(description = "供应商ID", example = "1") @PathVariable Long supplierId) {
 		TSupplier supplier = supplierRepository.findById(supplierId).orElse(null);
 		if (supplier == null) {
-			return null;
+			return ApiResult.ok(null);
 		}
 		SupplierSummaryVO vo = new SupplierSummaryVO();
 		vo.setId(supplier.getId());
@@ -63,21 +65,23 @@ public class InnerPurchaseController {
 			vo.setQualificationExpireDate(supplier.getQualificationExpireDate().toString());
 		}
 		vo.setCooperationScore(supplier.getCooperationScore());
-		return vo;
+		return ApiResult.ok(vo);
 	}
 
-	@GetMapping("/supplier/{supplierId}/qualification")
+	@GetMapping("/suppliers/{supplierId}/qualification")
 	@Operation(summary = "供应商资质校验（BR-09）")
-	public SupplierQualificationVO checkSupplierQualification(@PathVariable Long supplierId) {
-		return supplierService.checkQualification(supplierId, null);
+	public ApiResult<SupplierQualificationVO> checkSupplierQualification(
+			@Parameter(description = "供应商ID", example = "1") @PathVariable Long supplierId) {
+		return ApiResult.ok(supplierService.checkQualification(supplierId, null));
 	}
 
-	@GetMapping("/purchase-order/{poId}")
+	@GetMapping("/purchase-orders/{poId}")
 	@Operation(summary = "采购单摘要（批次追溯 po_id 反查）")
-	public PurchaseOrderSummaryVO getPurchaseOrder(@PathVariable Long poId) {
+	public ApiResult<PurchaseOrderSummaryVO> getPurchaseOrder(
+			@Parameter(description = "采购单ID", example = "1") @PathVariable Long poId) {
 		TPurchaseOrder order = purchaseOrderRepository.findById(poId).orElse(null);
 		if (order == null) {
-			return null;
+			return ApiResult.ok(null);
 		}
 		PurchaseOrderSummaryVO vo = new PurchaseOrderSummaryVO();
 		vo.setId(order.getId());
@@ -89,15 +93,16 @@ public class InnerPurchaseController {
 		}
 		vo.setStatus(order.getStatus());
 		vo.setTotalAmount(order.getTotalAmount());
-		return vo;
+		return ApiResult.ok(vo);
 	}
 
-	@GetMapping("/receipt/{receiptId}")
+	@GetMapping("/receipts/{receiptId}")
 	@Operation(summary = "验收单摘要（批次追溯 receipt_id 反查，含定级明细）")
-	public ReceiptSummaryVO getReceipt(@PathVariable Long receiptId) {
+	public ApiResult<ReceiptSummaryVO> getReceipt(
+			@Parameter(description = "验收单ID", example = "1") @PathVariable Long receiptId) {
 		TGoodsReceipt receipt = goodsReceiptRepository.findById(receiptId).orElse(null);
 		if (receipt == null) {
-			return null;
+			return ApiResult.ok(null);
 		}
 		ReceiptSummaryVO vo = new ReceiptSummaryVO();
 		vo.setId(receipt.getId());
@@ -113,7 +118,7 @@ public class InnerPurchaseController {
 			.map(this::toItemSummary)
 			.toList();
 		vo.setItems(items);
-		return vo;
+		return ApiResult.ok(vo);
 	}
 
 	private ReceiptItemSummaryVO toItemSummary(TReceiptItem item) {

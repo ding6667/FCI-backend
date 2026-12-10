@@ -71,8 +71,8 @@ public class ChannelAllocController {
     @Operation(summary = "记录渠道同步结果（失败时保守下发）")
     public ApiResult<Void> sync(
             @Parameter(description = "分配ID", example = "1") @PathVariable("id") Long id,
-            @Parameter(description = "同步状态（0-待同步 1-已同步 2-同步失败）", example = "2") @RequestParam("syncStatus") Integer syncStatus,
-            @Parameter(description = "失败原因", example = "平台接口超时") @RequestParam(value = "failReason", required = false) String failReason) {
+            @Parameter(description = "同步状态（0-待同步 1-已同步 2-同步失败）", example = "1") @RequestParam(value = "syncStatus", required = false, defaultValue = "1") Integer syncStatus,
+            @Parameter(description = "失败原因", example = "平台接口超时") @RequestParam(value = "failReason", required = false, defaultValue = "") String failReason) {
         channelAllocService.sync(id, syncStatus, failReason);
         return ApiResult.ok();
     }

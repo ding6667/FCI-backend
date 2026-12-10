@@ -12,7 +12,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_price_plan", schema = "fci_art")
+@Table(name = "art_price_plan")
 public class TPricePlan {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

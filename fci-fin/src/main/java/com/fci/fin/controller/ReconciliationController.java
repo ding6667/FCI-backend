@@ -57,8 +57,11 @@ public class ReconciliationController {
 	@PreAuthorize("hasAuthority('fin:recon:manage')")
 	@Operation(summary = "批量自动匹配并汇总差异")
 	public ApiResult<MatchSummaryVO> autoMatch(
-			@Parameter(description = "对账日期", example = "2026-12-08") @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate reconDate,
-			@Parameter(description = "渠道，空表示全部", example = "WECHAT") @RequestParam(required = false) String channel) {
+			@Parameter(description = "对账日期", example = "2026-12-01")
+			@RequestParam(required = false, defaultValue = "2026-12-01")
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate reconDate,
+			@Parameter(description = "渠道，空表示全部", example = "WECHAT")
+			@RequestParam(required = false, defaultValue = "WECHAT") String channel) {
 		return ApiResult.ok(reconciliationService.autoMatch(reconDate, channel));
 	}
 
@@ -74,7 +77,8 @@ public class ReconciliationController {
 	@PreAuthorize("hasAuthority('fin:recon:view')")
 	@Operation(summary = "渠道挂账额度（近 7 日未到账累计）")
 	public ApiResult<CreditUsedVO> creditUsed(
-			@Parameter(description = "渠道", example = "MEITUAN") @RequestParam String channel) {
+			@Parameter(description = "渠道", example = "WECHAT")
+			@RequestParam(required = false, defaultValue = "WECHAT") String channel) {
 		return ApiResult.ok(reconciliationService.creditLimitUsed(channel));
 	}
 

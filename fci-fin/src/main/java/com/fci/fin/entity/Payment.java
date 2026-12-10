@@ -13,10 +13,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 支付流水（t_payment）。支付事实只增不改，状态迁移走条件更新；无 update_time / is_deleted。
+ * 支付流水（fin_payment）。支付事实只增不改，状态迁移走条件更新；无 update_time / is_deleted。
  */
 @Data
-@TableName("t_payment")
+@TableName("fin_payment")
 public class Payment implements Serializable {
 
 	@Serial

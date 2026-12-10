@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 
 /**
- * 假期余额（t_leave_balance）。
+ * 假期余额（employee_leave_balance）。
  *
  * <p>
  * (employee_id, leave_type, year) 唯一；可用余额 = totalHours - usedHours。
@@ -22,7 +22,7 @@ import java.math.BigDecimal;
  */
 @Data
 @Entity
-@Table(name = "t_leave_balance")
+@Table(name = "employee_leave_balance")
 @SQLRestriction("is_deleted = 0")
 public class LeaveBalance extends com.fci.common.entity.AuditEntity implements Serializable {
 

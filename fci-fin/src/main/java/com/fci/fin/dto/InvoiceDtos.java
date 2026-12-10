@@ -25,7 +25,7 @@ public final class InvoiceDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "订单ID", example = "90001", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "订单ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "订单ID不能为空")
 		private Long orderId;
 
@@ -51,7 +51,7 @@ public final class InvoiceDtos {
 		@Schema(description = "发票种类：1-电子普票 2-纸质专票 3-电子专票", example = "3", defaultValue = "1")
 		private Integer invoiceType = 1;
 
-		@Schema(description = "价税合计（TODO 调订单域取实付金额校验）", example = "128.00",
+		@Schema(description = "价税合计（TODO 调订单域取实付金额校验）", example = "19.80",
 				requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "价税合计不能为空")
 		private BigDecimal amountWithTax;
@@ -59,7 +59,7 @@ public final class InvoiceDtos {
 		@Schema(description = "税率，鲜活农产品多为 0", example = "0.0000", defaultValue = "0.0000")
 		private BigDecimal taxRate = BigDecimal.ZERO;
 
-		@Schema(description = "开票行明细 JSON", example = "[{\"name\":\"红富士苹果\",\"qty\":2,\"amount\":128.00}]")
+		@Schema(description = "开票行明细 JSON", example = "[{\"name\":\"红富士苹果\",\"qty\":2,\"amount\":19.80}]")
 		private String itemJson;
 
 		@Schema(description = "备注", example = "请开具电子专票")
@@ -78,13 +78,13 @@ public final class InvoiceDtos {
 		@NotNull(message = "开票状态不能为空")
 		private Integer issueStatus;
 
-		@Schema(description = "税务发票号码", example = "044031900111")
+		@Schema(description = "税务发票号码", example = "044031900011")
 		private String taxInvoiceNo;
 
-		@Schema(description = "开具时间", example = "2026-12-09T11:00:00")
+		@Schema(description = "开具时间", example = "2026-12-01 11:00:00")
 		private LocalDateTime issueTime;
 
-		@Schema(description = "发票文件地址", example = "https://fci.com/invoice/20261209/xxx.pdf")
+		@Schema(description = "发票文件地址", example = "https://fci.com/invoice/20261201/INV20261201001.pdf")
 		private String pdfUrl;
 
 		@Schema(description = "备注", example = "免税农产品")
@@ -99,7 +99,7 @@ public final class InvoiceDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "红字发票号码", example = "044031900222")
+		@Schema(description = "红字发票号码", example = "044031900022")
 		private String redInvoiceNo;
 
 		@Schema(description = "红冲原因", example = "整单退货", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -121,13 +121,13 @@ public final class InvoiceDtos {
 		@Schema(description = "每页条数", example = "10", defaultValue = "10")
 		private long size = 10;
 
-		@Schema(description = "订单ID", example = "90001")
+		@Schema(description = "订单ID", example = "1")
 		private Long orderId;
 
 		@Schema(description = "会员ID", example = "1")
 		private Long memberId;
 
-		@Schema(description = "开票状态：0-申请中 1-已开具 2-失败 3-已红冲 4-已作废", example = "1")
+		@Schema(description = "开票状态：0-申请中 1-已开具 2-失败 3-已红冲 4-已作废", example = "0")
 		private Integer issueStatus;
 
 	}
@@ -142,31 +142,31 @@ public final class InvoiceDtos {
 		@Schema(description = "发票ID", example = "1")
 		private Long id;
 
-		@Schema(description = "申请单号", example = "INV20261209001")
+		@Schema(description = "申请单号", example = "INV20261201001")
 		private String invoiceNo;
 
-		@Schema(description = "税务发票号", example = "044031900111")
+		@Schema(description = "税务发票号", example = "044031900011")
 		private String taxInvoiceNo;
 
-		@Schema(description = "订单ID", example = "90001")
+		@Schema(description = "订单ID", example = "1")
 		private Long orderId;
 
 		@Schema(description = "会员ID", example = "1")
 		private Long memberId;
 
-		@Schema(description = "抬头类型：1-个人 2-企业", example = "2")
+		@Schema(description = "抬头类型：1-个人 2-企业", example = "1")
 		private Integer titleType;
 
-		@Schema(description = "购方名称", example = "果链智联科技有限公司")
+		@Schema(description = "购方名称", example = "张三")
 		private String buyerName;
 
 		@Schema(description = "购方税号", example = "91310115MA1K3XYZ9Q")
 		private String buyerTaxNo;
 
-		@Schema(description = "发票种类", example = "3")
+		@Schema(description = "发票种类", example = "1")
 		private Integer invoiceType;
 
-		@Schema(description = "价税合计", example = "128.00")
+		@Schema(description = "价税合计", example = "19.80")
 		private BigDecimal amountWithTax;
 
 		@Schema(description = "税率", example = "0.0000")
@@ -175,22 +175,22 @@ public final class InvoiceDtos {
 		@Schema(description = "税额", example = "0.00")
 		private BigDecimal taxAmount;
 
-		@Schema(description = "申请时间", example = "2026-12-09T10:30:00")
+		@Schema(description = "申请时间", example = "2026-12-01 10:30:00")
 		private LocalDateTime applyTime;
 
-		@Schema(description = "开具时间", example = "2026-12-09T11:00:00")
+		@Schema(description = "开具时间", example = "2026-12-01 11:00:00")
 		private LocalDateTime issueTime;
 
-		@Schema(description = "开票状态：0-申请中 1-已开具 2-失败 3-已红冲 4-已作废", example = "1")
+		@Schema(description = "开票状态：0-申请中 1-已开具 2-失败 3-已红冲 4-已作废", example = "0")
 		private Integer issueStatus;
 
-		@Schema(description = "红字发票号", example = "044031900222")
+		@Schema(description = "红字发票号", example = "044031900022")
 		private String redInvoiceNo;
 
-		@Schema(description = "发票文件地址", example = "https://fci.com/invoice/20261209/xxx.pdf")
+		@Schema(description = "发票文件地址", example = "https://fci.com/invoice/20261201/INV20261201001.pdf")
 		private String pdfUrl;
 
-		@Schema(description = "备注", example = "免税农产品")
+		@Schema(description = "备注", example = "电子普票")
 		private String remark;
 
 	}

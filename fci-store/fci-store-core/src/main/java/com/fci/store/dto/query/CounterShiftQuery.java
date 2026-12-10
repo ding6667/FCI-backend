@@ -14,7 +14,7 @@ public class CounterShiftQuery extends PageQuery {
     @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
-    @Schema(description = "班次日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "班次日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate shiftDate;
 
     @Schema(description = "班次时段：早班 中班 晚班", defaultValue = "早班", example = "早班")

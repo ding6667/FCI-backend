@@ -1,9 +1,9 @@
 -- ═══════════ STORE 门店运营与收银（指导书口径：STORE）═══════════
--- ★ 权威源声明：本文件中的 `t_store` 是门店档案的唯一权威源，落库于 `fci-store` 库；
---   `fci_employee` 库不再建 t_store 表，其 `t_employee.store_id` 仅是指向本表的逻辑外键（不建外键约束）。
--- [STORE 门店运营与收银] t_store | 门店档案
+-- ★ 权威源声明：本文件中的 `store_store` 是门店档案的唯一权威源，落库于 `fci-store` 库；
+--   `fci_employee` 库不再建 store_store 表，其 `employee_employee.store_id` 仅是指向本表的逻辑外键（不建外键约束）。
+-- [STORE 门店运营与收银] store_store | 门店档案
 --   存储：D5 ｜ 业务规则：BR-15 ｜ 系统用例：UC-STORE-001 UC-SUP-08
-CREATE TABLE `t_store` (
+CREATE TABLE `store_store` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_code` VARCHAR(50) NOT NULL COMMENT '门店编码',
   `store_name` VARCHAR(100) NOT NULL COMMENT '门店名称',
@@ -16,7 +16,7 @@ CREATE TABLE `t_store` (
   `area_m2` DECIMAL(10,2) COMMENT '营业面积㎡',
   `business_hours` VARCHAR(50) COMMENT '营业时段，如 07:30-22:00',
   `open_date` DATE COMMENT '开业日期',
-  `manager_emp_id` BIGINT COMMENT '店长员工ID（逻辑外键，避免与 t_employee.store_id 互指成环）',
+  `manager_emp_id` BIGINT COMMENT '店长员工ID（逻辑外键，避免与 employee_employee.store_id 互指成环）',
   `supports_delivery` TINYINT NOT NULL DEFAULT 1 COMMENT '是否支持配送',
   `supports_pickup` TINYINT NOT NULL DEFAULT 1 COMMENT '是否支持自提',
   `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态（枚举：0-停业 1-营业 2-筹备中）',
@@ -27,9 +27,9 @@ CREATE TABLE `t_store` (
   UNIQUE KEY `uk_store_store_code` (`store_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门店档案';
 
--- [STORE 门店运营与收银] t_store_license | 门店证照
+-- [STORE 门店运营与收银] store_store_license | 门店证照
 --   业务规则：BR-09 ｜ 系统用例：UC-STORE-007 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_store_license` (
+CREATE TABLE `store_store_license` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `license_type` VARCHAR(30) NOT NULL COMMENT '证照类型（枚举：BUSINESS 营业执照 / FOOD 食品经营许可证 / METER 计量器具检定证书 / FIRE 消防验收 / HEALTH 从业人员健康证汇总）',
@@ -50,9 +50,9 @@ CREATE TABLE `t_store_license` (
   KEY `idx_license_expire` (`valid_to`, `verify_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='门店证照';
 
--- [STORE 门店运营与收银] t_food_safety_ledger | 食安台账
+-- [STORE 门店运营与收银] store_food_safety_ledger | 食安台账
 --   业务规则：BR-09 BR-12 ｜ 系统用例：UC-STORE-007 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_food_safety_ledger` (
+CREATE TABLE `store_food_safety_ledger` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `ledger_type` VARCHAR(30) NOT NULL COMMENT '台账类型（枚举：INBOUND 进货查验 / MORNING 每日晨检 / TEMP 温控记录 / DISINFECT 消毒记录 / UNQUALIFIED 不合格品处置 / RETURN 退货销毁）',
@@ -72,9 +72,9 @@ CREATE TABLE `t_food_safety_ledger` (
   KEY `idx_ledger_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='食安台账';
 
--- [STORE 门店运营与收银] t_counter | 收银台与设备
+-- [STORE 门店运营与收银] store_counter | 收银台与设备
 --   系统用例：UC-STORE-001 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_counter` (
+CREATE TABLE `store_counter` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `counter_code` VARCHAR(10) NOT NULL COMMENT '收银台编号，如 A01',
@@ -93,9 +93,9 @@ CREATE TABLE `t_counter` (
   KEY `idx_counter_store` (`store_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银台与设备';
 
--- [STORE 门店运营与收银] t_counter_shift | 收银台班次岗位表（BCNF 分解表1）
+-- [STORE 门店运营与收银] store_counter_shift | 收银台班次岗位表（BCNF 分解表1）
 --   业务规则：BR-07 ｜ 系统用例：UC-STORE-008 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_counter_shift` (
+CREATE TABLE `store_counter_shift` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `counter_id` BIGINT NOT NULL COMMENT '收银台ID',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -112,9 +112,9 @@ CREATE TABLE `t_counter_shift` (
   KEY `idx_shift_store_date` (`store_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银台班次岗位表（BCNF 分解表1）';
 
--- [STORE 门店运营与收银] t_cashier_shift_detail | 收银员排班明细表（BCNF 分解表2）
+-- [STORE 门店运营与收银] store_cashier_shift_detail | 收银员排班明细表（BCNF 分解表2）
 --   系统用例：UC-STORE-008 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_cashier_shift_detail` (
+CREATE TABLE `store_cashier_shift_detail` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `cashier_emp_id` BIGINT NOT NULL COMMENT '收银员',
   `counter_id` BIGINT NOT NULL COMMENT '收银台ID',
@@ -132,9 +132,9 @@ CREATE TABLE `t_cashier_shift_detail` (
   KEY `idx_csd_emp` (`cashier_emp_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收银员排班明细表（BCNF 分解表2）';
 
--- [STORE 门店运营与收银] t_shift_handover | 交接班记录
+-- [STORE 门店运营与收银] store_shift_handover | 交接班记录
 --   业务规则：BR-01 BR-07 ｜ 系统用例：UC-STORE-008 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_shift_handover` (
+CREATE TABLE `store_shift_handover` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `counter_id` BIGINT NOT NULL COMMENT '收银台',
@@ -158,9 +158,9 @@ CREATE TABLE `t_shift_handover` (
   KEY `idx_handover_store` (`store_id`, `shift_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='交接班记录';
 
--- [STORE 门店运营与收银] t_weighing_record | 称重与复秤记录
+-- [STORE 门店运营与收银] store_weighing_record | 称重与复秤记录
 --   存储：D5 ｜ 数据项：DI-05 DI-07 DI-08 ｜ 业务规则：BR-01 BR-02 BR-07 BR-19 BR-24 ｜ 系统用例：UC-STORE-001 UC-OMS-005 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_weighing_record` (
+CREATE TABLE `store_weighing_record` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `weigh_no` VARCHAR(32) NOT NULL COMMENT '称重流水号',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -187,9 +187,9 @@ CREATE TABLE `t_weighing_record` (
   KEY `idx_weigh_sku_time` (`sku_id`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='称重与复秤记录';
 
--- [STORE 门店运营与收银] t_daily_settlement | 日结单与长短款核对
+-- [STORE 门店运营与收银] store_daily_settlement | 日结单与长短款核对
 --   存储：D8 ｜ 数据结构：DS-08 ｜ 数据项：DI-08 ｜ 业务规则：BR-01 BR-26 BR-27 ｜ 系统用例：UC-STORE-006 UC-SUP-01
-CREATE TABLE `t_daily_settlement` (
+CREATE TABLE `store_daily_settlement` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `counter_id` BIGINT NOT NULL DEFAULT 0 COMMENT '收银台，0为全店汇总',
@@ -218,9 +218,9 @@ CREATE TABLE `t_daily_settlement` (
   KEY `idx_settlement_date` (`biz_date`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='日结单与长短款核对';
 
--- [STORE 门店运营与收银] t_reservation | 店内预订与定金锁货
+-- [STORE 门店运营与收银] store_reservation | 店内预订与定金锁货
 --   业务规则：BR-03 BR-16 ｜ 系统用例：UC-STORE-005
-CREATE TABLE `t_reservation` (
+CREATE TABLE `store_reservation` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `book_no` VARCHAR(32) NOT NULL COMMENT '预订单号',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',

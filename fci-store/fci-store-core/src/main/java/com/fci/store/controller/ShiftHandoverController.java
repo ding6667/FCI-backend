@@ -8,6 +8,7 @@ import com.fci.store.dto.cmd.ShiftHandoverSaveCmd;
 import com.fci.store.dto.vo.ShiftHandoverVO;
 import com.fci.store.service.ShiftHandoverService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,7 +36,9 @@ public class ShiftHandoverController {
     @PutMapping("/shift-handovers/{id}/confirm")
     @PreAuthorize("hasAuthority('store:handover')")
     @Operation(summary = "确认交接班")
-    public ApiResult<Void> confirm(@PathVariable Long id, @RequestBody HandoverConfirmCmd cmd) {
+    public ApiResult<Void> confirm(
+            @Parameter(description = "交接班记录ID", example = "1") @PathVariable Long id,
+            @RequestBody HandoverConfirmCmd cmd) {
         cmd.setId(id);
         shiftHandoverService.confirm(cmd);
         return ApiResult.ok();
@@ -44,7 +47,8 @@ public class ShiftHandoverController {
     @GetMapping("/shift-handovers/{id}")
     @PreAuthorize("hasAuthority('store:handover')")
     @Operation(summary = "查询交接班")
-    public ApiResult<ShiftHandoverVO> findById(@PathVariable Long id) {
+    public ApiResult<ShiftHandoverVO> findById(
+            @Parameter(description = "交接班记录ID", example = "1") @PathVariable Long id) {
         return ApiResult.ok(shiftHandoverService.findById(id));
     }
 

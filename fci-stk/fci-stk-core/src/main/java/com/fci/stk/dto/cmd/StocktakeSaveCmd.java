@@ -25,7 +25,7 @@ public class StocktakeSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "盘点单号不能为空")
-	@Schema(description = "盘点单号", example = "ST2026120700001")
+	@Schema(description = "盘点单号", example = "ST20261202001")
 	private String stocktakeNo;
 
 	@NotNull(message = "门店ID不能为空")
@@ -39,7 +39,7 @@ public class StocktakeSaveCmd implements Serializable {
 	private String scopeJson;
 
 	@NotNull(message = "计划盘点日期不能为空")
-	@Schema(description = "计划盘点日期 yyyy-MM-dd", example = "2026-12-07")
+	@Schema(description = "计划盘点日期 yyyy-MM-dd", example = "2026-12-01")
 	private LocalDate planDate;
 
 	@NotNull(message = "盘点人不能为空")
@@ -48,7 +48,7 @@ public class StocktakeSaveCmd implements Serializable {
 
 	@NotEmpty(message = "盘点明细不能为空")
 	@Valid
-	@Schema(description = "盘点明细")
+	@Schema(description = "盘点明细", example = "[{\"skuId\":1,\"batchId\":1,\"bookQty\":100.000,\"realQty\":98.000}]")
 	private List<StocktakeItemCmd> items;
 
 }

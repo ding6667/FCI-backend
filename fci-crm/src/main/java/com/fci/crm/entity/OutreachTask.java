@@ -14,10 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 触达任务（t_outreach_task），营销活动的执行单元。
+ * 触达任务（crm_outreach_task），营销活动的执行单元。
  */
 @Data
-@TableName("t_outreach_task")
+@TableName("crm_outreach_task")
 public class OutreachTask implements Serializable {
 
 	@Serial

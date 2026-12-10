@@ -19,7 +19,7 @@ public class DailySettlementVO {
     @Schema(description = "收银台ID", defaultValue = "0", example = "1")
     private Long counterId;
 
-    @Schema(description = "营业日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "营业日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate bizDate;
 
     @Schema(description = "订单笔数", defaultValue = "0", example = "100")
@@ -70,9 +70,9 @@ public class DailySettlementVO {
     @Schema(description = "状态（0-待结 1-已平账 2-复核已平 3-挂账待核）", defaultValue = "0", example = "0")
     private Integer status;
 
-    @Schema(description = "创建时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "创建时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime createTime;
 
-    @Schema(description = "更新时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "更新时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime updateTime;
 }

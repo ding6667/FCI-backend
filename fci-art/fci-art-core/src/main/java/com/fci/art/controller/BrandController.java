@@ -41,9 +41,11 @@ public class BrandController {
 	@GetMapping
 	@Operation(summary = "品牌列表（关键词或状态筛选）")
 	public ApiResult<List<BrandVO>> list(
-			@Parameter(description = "名称关键词", example = "果切") @RequestParam(required = false) String keyword,
-			@Parameter(description = "状态：0-停用 1-启用", example = "1") @RequestParam(required = false) Byte status) {
-		return ApiResult.ok(brandService.list(keyword, status));
+			@Parameter(description = "名称关键词", example = "果切")
+			@RequestParam(required = false, defaultValue = "") String keyword,
+			@Parameter(description = "状态：0-停用 1-启用", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Integer status) {
+		return ApiResult.ok(brandService.list(keyword, status == null ? null : status.byteValue()));
 	}
 
 }

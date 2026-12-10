@@ -41,22 +41,22 @@ public class PromotionController {
 	@Operation(summary = "活动分页列表")
 	public ApiResult<Page<PromotionVO>> list(
 			@Parameter(description = "状态：0-草稿 1-待开始 2-进行中 3-已结束 4-已终止", example = "2")
-			@RequestParam(required = false) Byte status,
-			@Parameter(description = "页码，从0开始", example = "0") @RequestParam(defaultValue = "0") int page,
-			@Parameter(description = "每页条数", example = "20") @RequestParam(defaultValue = "20") int size) {
-		return ApiResult.ok(promotionService.list(status, page, size));
+			@RequestParam(required = false, defaultValue = "2") Integer status,
+			@Parameter(description = "页码，从0开始", example = "0") @RequestParam(required = false, defaultValue = "0") int page,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
+		return ApiResult.ok(promotionService.list(status == null ? null : status.byteValue(), page, size));
 	}
 
 	@PostMapping("/{id}/start")
 	@Operation(summary = "启动活动（草稿/待开始→进行中）")
-	public ApiResult<Void> start(@PathVariable Long id) {
+	public ApiResult<Void> start(@Parameter(description = "活动ID", example = "1") @PathVariable Long id) {
 		promotionService.start(id);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/stop")
 	@Operation(summary = "终止活动（进行中/待开始→已终止）")
-	public ApiResult<Void> stop(@PathVariable Long id) {
+	public ApiResult<Void> stop(@Parameter(description = "活动ID", example = "1") @PathVariable Long id) {
 		promotionService.stop(id);
 		return ApiResult.ok();
 	}

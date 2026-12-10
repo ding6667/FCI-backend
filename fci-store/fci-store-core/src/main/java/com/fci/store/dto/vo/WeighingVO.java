@@ -66,6 +66,6 @@ public class WeighingVO {
     @Schema(description = "手工改重审批ID", defaultValue = "0", example = "1")
     private Long approvalId;
 
-    @Schema(description = "称重时间", defaultValue = "2026-12-08 09:00:00", example = "2026-12-08 09:00:00")
+    @Schema(description = "称重时间", defaultValue = "2026-12-01 10:00:00", example = "2026-12-01 10:00:00")
     private LocalDateTime createTime;
 }

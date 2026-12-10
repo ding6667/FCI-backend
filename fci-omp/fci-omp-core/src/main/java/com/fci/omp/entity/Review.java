@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_review")
+@Table(name = "omp_review")
 @SQLRestriction("is_deleted = 0")
 public class Review extends AuditEntity {
 

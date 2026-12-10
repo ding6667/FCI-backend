@@ -14,12 +14,12 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 积分流水（t_points_record）。流水是事实，t_member.points_balance 只是缓存。
+ * 积分流水（crm_points_record）。流水是事实，crm_member.points_balance 只是缓存。
  *
  * <p>该表无 update_time / is_deleted，审计填充按字段存在性跳过。</p>
  */
 @Data
-@TableName("t_points_record")
+@TableName("crm_points_record")
 public class PointsRecord implements Serializable {
 
 	@Serial

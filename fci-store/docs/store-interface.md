@@ -15,7 +15,7 @@
 | 本模块定位 | 门店运营与收银域：门店档案、证照台账、食安台账、收银台/班次/交接、称重计价、日结单、店内预订 |
 | 对外形态 | ①REST 动作端点（见 §7，如 `/stores/{storeId}`、`/shifts:schedule`、`/weighings`、`/settlements:daily`）；②对 OMP / 其他模块暴露 Feign 契约 `fci-store-api`（`findBrief` / `findBriefs` / `findDelivery`） |
 | 服务契约 | **3 个权威服务**：`StoreService`、`ShiftService`、`SettlementService`（既有 `ReservationService` 表级 CRUD 保留） |
-| 契约基线 | 端口 9300，库 `fci-store`，Feign 契约模块 `fci-store-api` |
+| 契约基线 | 端口 9300，库 `fci_retail`（单库），Feign 契约模块 `fci-store-api` |
 | 不在范围 | 不跨服务直连其他服务数据库；不新增网关路由；不改 `fci-common` / `fci-security` / `fci-auth` / `fci-gateway` / `fci-employee` / `fci-bom` 下任何文件 |
 
 ---
@@ -55,26 +55,26 @@
 
 | 方法签名 | 关键语义 | 主要错误码 |
 | --- | --- | --- |
-| `String schedule(ShiftScheduleCmd cmd)` | 按「收银台＋日期＋班次」排定唯一负责人；写 `t_counter_shift`（`uk_counter_shift`）与 `t_cashier_shift_detail`（联合唯一）；返回排班号 | `STR_007` 收银台未排班 |
-| `void handover(HandoverCmd cmd)` | 交接班登记，锁钱箱与未完结单据；前置本班日结（`t_shift_handover.status`） | `STR_004` 存在未日结班次 |
+| `String schedule(ShiftScheduleCmd cmd)` | 按「收银台＋日期＋班次」排定唯一负责人；写 `store_counter_shift`（`uk_counter_shift`）与 `store_cashier_shift_detail`（联合唯一）；返回排班号 | `STR_007` 收银台未排班 |
+| `void handover(HandoverCmd cmd)` | 交接班登记，锁钱箱与未完结单据；前置本班日结（`store_shift_handover.status`） | `STR_004` 存在未日结班次 |
 | `EmployeeVO currentCashier(Long counterId, LocalDate shiftDate, String shiftTime)` | 查某收银台某班次当班收银员；只读 | `STR_007` 收银台未排班 |
-| `void changeShift(Long shiftId, Long newEmpId, String reason, Long approvalId)` | 临时换班；`t_counter_shift.status → 2-换班`，新增明细行，写审批单 | — |
+| `void changeShift(Long shiftId, Long newEmpId, String reason, Long approvalId)` | 临时换班；`store_counter_shift.status → 2-换班`，新增明细行，写审批单 | — |
 
 ### 3.3 SettlementService
 
 | 方法签名 | 关键语义 | 主要错误码 |
 | --- | --- | --- |
-| `WeighingVO recordWeighing(WeighCmd cmd)` | 称重计价并留证：`net_weight = gross − tare`，`calc_amount` 按 BR-01 舍入；写 `t_weighing_record` | `STR_002` 皮重大于毛重 |
+| `WeighingVO recordWeighing(WeighCmd cmd)` | 称重计价并留证：`net_weight = gross − tare`，`calc_amount` 按 BR-01 舍入；写 `store_weighing_record` | `STR_002` 皮重大于毛重 |
 | `BigDecimal manualReweigh(Long weighId, BigDecimal netWeight, Long approvalId)` | 手工改重：只**追加**一行 `weigh_source=4`，原行不 UPDATE；缺审批必须拒绝；返回金额差额 | `STR_003` 手工改重未审批 |
 | `DailySettlementVO dailySettle(Long storeId, LocalDate bizDate)` | 日结与长短款分级；按 `diff_level` 判定树生成日结单；重跑幂等覆盖 | `STR_004` 存在未日结班次 |
 | `void handleDiff(Long settlementId, String reason, Long approverEmpId)` | 长款/短款差异处置：写 `diff_reason`、`checker_emp_id`、`sign_time`，推进状态 | `STR_005` 差异原因必填 |
 | `boolean offlineSettleAllowed(Long storeId)` | 离线收银准入判定（离线时长 ≤ 2h 且缓存券与价格未过期）；只读 | `STR_006` 离线收银超时 |
 
-> 既有 `ReservationService`（`t_reservation` 表级 CRUD）保留，不属本次权威服务重定义范围。
+> 既有 `ReservationService`（`store_reservation` 表级 CRUD）保留，不属本次权威服务重定义范围。
 
 ### 3.4 业务语义（逐字对齐）
 
-- **日结 `dailySettle`**：重跑同一 `(storeId, counterId, bizDate, cashierEmpId)` **覆盖**旧记录（幂等），不报冲突；前置「当日 `t_shift_handover` 全部 `status=1`」否则 `STR_004`。
+- **日结 `dailySettle`**：重跑同一 `(storeId, counterId, bizDate, cashierEmpId)` **覆盖**旧记录（幂等），不报冲突；前置「当日 `store_shift_handover` 全部 `status=1`」否则 `STR_004`。
 - **称重**：`net_weight = gross − tare`，皮重 > 毛重 → `STR_002`；`manualReweigh` 只**追加**一行 `weigh_source=4`，原行不 UPDATE，缺审批 → `STR_003`。
 
 ---
@@ -151,7 +151,7 @@ StoreDeliveryResponse delivery(@RequestParam("storeId") Long storeId);
 
 | DTO | 关键字段 | 说明 |
 | --- | --- | --- |
-| `StoreVO` | `id` / `storeCode` / `storeName` / `region` / `address` / `longitude` / `latitude` / `supportsDelivery` / `supportsPickup` / `businessHours` / `status` 等 | 门店档案视图，对应 `t_store` 列 |
+| `StoreVO` | `id` / `storeCode` / `storeName` / `region` / `address` / `longitude` / `latitude` / `supportsDelivery` / `supportsPickup` / `businessHours` / `status` 等 | 门店档案视图，对应 `store_store` 列 |
 | `LicenseCheckVO` | 缺证清单、到期预警清单 | 齐证检查结果 |
 | `ShiftScheduleCmd` | `counterId` / `storeId` / `shiftDate` / `shiftTime` / `cashierEmpId` / `scheduledBy` | 排班入参 |
 | `HandoverCmd` | `counterId` / `storeId` / `shiftDate` / `shiftTime` / `fromEmpId` / `toEmpId` / `handoverCash` / `ticketNoList` / `checkerEmpId` | 交接班入参 |

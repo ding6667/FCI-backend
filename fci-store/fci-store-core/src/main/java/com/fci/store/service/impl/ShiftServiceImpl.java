@@ -1,5 +1,6 @@
 package com.fci.store.service.impl;
 
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.employee.api.dto.EmployeeBrief;
 import com.fci.employee.api.service.RemoteEmployeeService;
@@ -124,7 +125,8 @@ public class ShiftServiceImpl implements ShiftService {
         Long empId = shift.getCashierEmpId();
         vo.setEmpId(empId);
         if (empId != null) {
-            List<EmployeeBrief> briefs = remoteEmployeeService.briefs(List.of(empId));
+            ApiResult<List<EmployeeBrief>> empResp = remoteEmployeeService.briefs(List.of(empId));
+            List<EmployeeBrief> briefs = empResp == null ? null : empResp.getData();
             if (briefs != null) {
                 briefs.stream()
                         .filter(brief -> Objects.equals(brief.id(), empId))

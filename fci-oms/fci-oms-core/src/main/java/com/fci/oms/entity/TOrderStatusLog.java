@@ -12,7 +12,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_order_status_log", schema = "fci_oms")
+@Table(name = "oms_order_status_log")
 public class TOrderStatusLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

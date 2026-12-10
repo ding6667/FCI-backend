@@ -13,15 +13,15 @@ import java.math.BigDecimal;
 public class ChannelAllocSaveCmd {
 
     @NotNull
-    @Schema(description = "SKU ID", defaultValue = "0", example = "1001")
+    @Schema(description = "SKU ID", defaultValue = "1", example = "1")
     private Long skuId;
 
     @NotNull
-    @Schema(description = "门店ID", defaultValue = "0", example = "1")
+    @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
     @NotNull
-    @Schema(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", defaultValue = "SELF_MP", example = "SELF_MP")
+    @Schema(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", defaultValue = "ELEME", example = "ELEME")
     private String channel;
 
     @NotNull

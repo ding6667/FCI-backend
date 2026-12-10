@@ -14,10 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 会员持券实例（t_member_coupon），同时充当会员-券 M:N 中间表。
+ * 会员持券实例（crm_member_coupon），同时充当会员-券 M:N 中间表。
  */
 @Data
-@TableName("t_member_coupon")
+@TableName("crm_member_coupon")
 public class MemberCoupon implements Serializable {
 
 	@Serial

@@ -25,7 +25,7 @@ public final class PaymentDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "订单ID", example = "90001", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "订单ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "订单ID不能为空")
 		private Long orderId;
 
@@ -34,15 +34,15 @@ public final class PaymentDtos {
 		@NotNull(message = "支付渠道不能为空")
 		private Integer payChannel;
 
-		@Schema(description = "收款金额（须与订单应收一致，TODO 调订单域校验）", example = "128.00",
+		@Schema(description = "收款金额（须与订单应收一致，TODO 调订单域校验）", example = "19.80",
 				requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "收款金额不能为空")
 		private BigDecimal payAmount;
 
-		@Schema(description = "收款门店ID", example = "1001")
+		@Schema(description = "收款门店ID", example = "1")
 		private Long storeId;
 
-		@Schema(description = "收银台ID", example = "5")
+		@Schema(description = "收银台ID", example = "1")
 		private Long counterId;
 
 		@Schema(description = "会员ID，散客为 0", example = "1", defaultValue = "0")
@@ -63,25 +63,25 @@ public final class PaymentDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "支付流水号", example = "P20261209100001")
+		@Schema(description = "支付流水号", example = "P20261201100000")
 		private String payNo;
 
 		@Schema(description = "支付状态：0-待支付 1-支付中 2-成功 3-失败 4-部分退款 5-全额退款", example = "1")
 		private Integer payStatus;
 
-		@Schema(description = "收款金额", example = "128.00")
+		@Schema(description = "收款金额", example = "19.80")
 		private BigDecimal payAmount;
 
 		@Schema(description = "支付渠道", example = "2")
 		private Integer payChannel;
 
-		@Schema(description = "渠道调起参数（预下单串，现金渠道为空）", example = "{\"prepayId\":\"wx...\"}")
+		@Schema(description = "渠道调起参数（预下单串，现金渠道为空）", example = "{\"demo\":true,\"payNo\":\"P20261201100000\",\"channel\":2}")
 		private String platformParams;
 
-		@Schema(description = "过期时间（渠道预下单有效期）", example = "2026-12-09T10:15:00")
+		@Schema(description = "过期时间（渠道预下单有效期）", example = "2026-12-01 10:15:00")
 		private LocalDateTime expireTime;
 
-		@Schema(description = "发起时间", example = "2026-12-09T10:00:00")
+		@Schema(description = "发起时间", example = "2026-12-01 10:00:00")
 		private LocalDateTime requestTime;
 
 	}
@@ -96,28 +96,28 @@ public final class PaymentDtos {
 		@Schema(description = "渠道码：WECHAT/ALIPAY/UNIONPAY/PLATFORM", example = "WECHAT", defaultValue = "WECHAT")
 		private String channel;
 
-		@Schema(description = "平台流水号", example = "4200001234202612091234567890", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "平台流水号", example = "4200001234202612010001", requiredMode = Schema.RequiredMode.REQUIRED)
 		private String platformTradeNo;
 
-		@Schema(description = "系统支付流水号（payNo）", example = "P20261209100001", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "系统支付流水号（payNo）", example = "P20261201001", requiredMode = Schema.RequiredMode.REQUIRED)
 		private String outTradeNo;
 
-		@Schema(description = "平台回调金额", example = "128.00", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "平台回调金额", example = "19.80", requiredMode = Schema.RequiredMode.REQUIRED)
 		private BigDecimal amount;
 
 		@Schema(description = "平台交易状态：SUCCESS/CLOSED/REFUND", example = "SUCCESS", defaultValue = "SUCCESS")
 		private String tradeStatus;
 
-		@Schema(description = "平台支付时间", example = "2026-12-09T10:01:03")
+		@Schema(description = "平台支付时间", example = "2026-12-01 10:01:03")
 		private LocalDateTime paidTime;
 
-		@Schema(description = "手续费（平台回执值）", example = "0.25")
+		@Schema(description = "手续费（平台回执值）", example = "0.10")
 		private BigDecimal feeAmount;
 
 		@Schema(description = "验签参数（TODO 渠道 SDK 验签）", example = "sign-demo")
 		private String sign;
 
-		@Schema(description = "平台原始报文（落 t_payment.callback_json）", example = "{\"trade_state\":\"SUCCESS\"}")
+		@Schema(description = "平台原始报文（落 fin_payment.callback_json）", example = "{\"trade_state\":\"SUCCESS\"}")
 		private String rawBody;
 
 	}
@@ -133,14 +133,14 @@ public final class PaymentDtos {
 		@NotNull(message = "支付流水ID不能为空")
 		private Long payId;
 
-		@Schema(description = "退款金额（≤ 已收 - 已退）", example = "28.00", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "退款金额（≤ 已收 - 已退）", example = "9.90", requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "退款金额不能为空")
 		private BigDecimal amount;
 
-		@Schema(description = "幂等键，建议「订单号+行号+序号」", example = "R90001-1-1", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "幂等键，建议「订单号+行号+序号」", example = "R1-1-3", requiredMode = Schema.RequiredMode.REQUIRED)
 		private String idempotentKey;
 
-		@Schema(description = "退款原因", example = "整单退货")
+		@Schema(description = "退款原因", example = "部分退货")
 		private String reason;
 
 	}
@@ -155,37 +155,37 @@ public final class PaymentDtos {
 		@Schema(description = "流水ID", example = "1")
 		private Long id;
 
-		@Schema(description = "支付流水号", example = "P20261209100001")
+		@Schema(description = "支付流水号", example = "P20261201001")
 		private String payNo;
 
-		@Schema(description = "订单ID", example = "90001")
+		@Schema(description = "订单ID", example = "1")
 		private Long orderId;
 
-		@Schema(description = "门店ID", example = "1001")
+		@Schema(description = "门店ID", example = "1")
 		private Long storeId;
 
-		@Schema(description = "收银台ID", example = "5")
+		@Schema(description = "收银台ID", example = "1")
 		private Long counterId;
 
 		@Schema(description = "会员ID", example = "1")
 		private Long memberId;
 
-		@Schema(description = "平台流水号", example = "4200001234202612091234567890")
+		@Schema(description = "平台流水号", example = "4200001234202612010001")
 		private String platformTradeNo;
 
 		@Schema(description = "支付渠道", example = "2")
 		private Integer payChannel;
 
-		@Schema(description = "收款金额", example = "128.00")
+		@Schema(description = "收款金额", example = "19.80")
 		private BigDecimal payAmount;
 
-		@Schema(description = "手续费", example = "0.25")
+		@Schema(description = "手续费", example = "0.00")
 		private BigDecimal feeAmount;
 
-		@Schema(description = "到账净额", example = "127.75")
+		@Schema(description = "到账净额", example = "19.80")
 		private BigDecimal netAmount;
 
-		@Schema(description = "累计退款", example = "28.00")
+		@Schema(description = "累计退款", example = "0.00")
 		private BigDecimal refundAmount;
 
 		@Schema(description = "支付状态：0-待支付 1-支付中 2-成功 3-失败 4-部分退款 5-全额退款", example = "2")
@@ -194,13 +194,13 @@ public final class PaymentDtos {
 		@Schema(description = "对账状态：0-待对账 1-已平 2-差异 3-挂账", example = "0")
 		private Integer reconStatus;
 
-		@Schema(description = "发起时间", example = "2026-12-09T10:00:00")
+		@Schema(description = "发起时间", example = "2026-12-01 10:00:00")
 		private LocalDateTime requestTime;
 
-		@Schema(description = "回调时间", example = "2026-12-09T10:01:03")
+		@Schema(description = "回调时间", example = "2026-12-01 10:01:03")
 		private LocalDateTime callbackTime;
 
-		@Schema(description = "记账时间", example = "2026-12-09T10:00:00")
+		@Schema(description = "记账时间", example = "2026-12-01 10:00:00")
 		private LocalDateTime createTime;
 
 	}
@@ -212,11 +212,11 @@ public final class PaymentDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "门店ID", example = "1001", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "门店ID", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "门店ID不能为空")
 		private Long storeId;
 
-		@Schema(description = "营业日期", example = "2026-12-09", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "营业日期", example = "2026-12-01", requiredMode = Schema.RequiredMode.REQUIRED)
 		@NotNull(message = "营业日期不能为空")
 		private LocalDate bizDate;
 

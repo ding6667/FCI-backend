@@ -2,6 +2,7 @@ package com.fci.employee.service.impl;
 
 import cn.hutool.core.util.DesensitizedUtil;
 import cn.hutool.json.JSONUtil;
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.employee.dto.cmd.EmployeeProfileSaveCmd;
@@ -14,7 +15,7 @@ import com.fci.employee.service.CertificateService;
 import com.fci.employee.service.EmployeeProfileService;
 import com.fci.employee.service.OperationLogService;
 import com.fci.store.api.dto.StoreBrief;
-import com.fci.store.api.dto.StoreBriefResponse;
+
 import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -145,8 +146,8 @@ public class EmployeeProfileServiceImpl implements EmployeeProfileService {
 			return null;
 		}
 		try {
-			StoreBriefResponse response = remoteStoreService.brief(storeId);
-			StoreBrief brief = response == null ? null : response.data();
+			ApiResult<StoreBrief> response = remoteStoreService.brief(storeId);
+			StoreBrief brief = response == null ? null : response.getData();
 			return brief == null ? null : brief.storeName();
 		}
 		catch (Exception e) {

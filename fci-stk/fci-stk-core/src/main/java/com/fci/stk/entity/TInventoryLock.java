@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_inventory_lock", schema = "fci_stk")
+@Table(name = "stk_inventory_lock")
 public class TInventoryLock extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

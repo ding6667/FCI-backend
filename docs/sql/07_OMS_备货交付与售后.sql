@@ -1,7 +1,7 @@
 -- ═══════════ OMS 备货交付与售后（指导书口径：ORDER）═══════════
--- [OMS 备货交付与售后] t_order | 订单主表
+-- [OMS 备货交付与售后] oms_order | 订单主表
 --   存储：D5 ｜ 数据结构：DS-03 ｜ 数据项：DI-09 DI-10 ｜ 业务规则：BR-01 BR-03 BR-15 BR-16 BR-29 BR-31 ｜ 系统用例：UC-OMS-001 UC-OMP-02 UC-STORE-002
-CREATE TABLE `t_order` (
+CREATE TABLE `oms_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `order_no` VARCHAR(22) NOT NULL COMMENT '订单号＝渠道码+yyyyMMddHHmmss+4位序号',
   `member_id` BIGINT NOT NULL DEFAULT 0 COMMENT '会员ID，0为散客',
@@ -44,9 +44,9 @@ CREATE TABLE `t_order` (
   KEY `idx_order_channel_date` (`channel`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单主表';
 
--- [OMS 备货交付与售后] t_order_item | 订单明细行
+-- [OMS 备货交付与售后] oms_order_item | 订单明细行
 --   存储：D5 ｜ 数据结构：DS-04 ｜ 数据项：DI-05 DI-08 DI-11 ｜ 业务规则：BR-01 BR-02 BR-04 BR-12 BR-19 ｜ 系统用例：UC-OMS-001 UC-OMS-005
-CREATE TABLE `t_order_item` (
+CREATE TABLE `oms_order_item` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
   `line_no` INT NOT NULL DEFAULT 1 COMMENT '行号',
@@ -79,9 +79,9 @@ CREATE TABLE `t_order_item` (
   KEY `idx_oi_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单明细行';
 
--- [OMS 备货交付与售后] t_order_discount | 优惠与计价快照
+-- [OMS 备货交付与售后] oms_order_discount | 优惠与计价快照
 --   存储：D4 D5 ｜ 数据项：DI-08 DI-11 ｜ 业务规则：BR-04 BR-06 ｜ 系统用例：UC-STORE-002 UC-CRM-008
-CREATE TABLE `t_order_discount` (
+CREATE TABLE `oms_order_discount` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
   `discount_seq` INT NOT NULL DEFAULT 1 COMMENT '优惠计算顺序号',
@@ -102,9 +102,9 @@ CREATE TABLE `t_order_discount` (
   KEY `idx_discount_ref` (`ref_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠与计价快照';
 
--- [OMS 备货交付与售后] t_order_status_log | 订单状态流转日志
+-- [OMS 备货交付与售后] oms_order_status_log | 订单状态流转日志
 --   存储：D5 ｜ 数据项：DI-10 ｜ 业务规则：BR-16 BR-17 ｜ 系统用例：UC-OMS-001
-CREATE TABLE `t_order_status_log` (
+CREATE TABLE `oms_order_status_log` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `order_id` BIGINT NOT NULL COMMENT '订单ID（逻辑外键）',
   `order_no` VARCHAR(22) NOT NULL COMMENT '订单号冗余',
@@ -120,9 +120,9 @@ CREATE TABLE `t_order_status_log` (
   KEY `idx_osl_event` (`event`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单状态流转日志';
 
--- [OMS 备货交付与售后] t_pick_task | 拣货与复核任务
+-- [OMS 备货交付与售后] oms_pick_task | 拣货与复核任务
 --   存储：D5 ｜ 数据项：DI-05 ｜ 业务规则：BR-11 BR-19 BR-29 ｜ 系统用例：UC-OMS-005
-CREATE TABLE `t_pick_task` (
+CREATE TABLE `oms_pick_task` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `task_no` VARCHAR(32) NOT NULL COMMENT '拣货任务号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
@@ -147,9 +147,9 @@ CREATE TABLE `t_pick_task` (
   KEY `idx_pick_order` (`order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='拣货与复核任务';
 
--- [OMS 备货交付与售后] t_delivery_order | 配送与签收
+-- [OMS 备货交付与售后] oms_delivery_order | 配送与签收
 --   存储：D5 ｜ 数据项：DI-10 ｜ 业务规则：BR-15 BR-20 BR-21 ｜ 系统用例：UC-OMS-007
-CREATE TABLE `t_delivery_order` (
+CREATE TABLE `oms_delivery_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `delivery_no` VARCHAR(32) NOT NULL COMMENT '配送单号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
@@ -181,9 +181,9 @@ CREATE TABLE `t_delivery_order` (
   KEY `idx_delivery_rider` (`rider_emp_id`, `dispatch_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='配送与签收';
 
--- [OMS 备货交付与售后] t_after_sale_ticket | 售后工单
+-- [OMS 备货交付与售后] oms_after_sale_ticket | 售后工单
 --   存储：D7 ｜ 数据结构：DS-07 ｜ 业务规则：BR-17 BR-21 BR-22 BR-23 BR-24 BR-25 ｜ 系统用例：UC-OMS-009 UC-OMS-010
-CREATE TABLE `t_after_sale_ticket` (
+CREATE TABLE `oms_after_sale_ticket` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `ticket_no` VARCHAR(32) NOT NULL COMMENT '工单号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
@@ -218,9 +218,9 @@ CREATE TABLE `t_after_sale_ticket` (
   KEY `idx_ticket_deadline` (`status`, `deadline`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='售后工单';
 
--- [OMS 备货交付与售后] t_refund_record | 退款流水
+-- [OMS 备货交付与售后] oms_refund_record | 退款流水
 --   存储：D8 ｜ 数据项：DI-08 DI-14 ｜ 业务规则：BR-17 BR-22 BR-26 BR-31 ｜ 系统用例：UC-OMS-009
-CREATE TABLE `t_refund_record` (
+CREATE TABLE `oms_refund_record` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `refund_no` VARCHAR(32) NOT NULL COMMENT '退款单号',
   `ticket_id` BIGINT COMMENT '来源售后工单',
@@ -247,9 +247,9 @@ CREATE TABLE `t_refund_record` (
   KEY `idx_refund_status` (`refund_status`, `apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款流水';
 
--- [OMS 备货交付与售后] t_compensation | 赔付与补偿发放
+-- [OMS 备货交付与售后] oms_compensation | 赔付与补偿发放
 --   存储：D7 ｜ 数据项：DI-08 ｜ 业务规则：BR-21 BR-24 BR-25 ｜ 系统用例：UC-OMS-010
-CREATE TABLE `t_compensation` (
+CREATE TABLE `oms_compensation` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `comp_no` VARCHAR(32) NOT NULL COMMENT '赔付单号',
   `ticket_id` BIGINT NOT NULL COMMENT '售后工单ID',

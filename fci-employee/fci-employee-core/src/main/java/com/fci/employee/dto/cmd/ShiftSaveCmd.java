@@ -26,19 +26,19 @@ public class ShiftSaveCmd implements Serializable {
 	private Long storeId;
 
 	@NotBlank(message = "班次编码不能为空")
-	@Schema(description = "班次编码，门店内唯一", example = "EARLY")
+	@Schema(description = "班次编码，门店内唯一", example = "NIGHT")
 	private String shiftCode;
 
 	@NotBlank(message = "班次名称不能为空")
-	@Schema(description = "班次名称", example = "早班")
+	@Schema(description = "班次名称", example = "夜班")
 	private String shiftName;
 
 	@NotNull(message = "开始时间不能为空")
-	@Schema(description = "开始时间 HH:mm:ss", example = "08:00:00")
+	@Schema(description = "开始时间 HH:mm:ss", example = "00:00:00")
 	private LocalTime startTime;
 
 	@NotNull(message = "结束时间不能为空")
-	@Schema(description = "结束时间 HH:mm:ss", example = "16:00:00")
+	@Schema(description = "结束时间 HH:mm:ss", example = "08:00:00")
 	private LocalTime endTime;
 
 	@Schema(description = "休息时长（分钟）", example = "60")
@@ -47,7 +47,7 @@ public class ShiftSaveCmd implements Serializable {
 	@Schema(description = "是否跨天：0否 1是", example = "0")
 	private Integer crossDay;
 
-	@Schema(description = "备注", example = "门店早班")
+	@Schema(description = "备注", example = "门店夜班")
 	private String remark;
 
 }

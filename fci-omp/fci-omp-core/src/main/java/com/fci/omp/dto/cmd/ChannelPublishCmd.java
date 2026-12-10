@@ -11,7 +11,7 @@ import lombok.Data;
 public class ChannelPublishCmd {
 
     @NotNull
-    @Schema(description = "SKU ID", defaultValue = "1001", example = "1001")
+    @Schema(description = "SKU ID", defaultValue = "1", example = "1")
     private Long skuId;
 
     @NotNull

@@ -19,10 +19,10 @@ public class AttendanceImportItem implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "员工编号", example = "\"1001\"")
+	@Schema(description = "员工编号", example = "E001")
 	private String employeeNo;
 
-	@Schema(description = "打卡时间 yyyy-MM-ddTHH:mm:ss", example = "2026-11-23T08:00:00")
+	@Schema(description = "打卡时间 yyyy-MM-dd HH:mm:ss", example = "2026-12-01 08:00:00")
 	private LocalDateTime punchTime;
 
 	@Schema(description = "设备编号", example = "DEV-S001-01")

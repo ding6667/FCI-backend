@@ -18,7 +18,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_store_license")
+@Table(name = "store_store_license")
 @SQLRestriction("is_deleted = 0")
 public class StoreLicense extends AuditEntity {
 

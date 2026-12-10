@@ -11,7 +11,7 @@ import java.util.Map;
  * 批次追溯出参（BR-12：采购单→批次→订单→售后 正反向链路）。
  *
  * <p>
- * 上游单据为 fci-pur 摘要字段，下游锁定订单为 t_inventory_lock 关联清单。
+ * 上游单据为 fci-pur 摘要字段，下游锁定订单为 stk_inventory_lock 关联清单。
  * </p>
  *
  * @author fci

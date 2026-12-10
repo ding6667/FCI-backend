@@ -13,10 +13,10 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 标签定义（t_tag），标签体系元数据。
+ * 标签定义（crm_tag），标签体系元数据。
  */
 @Data
-@TableName("t_tag")
+@TableName("crm_tag")
 public class Tag implements Serializable {
 
 	@Serial

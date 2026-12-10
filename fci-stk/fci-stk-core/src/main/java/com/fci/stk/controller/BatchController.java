@@ -5,6 +5,7 @@ import com.fci.stk.dto.cmd.BatchSaveCmd;
 import com.fci.stk.dto.vo.BatchVO;
 import com.fci.stk.service.BatchService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,14 +40,18 @@ public class BatchController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "批次详情")
-	public ApiResult<BatchVO> getById(@PathVariable Long id) {
+	public ApiResult<BatchVO> getById(
+			@Parameter(description = "批次ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(batchService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按门店查询批次台账（按到期日升序）")
-	public ApiResult<List<BatchVO>> list(@RequestParam Long storeId,
-			@RequestParam(required = false) Long skuId) {
+	public ApiResult<List<BatchVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId,
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long skuId) {
 		if (skuId == null) {
 			return ApiResult.ok(batchService.listByStore(storeId));
 		}

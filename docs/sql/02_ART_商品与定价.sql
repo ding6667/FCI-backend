@@ -1,7 +1,7 @@
 -- ═══════════ ART 商品与定价（指导书口径：PROD）═══════════
--- [ART 商品与定价] t_category | 商品分类（自关联多级）
+-- [ART 商品与定价] art_category | 商品分类（自关联多级）
 --   存储：D1 ｜ 数据结构：DS-01 ｜ 业务规则：BR-13 BR-05 ｜ 系统用例：UC-ART-001
-CREATE TABLE `t_category` (
+CREATE TABLE `art_category` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `parent_id` BIGINT NOT NULL DEFAULT 0 COMMENT '父分类ID，0为顶级（自关联）',
   `category_name` VARCHAR(100) NOT NULL COMMENT '分类名称',
@@ -20,9 +20,9 @@ CREATE TABLE `t_category` (
   KEY `idx_category_parent` (`parent_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品分类（自关联多级）';
 
--- [ART 商品与定价] t_brand | 商品品牌
+-- [ART 商品与定价] art_brand | 商品品牌
 --   存储：D1 ｜ 数据结构：DS-01 ｜ 系统用例：UC-ART-001
-CREATE TABLE `t_brand` (
+CREATE TABLE `art_brand` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `brand_name` VARCHAR(100) NOT NULL COMMENT '品牌名称',
   `logo_url` VARCHAR(255) COMMENT '品牌Logo',
@@ -37,9 +37,9 @@ CREATE TABLE `t_brand` (
   UNIQUE KEY `uk_brand_brand_name` (`brand_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品品牌';
 
--- [ART 商品与定价] t_product | 商品基本信息（SPU）
+-- [ART 商品与定价] art_product | 商品基本信息（SPU）
 --   存储：D1 ｜ 数据结构：DS-01 ｜ 数据项：DI-02 ｜ 业务规则：BR-09 BR-28 ｜ 系统用例：UC-ART-001 UC-ART-009
-CREATE TABLE `t_product` (
+CREATE TABLE `art_product` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `category_id` BIGINT NOT NULL COMMENT '分类ID',
   `brand_id` BIGINT NOT NULL DEFAULT 0 COMMENT '品牌ID，0为无品牌（散装农产品）',
@@ -65,9 +65,9 @@ CREATE TABLE `t_product` (
   KEY `idx_product_name` (`product_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品基本信息（SPU）';
 
--- [ART 商品与定价] t_sku | 商品SKU（规格·价格·计量）
+-- [ART 商品与定价] art_sku | 商品SKU（规格·价格·计量）
 --   存储：D1 ｜ 数据结构：DS-01 ｜ 数据项：DI-02 DI-05 DI-07 ｜ 业务规则：BR-02 BR-14 BR-28 ｜ 系统用例：UC-ART-001 UC-ART-003 UC-ART-008
-CREATE TABLE `t_sku` (
+CREATE TABLE `art_sku` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `product_id` BIGINT NOT NULL COMMENT '商品ID',
   `sku_code` VARCHAR(50) NOT NULL COMMENT 'SKU编码（FRUIT+品类码+规格码）',
@@ -97,9 +97,9 @@ CREATE TABLE `t_sku` (
   KEY `idx_sku_online` (`online_flag`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品SKU（规格·价格·计量）';
 
--- [ART 商品与定价] t_price_plan | 价格方案（标价/会员价/活动价/临期折价）
+-- [ART 商品与定价] art_price_plan | 价格方案（标价/会员价/活动价/临期折价）
 --   存储：D4 ｜ 数据结构：DS-01 ｜ 数据项：DI-07 DI-11 ｜ 业务规则：BR-04 BR-05 BR-06 BR-07 BR-14 ｜ 系统用例：UC-ART-004 UC-STK-005
-CREATE TABLE `t_price_plan` (
+CREATE TABLE `art_price_plan` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL DEFAULT 0 COMMENT '门店ID，0为全部门店',
@@ -123,9 +123,9 @@ CREATE TABLE `t_price_plan` (
   KEY `idx_price_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='价格方案（标价/会员价/活动价/临期折价）';
 
--- [ART 商品与定价] t_promotion | 促销活动
+-- [ART 商品与定价] art_promotion | 促销活动
 --   存储：D4 ｜ 业务规则：BR-04 BR-06 ｜ 系统用例：UC-CRM-013
-CREATE TABLE `t_promotion` (
+CREATE TABLE `art_promotion` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `promo_no` VARCHAR(32) NOT NULL COMMENT '活动编号',
   `promo_name` VARCHAR(100) NOT NULL COMMENT '活动名称',
@@ -148,9 +148,9 @@ CREATE TABLE `t_promotion` (
   KEY `idx_promo_time_status` (`status`, `start_time`, `end_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='促销活动';
 
--- [ART 商品与定价] t_shelf_position | 陈列位（区/架/层/列）
+-- [ART 商品与定价] art_shelf_position | 陈列位（区/架/层/列）
 --   存储：D3 ｜ 业务规则：BR-11 ｜ 系统用例：UC-ART-005 UC-STK-003
-CREATE TABLE `t_shelf_position` (
+CREATE TABLE `art_shelf_position` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `sku_id` BIGINT COMMENT '绑定SKU，空为空位',

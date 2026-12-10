@@ -53,7 +53,7 @@ public class InnerCrmController {
 	@GetMapping("/members/by-phone/snapshot")
 	@Operation(summary = "按手机号取会员快照")
 	public ApiResult<MemberSnapshotVO> snapshotByPhone(
-			@Parameter(description = "手机号", example = "13800138000") @RequestParam String phone) {
+			@Parameter(description = "手机号", example = "13800000001") @RequestParam(required = false, defaultValue = "13800000001") String phone) {
 		return ApiResult.ok(memberService.snapshot(memberService.getByPhone(phone).getId()));
 	}
 

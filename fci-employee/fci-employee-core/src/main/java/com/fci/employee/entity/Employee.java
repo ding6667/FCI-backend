@@ -16,7 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 员工与账号（t_employee）。
+ * 员工与账号（employee_employee）。
  *
  * <p>
  * status：0-离职 1-在职 2-冻结；lastLoginTime 为 DEV-02 增量列，由 V1_1 迁移脚本追加。
@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Entity
-@Table(name = "t_employee")
+@Table(name = "employee_employee")
 @SQLRestriction("is_deleted = 0")
 public class Employee extends com.fci.common.entity.AuditEntity implements Serializable {
 

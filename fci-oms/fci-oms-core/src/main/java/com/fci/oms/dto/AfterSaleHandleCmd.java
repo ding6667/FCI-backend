@@ -24,28 +24,28 @@ public class AfterSaleHandleCmd implements Serializable {
 	@Schema(description = "处理动作：1-受理 2-提交结果待顾客确认 3-完结 4-驳回 5-关闭", example = "3")
 	private Byte action;
 
-	@Schema(description = "审核核定金额")
+	@Schema(description = "审核核定金额", example = "5.00")
 	private BigDecimal approvedAmount;
 
-	@Schema(description = "实际赔付金额")
+	@Schema(description = "实际赔付金额", example = "5.00")
 	private BigDecimal finalAmount;
 
-	@Schema(description = "是否走快赔免凭证（BR-25）")
+	@Schema(description = "是否走快赔免凭证（BR-25）", example = "false")
 	private Boolean fastTrack;
 
-	@Schema(description = "定责结论：SUPPLIER/STORE/LOGISTICS/CUSTOMER/FORCE")
+	@Schema(description = "定责结论：SUPPLIER/STORE/LOGISTICS/CUSTOMER/FORCE", example = "SUPPLIER")
 	private String responsibility;
 
-	@Schema(description = "责任批次（追溯定责）")
+	@Schema(description = "责任批次（追溯定责）", example = "1")
 	private Long batchId;
 
-	@Schema(description = "责任供应商")
+	@Schema(description = "责任供应商", example = "1")
 	private Long supplierId;
 
-	@Schema(description = "超额赔付审批ID（employee 审批中心返回后透传）")
+	@Schema(description = "超额赔付审批ID（employee 审批中心返回后透传）", example = "0")
 	private Long approvalId;
 
-	@Schema(description = "处理备注/回访结论")
+	@Schema(description = "处理备注/回访结论", example = "无")
 	private String remark;
 
 }

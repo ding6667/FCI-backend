@@ -20,11 +20,11 @@ public class RoleSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "角色编码不能为空")
-	@Schema(description = "角色编码", example = "STORE_MANAGER")
+	@Schema(description = "角色编码", example = "STORE_SUPERVISOR")
 	private String roleCode;
 
 	@NotBlank(message = "角色名称不能为空")
-	@Schema(description = "角色名称", example = "店长")
+	@Schema(description = "角色名称", example = "门店主管")
 	private String roleName;
 
 	@Schema(description = "数据范围：ALL/REGION/STORE/SELF", example = "STORE")

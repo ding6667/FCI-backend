@@ -45,19 +45,24 @@ public class StockContractController {
 	@PostMapping("/inventory/lock")
 	@Operation(summary = "锁定库存（BR-03 防超卖、BR-11 近效期分摊、BR-16 T+10min 计划释放）")
 	public ApiResult<List<LockResult>> lock(
-			@Parameter(description = "SKU ID", example = "101") @RequestParam Long skuId,
-			@Parameter(description = "门店ID", example = "1") @RequestParam Long storeId,
-			@Parameter(description = "锁定量 kg", example = "150.000") @RequestParam BigDecimal quantity,
-			@Parameter(description = "订单ID（订单域，逻辑外键）", example = "5001") @RequestParam Long orderId,
-			@Parameter(description = "订单号", example = "OD202612080001") @RequestParam(required = false) String orderNo) {
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId,
+			@Parameter(description = "锁定量 kg", example = "10.000") @RequestParam(required = false, defaultValue = "10.000")
+			BigDecimal quantity,
+			@Parameter(description = "订单ID（订单域，逻辑外键）", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long orderId,
+			@Parameter(description = "订单号", example = "O20261201001") @RequestParam(required = false,
+					defaultValue = "O20261201001") String orderNo) {
 		return ApiResult.ok(stockContractService.lockInventory(skuId, storeId, quantity, orderId, orderNo));
 	}
 
 	@PostMapping("/inventory/deduct")
 	@Operation(summary = "扣减库存（订单已支付，锁定记录结转已扣减）")
 	public ApiResult<Void> deduct(
-			@Parameter(description = "订单ID", example = "5001") @RequestParam Long orderId,
-			@Parameter(description = "订单号", example = "OD202612080001") @RequestParam(required = false) String orderNo) {
+			@Parameter(description = "订单ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long orderId,
+			@Parameter(description = "订单号", example = "O20261201001") @RequestParam(required = false,
+					defaultValue = "O20261201001") String orderNo) {
 		stockContractService.deductInventory(orderId, orderNo);
 		return ApiResult.ok();
 	}
@@ -65,17 +70,20 @@ public class StockContractController {
 	@PostMapping("/inventory/release")
 	@Operation(summary = "按订单整单释放（取消或超时，BR-16）")
 	public ApiResult<Integer> release(
-			@Parameter(description = "订单ID", example = "5001") @RequestParam Long orderId,
-			@Parameter(description = "释放原因", example = "超时未支付") @RequestParam String reason) {
+			@Parameter(description = "订单ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long orderId,
+			@Parameter(description = "释放原因", example = "超时未支付") @RequestParam(required = false,
+					defaultValue = "超时未支付") String reason) {
 		return ApiResult.ok(stockContractService.releaseByOrder(orderId, reason));
 	}
 
 	@GetMapping("/inventory/sellable")
 	@Operation(summary = "渠道可售量（BR-10：可用量×渠道分配比例−已锁）")
 	public ApiResult<BigDecimal> calcSellable(
-			@Parameter(description = "SKU ID", example = "101") @RequestParam Long skuId,
-			@Parameter(description = "门店ID", example = "1") @RequestParam Long storeId,
-			@Parameter(description = "渠道编码", example = "POS") @RequestParam(required = false) String channel) {
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId,
+			@Parameter(description = "渠道编码", example = "POS") @RequestParam(required = false, defaultValue = "POS")
+			String channel) {
 		return ApiResult.ok(stockContractService.calcSellable(skuId, storeId, channel));
 	}
 
@@ -88,15 +96,17 @@ public class StockContractController {
 	@GetMapping("/batches")
 	@Operation(summary = "按 SKU×门店列在库批次（剩余效期升序 FIFO，BR-11）")
 	public ApiResult<List<BatchSummaryVO>> listByExpiry(
-			@Parameter(description = "SKU ID", example = "101") @RequestParam Long skuId,
-			@Parameter(description = "门店ID", example = "1") @RequestParam Long storeId) {
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId) {
 		return ApiResult.ok(batchLifecycleService.listByExpiry(skuId, storeId));
 	}
 
 	@GetMapping("/batches/near-expiry")
 	@Operation(summary = "临期批次扫描（BR-13，阈值 TODO 商品域品类配置，默认 3 天）")
 	public ApiResult<List<BatchSummaryVO>> scanNearExpiry(
-			@Parameter(description = "门店ID", example = "1") @RequestParam Long storeId) {
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId) {
 		return ApiResult.ok(batchLifecycleService.scanNearExpiry(storeId));
 	}
 
@@ -109,22 +119,23 @@ public class StockContractController {
 	@GetMapping("/batches/{batchNo}/trace")
 	@Operation(summary = "批次正反向追溯（BR-12：供应商→采购单→验收单→订单）")
 	public ApiResult<BatchTraceVO> traceBatch(
-			@Parameter(description = "批次号", example = "B2612091010001") @PathVariable String batchNo) {
+			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo) {
 		return ApiResult.ok(batchLifecycleService.traceBatch(batchNo));
 	}
 
 	@GetMapping("/batches/{batchNo}/affected-orders")
 	@Operation(summary = "批次关联订单清单（召回用）")
 	public ApiResult<List<Long>> listAffectedOrders(
-			@Parameter(description = "批次号", example = "B2612091010001") @PathVariable String batchNo) {
+			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo) {
 		return ApiResult.ok(batchLifecycleService.listAffectedOrders(batchNo));
 	}
 
 	@PostMapping("/batches/{batchNo}/stop-sale")
 	@Operation(summary = "批次停售（BAT_002 状态不允许时拒绝）")
 	public ApiResult<Void> markStopSale(
-			@Parameter(description = "批次号", example = "B2612091010001") @PathVariable String batchNo,
-			@Parameter(description = "停售原因", example = "农残超标") @RequestParam String reason) {
+			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo,
+			@Parameter(description = "停售原因", example = "农残超标") @RequestParam(required = false,
+					defaultValue = "农残超标") String reason) {
 		batchLifecycleService.markStopSale(batchNo, reason);
 		return ApiResult.ok();
 	}
@@ -138,9 +149,11 @@ public class StockContractController {
 	@PostMapping("/transfers/{transferNo}/approve")
 	@Operation(summary = "调拨审批（TRF_003 超额度；审批中心 TODO 占位）")
 	public ApiResult<Void> approve(
-			@Parameter(description = "调拨单号", example = "TF20261208001") @PathVariable String transferNo,
-			@Parameter(description = "审批人ID", example = "1002") @RequestParam Long approverEmpId,
-			@Parameter(description = "是否通过", example = "true") @RequestParam boolean pass) {
+			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,
+			@Parameter(description = "审批人ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long approverEmpId,
+			@Parameter(description = "是否通过", example = "true") @RequestParam(required = false, defaultValue = "true")
+			boolean pass) {
 		transferWorkflowService.approve(transferNo, approverEmpId, pass);
 		return ApiResult.ok();
 	}
@@ -148,7 +161,7 @@ public class StockContractController {
 	@PostMapping("/transfers/{transferNo}/ship")
 	@Operation(summary = "调拨出库（TRF_004，写流水 type=6）")
 	public ApiResult<Void> ship(
-			@Parameter(description = "调拨单号", example = "TF20261208001") @PathVariable String transferNo) {
+			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo) {
 		transferWorkflowService.ship(transferNo);
 		return ApiResult.ok();
 	}
@@ -156,11 +169,11 @@ public class StockContractController {
 	@PostMapping("/transfers/{transferNo}/receive")
 	@Operation(summary = "调拨收货（TRF_005 实收超实发拒绝，差异转处理中）")
 	public ApiResult<Void> receive(
-			@Parameter(description = "调拨单号", example = "TF20261208001") @PathVariable String transferNo,
-			@Parameter(description = "实收量 kg，空则按实发", example = "49.500") @RequestParam(required = false)
-			BigDecimal receivedQty,
-			@Parameter(description = "收货备注", example = "途中失水 0.5kg") @RequestParam(required = false)
-			String remark) {
+			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,
+			@Parameter(description = "实收量 kg，空则按实发", example = "50.000") @RequestParam(required = false,
+					defaultValue = "50.000") BigDecimal receivedQty,
+			@Parameter(description = "收货备注", example = "途中失水 0.5kg") @RequestParam(required = false,
+					defaultValue = "") String remark) {
 		transferWorkflowService.receive(transferNo, receivedQty, remark);
 		return ApiResult.ok();
 	}
@@ -168,10 +181,12 @@ public class StockContractController {
 	@PostMapping("/transfers/{transferNo}/diff")
 	@Operation(summary = "调拨差异处理（TRF_006，差异转报损或索赔后关闭）")
 	public ApiResult<Void> handleDiff(
-			@Parameter(description = "调拨单号", example = "TF20261208001") @PathVariable String transferNo,
-			@Parameter(description = "处置：1-报损 2-索赔 3-调整入库 4-追查", example = "2") @RequestParam Byte handleType,
-			@Parameter(description = "处置说明", example = "向承运方索赔") @RequestParam String reason) {
-		transferWorkflowService.handleDiff(transferNo, handleType, reason);
+			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,
+			@Parameter(description = "处置：1-报损 2-索赔 3-调整入库 4-追查", example = "2")
+			@RequestParam(required = false, defaultValue = "1") Integer handleType,
+			@Parameter(description = "处置说明", example = "向承运方索赔") @RequestParam(required = false,
+					defaultValue = "向承运方索赔") String reason) {
+		transferWorkflowService.handleDiff(transferNo, handleType == null ? null : handleType.byteValue(), reason);
 		return ApiResult.ok();
 	}
 

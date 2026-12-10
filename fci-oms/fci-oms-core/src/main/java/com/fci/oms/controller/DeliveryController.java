@@ -7,6 +7,7 @@ import com.fci.oms.dto.DeliveryDispatchCmd;
 import com.fci.oms.dto.DeliveryVO;
 import com.fci.oms.service.DeliveryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,44 +35,57 @@ public class DeliveryController {
 
 	@GetMapping
 	@Operation(summary = "配送单分页（storeId/status/riderEmpId 任一过滤）")
-	public ApiResult<PageResult<DeliveryVO>> list(@RequestParam(required = false) Long storeId,
-			@RequestParam(required = false) Byte status, @RequestParam(required = false) Long riderEmpId,
-			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
-		Page<DeliveryVO> data = deliveryService.list(storeId, status, riderEmpId, page - 1, size);
+	public ApiResult<PageResult<DeliveryVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "配送状态：0-待派单 1-已派单 2-取货中 3-配送中 4-已送达 5-已完成 6-已取消",
+					example = "0") @RequestParam(required = false, defaultValue = "0") Integer status,
+			@Parameter(description = "骑手员工ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long riderEmpId,
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") int page,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
+		Page<DeliveryVO> data = deliveryService.list(storeId, status == null ? null : status.byteValue(), riderEmpId, page - 1, size);
 		return ApiResult.ok(PageResult.of(data.getContent(), data.getTotalElements(), page, size));
 	}
 
 	@GetMapping("/{deliveryNo}")
 	@Operation(summary = "配送单详情")
-	public ApiResult<DeliveryVO> get(@PathVariable String deliveryNo) {
+	public ApiResult<DeliveryVO> get(
+			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo) {
 		return ApiResult.ok(deliveryService.getByDeliveryNo(deliveryNo));
 	}
 
 	@PostMapping("/{deliveryNo}/dispatch")
 	@Operation(summary = "派单（0-待派单→1-已派单）")
-	public ApiResult<Void> dispatch(@PathVariable String deliveryNo, @RequestBody DeliveryDispatchCmd cmd) {
+	public ApiResult<Void> dispatch(
+			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,
+			@RequestBody DeliveryDispatchCmd cmd) {
 		deliveryService.dispatch(deliveryNo, cmd);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{deliveryNo}/pickup")
 	@Operation(summary = "骑手取货（1-已派单→3-配送中）")
-	public ApiResult<Void> pickup(@PathVariable String deliveryNo) {
+	public ApiResult<Void> pickup(
+			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo) {
 		deliveryService.pickup(deliveryNo);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{deliveryNo}/arrive")
 	@Operation(summary = "送达签收（BR-21 超时分钟数，订单→6-已完成）")
-	public ApiResult<Void> arrive(@PathVariable String deliveryNo, @RequestParam(required = false) Byte signStatus,
-			@RequestParam(required = false) String abnormalReason) {
-		deliveryService.arrive(deliveryNo, signStatus, abnormalReason);
+	public ApiResult<Void> arrive(
+			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,
+			@Parameter(description = "签收状态：0-未签收 1-已签收 2-拒收 3-超时未签",
+					example = "1") @RequestParam(required = false, defaultValue = "1") Integer signStatus,
+			@Parameter(description = "异常原因", example = "") @RequestParam(required = false, defaultValue = "") String abnormalReason) {
+		deliveryService.arrive(deliveryNo, signStatus == null ? null : signStatus.byteValue(), abnormalReason);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{deliveryNo}/cancel")
 	@Operation(summary = "取消配送单")
-	public ApiResult<Void> cancel(@PathVariable String deliveryNo, @RequestParam(required = false) String reason) {
+	public ApiResult<Void> cancel(
+			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,
+			@Parameter(description = "取消原因", example = "") @RequestParam(required = false, defaultValue = "") String reason) {
 		deliveryService.cancel(deliveryNo, reason);
 		return ApiResult.ok();
 	}

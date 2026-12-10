@@ -22,10 +22,10 @@ public class PickSubmitCmd implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "拣货员员工ID")
+	@Schema(description = "拣货员员工ID", example = "1")
 	private Long pickerEmpId;
 
-	@Schema(description = "复核员员工ID")
+	@Schema(description = "复核员员工ID", example = "1")
 	private Long checkerEmpId;
 
 	@Valid
@@ -40,19 +40,19 @@ public class PickSubmitCmd implements Serializable {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "订单明细行ID")
+		@Schema(description = "订单明细行ID", example = "1")
 		private Long orderItemId;
 
-		@Schema(description = "实际净重（复秤，散称必填）", example = "1.480")
+		@Schema(description = "实际净重（复秤，散称必填）", example = "2.000")
 		private BigDecimal netWeight;
 
 		@Schema(description = "皮重", example = "0.020")
 		private BigDecimal tareWeight;
 
-		@Schema(description = "是否缺货")
+		@Schema(description = "是否缺货", example = "false")
 		private Boolean shortage;
 
-		@Schema(description = "缺货说明/替换方案描述")
+		@Schema(description = "缺货说明/替换方案描述", example = "")
 		private String shortageRemark;
 
 	}

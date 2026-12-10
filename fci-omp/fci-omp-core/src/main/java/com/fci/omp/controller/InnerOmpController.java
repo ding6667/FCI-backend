@@ -31,26 +31,27 @@ public class InnerOmpController {
     @GetMapping("/sellable")
     @Operation(summary = "查询渠道对外可售量")
     public ApiResult<ChannelSellable> sellable(
-            @Parameter(description = "SKU ID", example = "1001") @RequestParam("skuId") Long skuId,
-            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId,
-            @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "SELF_MP") @RequestParam("channel") String channel) {
+            @Parameter(description = "SKU ID", example = "1") @RequestParam(value = "skuId", required = false, defaultValue = "1") Long skuId,
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId,
+            @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "MEITUAN") @RequestParam(value = "channel", required = false, defaultValue = "MEITUAN") String channel) {
         return ApiResult.ok(channelAllocService.findSellable(skuId, storeId, channel));
     }
 
     @GetMapping("/channel/ratio")
     @Operation(summary = "查询渠道分配比例")
-    public BigDecimal channelRatio(
-            @Parameter(description = "SKU ID", example = "1001") @RequestParam("skuId") Long skuId,
-            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId,
-            @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "SELF_MP") @RequestParam("channel") String channel) {
-        return channelAllocService.channelRatio(skuId, storeId, channel);
+    public ApiResult<BigDecimal> channelRatio(
+            @Parameter(description = "SKU ID", example = "1") @RequestParam(value = "skuId", required = false, defaultValue = "1") Long skuId,
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId,
+            @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "MEITUAN") @RequestParam(value = "channel", required = false, defaultValue = "MEITUAN") String channel) {
+        return ApiResult.ok(channelAllocService.channelRatio(skuId, storeId, channel));
     }
 
     @PostMapping("/off-shelf")
     @Operation(summary = "停售下架该 SKU 在门店的全部渠道分配")
-    public void offShelf(
-            @Parameter(description = "SKU ID", example = "1001") @RequestParam("skuId") Long skuId,
-            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId) {
+    public ApiResult<Void> offShelf(
+            @Parameter(description = "SKU ID", example = "1") @RequestParam(value = "skuId", required = false, defaultValue = "1") Long skuId,
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId) {
         channelAllocService.offShelf(skuId, storeId);
+        return ApiResult.ok();
     }
 }

@@ -61,16 +61,16 @@ public final class BiDtos {
 		@Schema(description = "指标类别", example = "SALES")
 		private String metricType;
 
-		@Schema(description = "口径公式", example = "SUM(sale_amount)")
+		@Schema(description = "口径公式", example = "SUM(oms_order.received_amount) 按营业日/门店/渠道汇总")
 		private String calcFormula;
 
 		@Schema(description = "单位", example = "元")
 		private String unit;
 
-		@Schema(description = "下钻维度 JSON", example = "[\"store\",\"category\",\"sku\",\"channel\"]")
+		@Schema(description = "下钻维度 JSON", example = "[\"store\",\"region\",\"channel\",\"time\"]")
 		private String dimJson;
 
-		@Schema(description = "来源表", example = "t_rpt_daily_sales")
+		@Schema(description = "来源表", example = "fin_rpt_daily_sales")
 		private String sourceTables;
 
 		@Schema(description = "刷新频率", example = "DAILY")
@@ -85,7 +85,7 @@ public final class BiDtos {
 		@Schema(description = "状态：0-停用 1-启用", example = "1")
 		private Integer status;
 
-		@Schema(description = "创建时间", example = "2026-12-01T09:00:00")
+		@Schema(description = "创建时间", example = "2026-12-01 10:00:00")
 		private LocalDateTime createTime;
 
 	}
@@ -100,10 +100,10 @@ public final class BiDtos {
 		@Schema(description = "开始日期", example = "2026-12-01", requiredMode = Schema.RequiredMode.REQUIRED)
 		private LocalDate dateFrom;
 
-		@Schema(description = "结束日期", example = "2026-12-09", requiredMode = Schema.RequiredMode.REQUIRED)
+		@Schema(description = "结束日期", example = "2026-12-01", requiredMode = Schema.RequiredMode.REQUIRED)
 		private LocalDate dateTo;
 
-		@Schema(description = "门店ID，空表示全部门店", example = "1001")
+		@Schema(description = "门店ID，空表示全部门店", example = "1")
 		private Long storeId;
 
 		@Schema(description = "订单渠道：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音", example = "1")
@@ -118,31 +118,31 @@ public final class BiDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "统计日期", example = "2026-12-08")
+		@Schema(description = "统计日期", example = "2026-12-01")
 		private LocalDate statDate;
 
-		@Schema(description = "销售额", example = "15230.50")
+		@Schema(description = "销售额", example = "29.70")
 		private BigDecimal saleAmount;
 
-		@Schema(description = "成本额", example = "10210.20")
+		@Schema(description = "成本额", example = "18.00")
 		private BigDecimal costAmount;
 
-		@Schema(description = "毛利", example = "5020.30")
+		@Schema(description = "毛利", example = "11.70")
 		private BigDecimal grossProfit;
 
-		@Schema(description = "毛利率(%)", example = "32.96")
+		@Schema(description = "毛利率(%)", example = "39.39")
 		private BigDecimal grossMargin;
 
-		@Schema(description = "订单笔数", example = "322")
+		@Schema(description = "订单笔数", example = "2")
 		private long orderCount;
 
-		@Schema(description = "会员购买人数", example = "180")
+		@Schema(description = "会员购买人数", example = "1")
 		private long memberCount;
 
-		@Schema(description = "新会员数", example = "12")
+		@Schema(description = "新会员数", example = "1")
 		private long newMemberCount;
 
-		@Schema(description = "损耗额", example = "215.40")
+		@Schema(description = "损耗额", example = "0.00")
 		private BigDecimal wasteAmount;
 
 	}
@@ -157,13 +157,13 @@ public final class BiDtos {
 		@Schema(description = "开始日期", example = "2026-12-01")
 		private LocalDate dateFrom;
 
-		@Schema(description = "结束日期", example = "2026-12-09")
+		@Schema(description = "结束日期", example = "2026-12-01")
 		private LocalDate dateTo;
 
-		@Schema(description = "门店ID", example = "1001")
+		@Schema(description = "门店ID", example = "1")
 		private Long storeId;
 
-		@Schema(description = "SKU ID", example = "20001")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
 	}
@@ -175,40 +175,40 @@ public final class BiDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "统计日期", example = "2026-12-08")
+		@Schema(description = "统计日期", example = "2026-12-01")
 		private LocalDate statDate;
 
-		@Schema(description = "门店ID", example = "1001")
+		@Schema(description = "门店ID", example = "1")
 		private Long storeId;
 
-		@Schema(description = "批次ID", example = "30001")
+		@Schema(description = "批次ID", example = "1")
 		private Long batchId;
 
-		@Schema(description = "SKU ID", example = "20001")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
-		@Schema(description = "供应商ID", example = "40001")
+		@Schema(description = "供应商ID", example = "1")
 		private Long supplierId;
 
-		@Schema(description = "入库量", example = "120.000")
+		@Schema(description = "入库量", example = "100.000")
 		private BigDecimal inQty;
 
-		@Schema(description = "损耗量", example = "3.500")
+		@Schema(description = "损耗量", example = "2.000")
 		private BigDecimal wasteQty;
 
-		@Schema(description = "损耗金额", example = "23.80")
+		@Schema(description = "损耗金额", example = "12.00")
 		private BigDecimal wasteAmount;
 
-		@Schema(description = "损耗率", example = "0.0292")
+		@Schema(description = "损耗率", example = "0.0200")
 		private BigDecimal lossRatio;
 
-		@Schema(description = "库龄天数", example = "3")
+		@Schema(description = "库龄天数", example = "1")
 		private Integer stockAgeDays;
 
-		@Schema(description = "剩余效期（天）", example = "2")
+		@Schema(description = "剩余效期（天）", example = "5")
 		private Integer remainingDays;
 
-		@Schema(description = "到期未售量", example = "1.200")
+		@Schema(description = "到期未售量", example = "0.000")
 		private BigDecimal expireQty;
 
 	}
@@ -220,31 +220,31 @@ public final class BiDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "统计日期", example = "2026-12-08")
+		@Schema(description = "统计日期", example = "2026-12-01")
 		private LocalDate statDate;
 
-		@Schema(description = "门店ID，空为全部", example = "1001")
+		@Schema(description = "门店ID，空为全部", example = "1")
 		private Long storeId;
 
-		@Schema(description = "销售额", example = "15230.50")
+		@Schema(description = "销售额", example = "29.70")
 		private BigDecimal saleAmount;
 
-		@Schema(description = "毛利", example = "5020.30")
+		@Schema(description = "毛利", example = "11.70")
 		private BigDecimal grossProfit;
 
-		@Schema(description = "毛利率(%)", example = "32.96")
+		@Schema(description = "毛利率(%)", example = "39.39")
 		private BigDecimal grossMargin;
 
-		@Schema(description = "订单笔数", example = "322")
+		@Schema(description = "订单笔数", example = "2")
 		private long orderCount;
 
-		@Schema(description = "会员占比(%)", example = "55.90")
+		@Schema(description = "会员占比(%)", example = "50.00")
 		private BigDecimal memberOrderRatio;
 
-		@Schema(description = "损耗额", example = "215.40")
+		@Schema(description = "损耗额", example = "0.00")
 		private BigDecimal wasteAmount;
 
-		@Schema(description = "临期批次数量（剩余效期 ≤ 3 天）", example = "8")
+		@Schema(description = "临期批次数量（剩余效期 ≤ 3 天）", example = "0")
 		private long nearExpiryBatchCount;
 
 		@Schema(description = "热销 SKU 前五", example = "[]")
@@ -259,10 +259,10 @@ public final class BiDtos {
 		@Serial
 		private static final long serialVersionUID = 1L;
 
-		@Schema(description = "SKU ID", example = "20001")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
-		@Schema(description = "销售额", example = "3250.00")
+		@Schema(description = "销售额", example = "29.70")
 		private BigDecimal saleAmount;
 
 	}
@@ -271,10 +271,10 @@ public final class BiDtos {
 	@Schema(description = "日销售宽表上报入参（ETL 推送，幂等 upsert）")
 	public static class DailySalesUpsertCmd {
 
-		@Schema(description = "统计日期", example = "2026-12-08")
+		@Schema(description = "统计日期", example = "2026-12-01")
 		private LocalDate statDate;
 
-		@Schema(description = "门店ID", example = "1001")
+		@Schema(description = "门店ID", example = "1")
 		private Long storeId;
 
 		@Schema(description = "区域（冗余）", example = "华东")
@@ -283,40 +283,40 @@ public final class BiDtos {
 		@Schema(description = "渠道：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音", example = "1")
 		private Integer channel;
 
-		@Schema(description = "SKU ID", example = "20001")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
-		@Schema(description = "分类ID", example = "3")
+		@Schema(description = "分类ID", example = "1")
 		private Long categoryId;
 
-		@Schema(description = "品牌ID", example = "0")
+		@Schema(description = "品牌ID", example = "1")
 		private Long brandId = 0L;
 
-		@Schema(description = "销量", example = "10.500")
+		@Schema(description = "销量", example = "2.000")
 		private BigDecimal saleQty;
 
-		@Schema(description = "销售净重kg", example = "10.500")
+		@Schema(description = "销售净重kg", example = "2.000")
 		private BigDecimal netWeight;
 
-		@Schema(description = "销售额", example = "128.00")
+		@Schema(description = "销售额", example = "19.80")
 		private BigDecimal saleAmount;
 
-		@Schema(description = "优惠额", example = "10.00")
+		@Schema(description = "优惠额", example = "0.00")
 		private BigDecimal discountAmount;
 
-		@Schema(description = "成本额", example = "71.40")
+		@Schema(description = "成本额", example = "12.00")
 		private BigDecimal costAmount;
 
-		@Schema(description = "毛利", example = "56.60")
+		@Schema(description = "毛利", example = "7.80")
 		private BigDecimal grossProfit;
 
-		@Schema(description = "订单笔数", example = "9")
+		@Schema(description = "订单笔数", example = "1")
 		private Integer orderCount;
 
-		@Schema(description = "会员购买人数", example = "6")
+		@Schema(description = "会员购买人数", example = "1")
 		private Integer memberCount;
 
-		@Schema(description = "新会员数", example = "1")
+		@Schema(description = "新会员数", example = "0")
 		private Integer newMemberCount;
 
 		@Schema(description = "损耗额", example = "0.00")
@@ -328,46 +328,46 @@ public final class BiDtos {
 	@Schema(description = "批次损耗宽表上报入参（ETL 推送，幂等 upsert）")
 	public static class BatchWasteUpsertCmd {
 
-		@Schema(description = "统计日期", example = "2026-12-08")
+		@Schema(description = "统计日期", example = "2026-12-01")
 		private LocalDate statDate;
 
-		@Schema(description = "门店ID", example = "1001")
+		@Schema(description = "门店ID", example = "1")
 		private Long storeId;
 
-		@Schema(description = "批次ID", example = "30001")
+		@Schema(description = "批次ID", example = "1")
 		private Long batchId;
 
-		@Schema(description = "SKU ID", example = "20001")
+		@Schema(description = "SKU ID", example = "1")
 		private Long skuId;
 
-		@Schema(description = "供应商ID", example = "40001")
+		@Schema(description = "供应商ID", example = "1")
 		private Long supplierId;
 
-		@Schema(description = "入库量", example = "120.000")
+		@Schema(description = "入库量", example = "100.000")
 		private BigDecimal inQty;
 
-		@Schema(description = "已售量", example = "100.000")
+		@Schema(description = "已售量", example = "98.000")
 		private BigDecimal soldQty;
 
-		@Schema(description = "损耗量", example = "3.500")
+		@Schema(description = "损耗量", example = "2.000")
 		private BigDecimal wasteQty;
 
-		@Schema(description = "在库量", example = "16.500")
+		@Schema(description = "在库量", example = "0.000")
 		private BigDecimal stockQty;
 
-		@Schema(description = "损耗金额", example = "23.80")
+		@Schema(description = "损耗金额", example = "12.00")
 		private BigDecimal wasteAmount;
 
-		@Schema(description = "库龄天数", example = "3")
+		@Schema(description = "库龄天数", example = "1")
 		private Integer stockAgeDays;
 
-		@Schema(description = "周转天数", example = "1.80")
+		@Schema(description = "周转天数", example = "1.00")
 		private BigDecimal turnoverDays;
 
-		@Schema(description = "剩余效期（天）", example = "2")
+		@Schema(description = "剩余效期（天）", example = "5")
 		private Integer remainingDays;
 
-		@Schema(description = "到期未售量", example = "1.200")
+		@Schema(description = "到期未售量", example = "0.000")
 		private BigDecimal expireQty;
 
 	}

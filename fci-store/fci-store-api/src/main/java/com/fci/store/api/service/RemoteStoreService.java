@@ -6,22 +6,22 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.fci.common.api.ApiResult;
 import com.fci.store.api.StoreFeignInnerConfig;
-import com.fci.store.api.dto.StoreBriefListResponse;
-import com.fci.store.api.dto.StoreBriefResponse;
-import com.fci.store.api.dto.StoreDeliveryResponse;
+import com.fci.store.api.dto.StoreBrief;
+import com.fci.store.api.dto.StoreDelivery;
 
 @FeignClient(contextId = "remoteStoreService", name = "fci-store",
-             path = "/inner/store", url = "${fci.store.base-url}",
+             url = "${fci.store.base-url:http://localhost:9300}",
              configuration = StoreFeignInnerConfig.class)
 public interface RemoteStoreService {
 
-    @GetMapping("/brief")
-    StoreBriefResponse brief(@RequestParam("id") Long id);
+    @GetMapping("/inner/store/brief")
+    ApiResult<StoreBrief> brief(@RequestParam("id") Long id);
 
-    @GetMapping("/briefs")
-    StoreBriefListResponse briefs(@RequestParam("ids") List<Long> ids);
+    @GetMapping("/inner/store/briefs")
+    ApiResult<List<StoreBrief>> briefs(@RequestParam("ids") List<Long> ids);
 
-    @GetMapping("/delivery")
-    StoreDeliveryResponse delivery(@RequestParam("storeId") Long storeId);
+    @GetMapping("/inner/store/delivery")
+    ApiResult<StoreDelivery> delivery(@RequestParam("storeId") Long storeId);
 }

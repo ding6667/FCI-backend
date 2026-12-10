@@ -89,10 +89,10 @@ public class CouponController {
 	@PreAuthorize("hasAuthority('coupon:view')")
 	@Operation(summary = "会员持券分页")
 	public ApiResult<PageResult<MemberCouponVO>> memberCoupons(
-			@Parameter(description = "会员ID", example = "1") @RequestParam Long memberId,
-			@Parameter(description = "状态：0-未使用 1-使用中 2-已使用 3-已过期 4-已退回", example = "0") @RequestParam(required = false) Integer status,
-			@Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size) {
+			@Parameter(description = "会员ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long memberId,
+			@Parameter(description = "状态：0-未使用 1-使用中 2-已使用 3-已过期 4-已退回", example = "0") @RequestParam(required = false, defaultValue = "0") Integer status,
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size) {
 		return ApiResult.ok(couponService.pageMemberCoupons(memberId, status, current, size));
 	}
 

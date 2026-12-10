@@ -17,7 +17,7 @@ import java.util.List;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_batch", schema = "fci_stk")
+@Table(name = "stk_batch")
 public class TBatch extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

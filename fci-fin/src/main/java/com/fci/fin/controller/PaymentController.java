@@ -60,7 +60,8 @@ public class PaymentController {
 	@PreAuthorize("hasAuthority('fin:payment:view')")
 	@Operation(summary = "按订单查支付与退款流水")
 	public ApiResult<List<PaymentVO>> byOrder(
-			@Parameter(description = "订单ID", example = "90001") @RequestParam Long orderId) {
+			@Parameter(description = "订单ID", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long orderId) {
 		return ApiResult.ok(paymentService.getByOrder(orderId));
 	}
 
@@ -75,7 +76,7 @@ public class PaymentController {
 	@PreAuthorize("hasAuthority('fin:payment:view')")
 	@Operation(summary = "按支付流水号查询")
 	public ApiResult<PaymentVO> byPayNo(
-			@Parameter(description = "支付流水号", example = "P20261209100001") @PathVariable String payNo) {
+			@Parameter(description = "支付流水号", example = "P20261201001") @PathVariable String payNo) {
 		return ApiResult.ok(paymentService.getByPayNo(payNo));
 	}
 

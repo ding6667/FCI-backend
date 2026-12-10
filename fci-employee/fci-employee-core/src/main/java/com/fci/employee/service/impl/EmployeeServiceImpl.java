@@ -13,6 +13,7 @@ import com.fci.employee.dto.vo.EmployeeVO;
 import com.fci.employee.dto.vo.LoginResult;
 import com.fci.employee.dto.cmd.OperationLogCmd;
 import com.fci.common.api.PageResult;
+import com.fci.common.api.ApiResult;
 import com.fci.employee.dto.vo.RoleVO;
 import com.fci.employee.entity.ApprovalRecord;
 import com.fci.employee.entity.Employee;
@@ -34,8 +35,7 @@ import com.fci.employee.service.EmployeeService;
 import com.fci.employee.service.OperationLogService;
 import com.fci.employee.service.PermissionCacheService;
 import com.fci.store.api.dto.StoreBrief;
-import com.fci.store.api.dto.StoreBriefListResponse;
-import com.fci.store.api.dto.StoreBriefResponse;
+
 import com.fci.store.api.service.RemoteStoreService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -504,8 +504,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 			return null;
 		}
 		try {
-			StoreBriefResponse response = remoteStoreService.brief(storeId);
-			StoreBrief brief = response == null ? null : response.data();
+			ApiResult<StoreBrief> response = remoteStoreService.brief(storeId);
+			StoreBrief brief = response == null ? null : response.getData();
 			return brief == null ? null : brief.storeName();
 		}
 		catch (Exception e) {
@@ -518,8 +518,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 			return Map.of();
 		}
 		try {
-			StoreBriefListResponse response = remoteStoreService.briefs(storeIds);
-			List<StoreBrief> briefs = response == null ? null : response.data();
+			ApiResult<List<StoreBrief>> response = remoteStoreService.briefs(storeIds);
+			List<StoreBrief> briefs = response == null ? null : response.getData();
 			if (CollUtil.isEmpty(briefs)) {
 				return Map.of();
 			}

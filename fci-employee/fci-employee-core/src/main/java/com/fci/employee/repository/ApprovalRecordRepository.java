@@ -21,6 +21,9 @@ public interface ApprovalRecordRepository
     Optional<ApprovalRecord> findFirstByBizTypeAndBizIdAndApproveResult(
             String bizType, Long bizId, Integer approveResult);
 
+    Optional<ApprovalRecord> findFirstByBizTypeAndBizNoAndApproveResultOrderByIdDesc(
+            String bizType, String bizNo, Integer approveResult);
+
     boolean existsByBizTypeAndBizIdAndApproveResult(String bizType, Long bizId, Integer approveResult);
 
     @Modifying

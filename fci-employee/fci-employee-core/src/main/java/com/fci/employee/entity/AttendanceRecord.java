@@ -13,7 +13,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 打卡明细（t_attendance_record）。
+ * 打卡明细（employee_attendance_record）。
  *
  * <p>
  * 流水表：只有 create_time，没有 update_time / is_deleted，实体不得补这两个字段。
@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Entity
-@Table(name = "t_attendance_record")
+@Table(name = "employee_attendance_record")
 public class AttendanceRecord extends CreateOnlyEntity implements Serializable {
 
 	@Serial

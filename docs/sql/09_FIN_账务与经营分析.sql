@@ -1,7 +1,7 @@
 -- ═══════════ FIN 账务与经营分析（指导书口径：BEHAV + BI）═══════════
--- [FIN 账务与经营分析] t_payment | 支付与收款流水
+-- [FIN 账务与经营分析] fin_payment | 支付与收款流水
 --   存储：D8 ｜ 数据结构：DS-08 ｜ 数据项：DI-08 DI-14 ｜ 业务规则：BR-01 BR-17 BR-26 BR-27 ｜ 系统用例：UC-STORE-002 UC-SUP-01
-CREATE TABLE `t_payment` (
+CREATE TABLE `fin_payment` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `pay_no` VARCHAR(32) NOT NULL COMMENT '系统支付流水号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID',
@@ -31,9 +31,9 @@ CREATE TABLE `t_payment` (
   KEY `idx_payment_channel_date` (`pay_channel`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='支付与收款流水';
 
--- [FIN 账务与经营分析] t_invoice | 发票开具记录
+-- [FIN 账务与经营分析] fin_invoice | 发票开具记录
 --   业务规则：BR-01 ｜ 系统用例：UC-SUP-11 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_invoice` (
+CREATE TABLE `fin_invoice` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `invoice_no` VARCHAR(32) NOT NULL COMMENT '系统发票申请号',
   `tax_invoice_no` VARCHAR(50) COMMENT '税务发票号码（开票平台回填）',
@@ -65,9 +65,9 @@ CREATE TABLE `t_invoice` (
   KEY `idx_invoice_status` (`issue_status`, `apply_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='发票开具记录';
 
--- [FIN 账务与经营分析] t_reconciliation | 渠道对账记录
+-- [FIN 账务与经营分析] fin_reconciliation | 渠道对账记录
 --   存储：D8 ｜ 数据结构：DS-08 ｜ 数据项：DI-08 DI-14 ｜ 业务规则：BR-26 BR-27 ｜ 系统用例：UC-SUP-01
-CREATE TABLE `t_reconciliation` (
+CREATE TABLE `fin_reconciliation` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `recon_no` VARCHAR(32) NOT NULL COMMENT '对账批次明细号',
   `recon_date` DATE NOT NULL COMMENT '对账日期（T+1）',
@@ -76,6 +76,8 @@ CREATE TABLE `t_reconciliation` (
   `store_id` BIGINT NOT NULL DEFAULT 0 COMMENT '门店，平台级对账为0',
   `order_id` BIGINT COMMENT '匹配到的系统订单（逻辑外键）',
   `order_no` VARCHAR(22) COMMENT '匹配用订单号',
+  `platform_trade_no` VARCHAR(64) COMMENT '平台支付流水号（DI-14）',
+  `trade_time` DATETIME COMMENT '平台交易时间',
   `platform_amount` DECIMAL(10,2) NOT NULL COMMENT '平台侧金额',
   `system_amount` DECIMAL(10,2) DEFAULT 0.00 COMMENT '系统侧金额',
   `platform_fee` DECIMAL(10,2) DEFAULT 0.00 COMMENT '平台手续费',
@@ -99,9 +101,9 @@ CREATE TABLE `t_reconciliation` (
   KEY `idx_recon_pool` (`match_status`, `pool_enter_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='渠道对账记录';
 
--- [FIN 账务与经营分析] t_sku_cost | SKU 成本变动记录
+-- [FIN 账务与经营分析] fin_sku_cost | SKU 成本变动记录
 --   存储：D8 ｜ 数据项：DI-08 ｜ 业务规则：BR-05 BR-14 ｜ 系统用例：UC-FIN-003
-CREATE TABLE `t_sku_cost` (
+CREATE TABLE `fin_sku_cost` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL DEFAULT 0 COMMENT '门店，0为全店口径',
@@ -121,9 +123,9 @@ CREATE TABLE `t_sku_cost` (
   KEY `idx_cost_batch` (`batch_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='SKU 成本变动记录';
 
--- [FIN 账务与经营分析] t_bi_metric | BI 指标口径定义
+-- [FIN 账务与经营分析] fin_bi_metric | BI 指标口径定义
 --   存储：D5 D7 D8 ｜ 数据项：DI-13 ｜ 业务规则：BR-27 ｜ 系统用例：UC-FIN-005
-CREATE TABLE `t_bi_metric` (
+CREATE TABLE `fin_bi_metric` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `metric_code` VARCHAR(10) NOT NULL COMMENT '指标编码 BI+3位序号（DI-13）',
   `metric_name` VARCHAR(50) NOT NULL COMMENT '指标名称：销售额/损耗率/周转天数/缺货率/会员复购率',
@@ -143,14 +145,14 @@ CREATE TABLE `t_bi_metric` (
   UNIQUE KEY `uk_bi_metric_metric_code` (`metric_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='BI 指标口径定义';
 
--- [FIN 账务与经营分析] t_rpt_daily_sales | 销售日汇总（反范式宽表）
+-- [FIN 账务与经营分析] fin_rpt_daily_sales | 销售日汇总（反范式宽表）
 --   存储：D5 ｜ 数据项：DI-08 DI-13 ｜ 业务规则：BR-27 ｜ 系统用例：UC-FIN-005
-CREATE TABLE `t_rpt_daily_sales` (
+CREATE TABLE `fin_rpt_daily_sales` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stat_date` DATE NOT NULL COMMENT '统计日期',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `region` VARCHAR(50) NOT NULL COMMENT '区域（冗余，免 JOIN 出区域报表）',
-  `channel` TINYINT NOT NULL COMMENT '渠道（冗余自 t_order）（枚举：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音）',
+  `channel` TINYINT NOT NULL COMMENT '渠道（冗余自 oms_order）（枚举：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音）',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `category_id` BIGINT NOT NULL COMMENT '分类ID（冗余）',
   `brand_id` BIGINT NOT NULL DEFAULT 0 COMMENT '品牌ID（冗余）',
@@ -175,9 +177,9 @@ CREATE TABLE `t_rpt_daily_sales` (
   KEY `idx_rpt_sales_category` (`stat_date`, `category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='销售日汇总（反范式宽表）';
 
--- [FIN 账务与经营分析] t_rpt_batch_waste | 批次损耗与周转汇总（反范式宽表）
+-- [FIN 账务与经营分析] fin_rpt_batch_waste | 批次损耗与周转汇总（反范式宽表）
 --   存储：D3 D7 ｜ 数据项：DI-12 DI-13 ｜ 业务规则：BR-12 ｜ 系统用例：UC-FIN-004
-CREATE TABLE `t_rpt_batch_waste` (
+CREATE TABLE `fin_rpt_batch_waste` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stat_date` DATE NOT NULL COMMENT '统计日期',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',

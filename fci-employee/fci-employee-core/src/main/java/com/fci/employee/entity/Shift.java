@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.time.LocalTime;
 
 /**
- * 班次定义（t_shift）。
+ * 班次定义（employee_shift）。
  *
  * <p>
  * crossDay=1 表示结束时间落在次日（如 16:00-00:00）；同门店内 shiftCode 唯一。
@@ -22,7 +22,7 @@ import java.time.LocalTime;
  */
 @Data
 @Entity
-@Table(name = "t_shift")
+@Table(name = "employee_shift")
 @SQLRestriction("is_deleted = 0")
 public class Shift extends com.fci.common.entity.AuditEntity implements Serializable {
 

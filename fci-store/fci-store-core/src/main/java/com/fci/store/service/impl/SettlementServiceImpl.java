@@ -191,7 +191,10 @@ public class SettlementServiceImpl implements SettlementService {
     public boolean offlineSettleAllowed(Long storeId) {
         // TODO 跨模块 PAY：离线时长≤2h 与本地券/价格有效期校验待接入
         Store store = entityManager.find(Store.class, storeId);
-        return store != null && Integer.valueOf(1).equals(store.getStatus());
+        if (store == null || !Integer.valueOf(1).equals(store.getStatus())) {
+            throw new BizException("STR_006", "离线收银超时");
+        }
+        return true;
     }
 
     private void saveAppend(WeighingRecord record) {

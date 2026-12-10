@@ -25,7 +25,7 @@ public class ScheduleItemCmd implements Serializable {
 	private Long employeeId;
 
 	@NotNull(message = "排班日期不能为空")
-	@Schema(description = "排班日期 yyyy-MM-dd", example = "2026-11-23")
+	@Schema(description = "排班日期 yyyy-MM-dd", example = "2026-12-02")
 	private LocalDate workDate;
 
 	@NotNull(message = "班次不能为空")

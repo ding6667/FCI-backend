@@ -50,18 +50,20 @@ public class SupplierController {
 	@GetMapping
 	@Operation(summary = "供应商列表（按名称关键词与合作状态筛选）")
 	public ApiResult<List<SupplierVO>> list(
-			@Parameter(description = "名称关键词", example = "猕猴桃") @RequestParam(required = false) String keyword,
+			@Parameter(description = "名称关键词", example = "果源")
+			@RequestParam(required = false, defaultValue = "") String keyword,
 			@Parameter(description = "合作状态：0-暂停 1-合作中 2-黑名单", example = "1")
-			@RequestParam(required = false) Byte coopStatus) {
-		return ApiResult.ok(supplierService.list(keyword, coopStatus));
+			@RequestParam(required = false, defaultValue = "1") Integer coopStatus) {
+		return ApiResult.ok(supplierService.list(keyword, coopStatus == null ? null : coopStatus.byteValue()));
 	}
 
 	@GetMapping("/{id}/qualification")
 	@Operation(summary = "资质校验（BR-09，缺失或过期即阻断下单与验收）")
 	public ApiResult<com.fci.pur.api.SupplierQualificationVO> checkQualification(
 			@Parameter(description = "供应商ID", example = "1") @PathVariable Long id,
-			@Parameter(description = "指定证照类型，空则校验默认三项", example = "QUARANTINE")
-			@RequestParam(required = false) List<String> certTypes) {
+
+			@Parameter(description = "需校验的证照类型，缺省校验全部必备类型", example = "QUARANTINE")
+			@RequestParam(required = false, defaultValue = "QUARANTINE") List<String> certTypes) {
 		return ApiResult.ok(supplierService.checkQualification(id, certTypes));
 	}
 
@@ -81,7 +83,8 @@ public class SupplierController {
 	@GetMapping("/certificates/expiring")
 	@Operation(summary = "证照到期预警（默认 30 天内）")
 	public ApiResult<List<SupplierCertificateVO>> expiring(
-			@Parameter(description = "预警窗口天数", example = "30") @RequestParam(required = false) Integer days) {
+			@Parameter(description = "预警窗口天数", example = "30")
+			@RequestParam(required = false, defaultValue = "30") Integer days) {
 		return ApiResult.ok(supplierService.listExpiring(days));
 	}
 

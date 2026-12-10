@@ -13,13 +13,13 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * FIN 侧退款动作台账（t_refund_log）。
+ * FIN 侧退款动作台账（fin_refund_log）。
  *
- * <p>设计文档中的 t_refund_record 归订单/售后域所有，分库后 FIN 不可跨库写入；
+ * <p>设计文档中的 oms_refund_record 归订单/售后域所有，分库后 FIN 不可跨库写入；
  * 本表只承担「退款幂等键 + 动作留痕」，售后明细仍以订单域为准。</p>
  */
 @Data
-@TableName("t_refund_log")
+@TableName("fin_refund_log")
 public class RefundLog implements Serializable {
 
 	@Serial

@@ -4,29 +4,28 @@ import com.fci.common.api.ApiResult;
 import com.fci.crm.remote.dto.MemberOrderStatDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 /**
- * 【TODO-跨模块】CRM 依赖订单域，但 fci-order 尚未在本仓库落地。
+ * CRM 依赖订单域（fci-oms），声明 CRM 所需的最小内部接口集。
  *
- * <p>本接口只声明 CRM 所需的最小接口集，订单域上线后由其提供 /inner/order 实现；
- * 在此之前相关功能以 TODO 占位（会员注销前未完成订单校验、RFM 标签计算）。</p>
+ * <p>用于会员注销前未完成订单校验与 RFM 标签计算；订单域上线后由 fci-oms 提供 /inner/order 实现。</p>
  *
  * @author 韩德沛 2400580417
  */
-@FeignClient(contextId = "remoteOrderService", name = "fci-order", path = "/inner/order")
+@FeignClient(contextId = "remoteOrderService", name = "fci-oms", path = "/inner/order")
 public interface RemoteOrderService {
 
 	/**
-	 * TODO(订单域): 统计会员未完成订单数（待支付/待出库/配送中），用于注销前校验。
+	 * 统计会员未完成订单数（待支付/待出库/配送中），用于注销前校验。
 	 */
 	@GetMapping("/members/{memberId}/unfinished-count")
-	ApiResult<Long> countUnfinishedOrders(@RequestParam("memberId") Long memberId);
+	ApiResult<Long> countUnfinishedOrders(@PathVariable("memberId") Long memberId);
 
 	/**
-	 * TODO(订单域): 会员近 90 天消费统计，用于 RFM 标签计算（R 最近消费天数 / F 频次 / M 金额）。
+	 * 会员近 90 天消费统计，用于 RFM 标签计算（R 最近消费天数 / F 频次 / M 金额）。
 	 */
 	@GetMapping("/members/{memberId}/stat")
-	ApiResult<MemberOrderStatDTO> memberOrderStat(@RequestParam("memberId") Long memberId);
+	ApiResult<MemberOrderStatDTO> memberOrderStat(@PathVariable("memberId") Long memberId);
 
 }

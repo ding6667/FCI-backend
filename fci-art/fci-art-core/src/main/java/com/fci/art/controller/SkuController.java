@@ -41,20 +41,20 @@ public class SkuController {
 	@GetMapping
 	@Operation(summary = "按商品列 SKU")
 	public ApiResult<List<SkuVO>> listByProduct(
-			@Parameter(description = "商品ID", example = "1") @RequestParam Long productId) {
+			@Parameter(description = "商品ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long productId) {
 		return ApiResult.ok(skuService.listByProduct(productId));
 	}
 
 	@PostMapping("/{id}/on-shelf")
 	@Operation(summary = "上架 SKU（商品须销售中）")
-	public ApiResult<Void> onShelf(@PathVariable Long id) {
+	public ApiResult<Void> onShelf(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
 		skuService.onShelf(id);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/off-shelf")
 	@Operation(summary = "下架 SKU")
-	public ApiResult<Void> offShelf(@PathVariable Long id) {
+	public ApiResult<Void> offShelf(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
 		skuService.offShelf(id);
 		return ApiResult.ok();
 	}

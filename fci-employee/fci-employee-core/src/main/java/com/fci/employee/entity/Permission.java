@@ -13,7 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 权限点（t_permission）。
+ * 权限点（employee_permission）。
  *
  * <p>
  * permType：1-菜单 2-按钮 3-接口；parentId=0 为根权限。
@@ -21,7 +21,7 @@ import java.io.Serializable;
  */
 @Data
 @Entity
-@Table(name = "t_permission")
+@Table(name = "employee_permission")
 @SQLRestriction("is_deleted = 0")
 public class Permission extends com.fci.common.entity.AuditEntity implements Serializable {
 

@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_reservation")
+@Table(name = "store_reservation")
 @SQLRestriction("is_deleted = 0")
 public class Reservation extends AuditEntity {
 

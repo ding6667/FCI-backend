@@ -14,10 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 优惠券模板（t_coupon）：一个券种一行，规则只存一份。
+ * 优惠券模板（crm_coupon）：一个券种一行，规则只存一份。
  */
 @Data
-@TableName("t_coupon")
+@TableName("crm_coupon")
 public class Coupon implements Serializable {
 
 	@Serial

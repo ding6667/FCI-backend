@@ -16,7 +16,7 @@ public class LicenseCheckVO {
     @Schema(description = "门店ID", defaultValue = "0", example = "1")
     private Long storeId;
 
-    @Schema(description = "业务日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "业务日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate bizDate;
 
     @Schema(description = "证照总数", defaultValue = "0", example = "10")

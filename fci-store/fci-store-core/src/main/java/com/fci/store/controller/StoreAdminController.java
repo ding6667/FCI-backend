@@ -6,6 +6,7 @@ import com.fci.store.dto.query.StoreQuery;
 import com.fci.store.dto.cmd.StoreSaveCmd;
 import com.fci.store.dto.vo.StoreVO;
 import com.fci.store.service.StoreAdminService;
+import com.fci.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StoreAdminController {
 
     private final StoreAdminService storeAdminService;
+    private final StoreService storeService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('store:store')")
@@ -60,7 +62,7 @@ public class StoreAdminController {
     @Operation(summary = "查询门店详情")
     public ApiResult<StoreVO> detail(
             @Parameter(description = "门店ID", example = "1") @PathVariable Long id) {
-        return ApiResult.ok(storeAdminService.detail(id));
+        return ApiResult.ok(storeService.getStore(id));
     }
 
     @GetMapping

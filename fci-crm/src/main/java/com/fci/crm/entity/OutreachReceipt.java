@@ -14,10 +14,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 触达回执（t_outreach_receipt），每任务×会员一行，记录送达与转化。
+ * 触达回执（crm_outreach_receipt），每任务×会员一行，记录送达与转化。
  */
 @Data
-@TableName("t_outreach_receipt")
+@TableName("crm_outreach_receipt")
 public class OutreachReceipt implements Serializable {
 
 	@Serial

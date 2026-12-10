@@ -8,7 +8,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 审计日志视图，字段与 t_operation_log 同名（camelCase），语义见 C-REST@1。
+ * 审计日志视图，字段与 employee_operation_log 同名（camelCase），语义见 C-REST@1。
  *
  * @author employee-system
  */

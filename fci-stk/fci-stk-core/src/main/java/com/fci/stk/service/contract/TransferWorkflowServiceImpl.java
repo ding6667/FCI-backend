@@ -1,8 +1,9 @@
 package com.fci.stk.service.contract;
 
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
 import com.fci.stk.dto.cmd.TransferApplyCmd;
 import com.fci.stk.entity.TBatch;
@@ -294,8 +295,8 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 	}
 
 	private void requireStore(Long storeId) {
-		StoreBriefResponse resp = remoteStoreService.brief(storeId);
-		if (resp == null || resp.data() == null) {
+		ApiResult<StoreBrief> resp = remoteStoreService.brief(storeId);
+		if (resp == null || resp.getData() == null) {
 			throw new BizException("TRF_004", "调拨门店不存在");
 		}
 	}

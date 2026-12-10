@@ -40,7 +40,7 @@ public class ShiftController {
 	@PreAuthorize("hasAuthority('hr:shift')")
 	@Operation(summary = "班次列表")
 	public ApiResult<List<ShiftVO>> list(
-			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false) Long storeId) {
+			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId) {
 		return ApiResult.ok(shiftService.list(storeId));
 	}
 

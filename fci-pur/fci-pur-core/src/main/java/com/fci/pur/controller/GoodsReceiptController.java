@@ -48,13 +48,14 @@ public class GoodsReceiptController {
 	@GetMapping
 	@Operation(summary = "分页查询验收单")
 	public ApiResult<PageResult<GoodsReceiptVO>> list(
-			@Parameter(description = "状态：0-待验收 1-合格入库 2-部分拒收 3-整批拒收", example = "1")
-			@RequestParam(required = false) Byte status,
-			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false) Long storeId,
-			@Parameter(description = "采购单ID", example = "1") @RequestParam(required = false) Long poId,
-			@Parameter(description = "页码，从 0 开始", example = "0") @RequestParam(defaultValue = "0") int page,
-			@Parameter(description = "每页条数", example = "20") @RequestParam(defaultValue = "20") int size) {
-		return ApiResult.ok(goodsReceiptService.list(status, storeId, poId, page, size));
+
+			@Parameter(description = "验收单状态：0-待验收 1-合格入库 2-部分拒收 3-整批拒收", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Integer status,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "采购单ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long poId,
+			@Parameter(description = "页码，从 0 开始", example = "1") @RequestParam(required = false, defaultValue = "0") int page,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
+		return ApiResult.ok(goodsReceiptService.list(status == null ? null : status.byteValue(), storeId, poId, page, size));
 	}
 
 }

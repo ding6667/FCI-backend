@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * SKU 成本（t_sku_cost），批次成本与调价历史。
+ * SKU 成本（fin_sku_cost），批次成本与调价历史。
  */
 @Data
-@TableName("t_sku_cost")
+@TableName("fin_sku_cost")
 public class SkuCost implements Serializable {
 
 	@Serial

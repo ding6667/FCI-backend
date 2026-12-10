@@ -23,19 +23,19 @@ public class LockResult implements Serializable {
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	@Schema(description = "锁定记录ID（t_inventory_lock）", example = "1")
+	@Schema(description = "锁定记录ID（stk_inventory_lock）", example = "1")
 	private Long lockId;
 
-	@Schema(description = "锁定流水号", example = "LK202612080001")
+	@Schema(description = "锁定流水号", example = "LK2026120100001")
 	private String lockNo;
 
-	@Schema(description = "批次ID", example = "1001")
+	@Schema(description = "批次ID", example = "1")
 	private Long batchId;
 
-	@Schema(description = "SKU ID", example = "101")
+	@Schema(description = "SKU ID", example = "1")
 	private Long skuId;
 
-	@Schema(description = "本批锁定量", example = "120.000")
+	@Schema(description = "本批锁定量", example = "10.000")
 	private BigDecimal lockQty;
 
 	@Schema(description = "剩余效期天数", example = "3")

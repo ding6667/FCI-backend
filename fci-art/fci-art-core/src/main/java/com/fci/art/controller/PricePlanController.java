@@ -36,20 +36,20 @@ public class PricePlanController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "价格方案详情")
-	public ApiResult<PricePlanVO> getById(@Parameter(description = "方案ID", example = "3") @PathVariable Long id) {
+	public ApiResult<PricePlanVO> getById(@Parameter(description = "方案ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(pricePlanService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按 SKU 列价格方案")
 	public ApiResult<List<PricePlanVO>> listBySku(
-			@Parameter(description = "SKU ID", example = "1") @RequestParam Long skuId) {
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId) {
 		return ApiResult.ok(pricePlanService.listBySku(skuId));
 	}
 
 	@PostMapping("/{id}/disable")
 	@Operation(summary = "停用价格方案")
-	public ApiResult<Void> disable(@PathVariable Long id) {
+	public ApiResult<Void> disable(@Parameter(description = "方案ID", example = "1") @PathVariable Long id) {
 		pricePlanService.disable(id);
 		return ApiResult.ok();
 	}
@@ -57,10 +57,13 @@ public class PricePlanController {
 	@GetMapping("/calc")
 	@Operation(summary = "商品计价（BR-04/05 优先级取价，供 POS/OMS 询价）")
 	public ApiResult<PriceCalcResultVO> calcPrice(
-			@Parameter(description = "SKU ID", example = "1") @RequestParam Long skuId,
-			@Parameter(description = "门店ID，空按全店", example = "1") @RequestParam(required = false) Long storeId,
-			@Parameter(description = "购买数量", example = "1.5") @RequestParam(required = false) BigDecimal qty,
-			@Parameter(description = "会员ID，空为散客", example = "1") @RequestParam(required = false) Long memberId) {
+			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
+			@Parameter(description = "门店ID，空按全店", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "购买数量", example = "1.5")
+			@RequestParam(required = false, defaultValue = "1.5") BigDecimal qty,
+			@Parameter(description = "会员ID，空为散客", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long memberId) {
 		return ApiResult.ok(pricePlanService.calcPrice(skuId, storeId, qty, memberId));
 	}
 

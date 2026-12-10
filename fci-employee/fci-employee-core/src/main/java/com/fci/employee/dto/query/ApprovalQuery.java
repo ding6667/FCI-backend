@@ -23,10 +23,10 @@ public class ApprovalQuery extends com.fci.common.api.PageQuery {
 	@Schema(description = "审批人员工ID", example = "1")
 	private Long approverEmpId;
 
-	@Schema(description = "申请人员工ID", example = "8")
+	@Schema(description = "申请人员工ID", example = "2")
 	private Long applyEmpId;
 
-	@Schema(description = "业务单号", example = "BATCH-20261120-01")
+	@Schema(description = "业务单号", example = "BATCH-20261201-01")
 	private String bizNo;
 
 }

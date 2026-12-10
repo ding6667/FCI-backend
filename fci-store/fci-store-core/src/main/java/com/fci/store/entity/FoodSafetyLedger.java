@@ -20,7 +20,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_food_safety_ledger")
+@Table(name = "store_food_safety_ledger")
 @SQLRestriction("is_deleted = 0")
 public class FoodSafetyLedger extends AuditEntity {
 

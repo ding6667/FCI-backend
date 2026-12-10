@@ -15,10 +15,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 会员档案（t_member）。
+ * 会员档案（crm_member）。
  */
 @Data
-@TableName("t_member")
+@TableName("crm_member")
 public class Member implements Serializable {
 
 	@Serial

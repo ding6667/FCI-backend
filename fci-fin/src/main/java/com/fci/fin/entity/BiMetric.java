@@ -13,10 +13,10 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * BI 指标字典（t_bi_metric），指标口径的唯一声明处。
+ * BI 指标字典（fin_bi_metric），指标口径的唯一声明处。
  */
 @Data
-@TableName("t_bi_metric")
+@TableName("fin_bi_metric")
 public class BiMetric implements Serializable {
 
 	@Serial

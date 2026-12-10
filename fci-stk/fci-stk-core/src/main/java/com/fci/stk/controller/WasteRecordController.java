@@ -5,6 +5,7 @@ import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
 import com.fci.stk.dto.vo.WasteRecordVO;
 import com.fci.stk.service.WasteRecordService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,18 +40,22 @@ public class WasteRecordController {
 
 	@GetMapping("/{id}")
 	@Operation(summary = "报损记录详情")
-	public ApiResult<WasteRecordVO> getById(@PathVariable Long id) {
+	public ApiResult<WasteRecordVO> getById(
+			@Parameter(description = "报损记录ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(wasteRecordService.getById(id));
 	}
 
 	@GetMapping
 	@Operation(summary = "按门店查询报损记录（按发生时间倒序）")
-	public ApiResult<List<WasteRecordVO>> list(@RequestParam Long storeId,
-			@RequestParam(required = false) Byte wasteType) {
+	public ApiResult<List<WasteRecordVO>> list(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
+			Long storeId,
+			@Parameter(description = "类型：1-报损 2-折价转制果切 3-过期下架 4-运损 5-盘点损失 6-试吃", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Integer wasteType) {
 		if (wasteType == null) {
 			return ApiResult.ok(wasteRecordService.listByStore(storeId));
 		}
-		return ApiResult.ok(wasteRecordService.listByStoreAndType(storeId, wasteType));
+		return ApiResult.ok(wasteRecordService.listByStoreAndType(storeId, wasteType == null ? null : wasteType.byteValue()));
 	}
 
 }

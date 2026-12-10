@@ -1,7 +1,7 @@
 -- ═══════════ OMP 线上商城（指导书口径：ORDER）═══════════
--- [OMP 线上商城] t_platform | 第三方平台档案
+-- [OMP 线上商城] omp_platform | 第三方平台档案
 --   存储：D5 ｜ 业务规则：BR-29 ｜ 系统用例：UC-OMP-06
-CREATE TABLE `t_platform` (
+CREATE TABLE `omp_platform` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `platform_code` VARCHAR(20) NOT NULL COMMENT '平台编码',
   `platform_name` VARCHAR(50) NOT NULL COMMENT '平台名称：自营小程序/美团/饿了么/抖音',
@@ -19,9 +19,9 @@ CREATE TABLE `t_platform` (
   UNIQUE KEY `uk_platform_platform_code` (`platform_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='第三方平台档案';
 
--- [OMP 线上商城] t_platform_sku_mapping | 平台商品与本地SKU映射
+-- [OMP 线上商城] omp_platform_sku_mapping | 平台商品与本地SKU映射
 --   存储：D1 D5 ｜ 业务规则：BR-29 ｜ 系统用例：UC-OMP-07 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_platform_sku_mapping` (
+CREATE TABLE `omp_platform_sku_mapping` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `platform_id` BIGINT NOT NULL COMMENT '平台ID',
   `platform_sku_id` VARCHAR(80) NOT NULL COMMENT '平台侧商品/SKU标识',
@@ -41,9 +41,9 @@ CREATE TABLE `t_platform_sku_mapping` (
   KEY `idx_psm_local_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台商品与本地SKU映射';
 
--- [OMP 线上商城] t_channel_alloc | 渠道可售量分配与同步
+-- [OMP 线上商城] omp_channel_alloc | 渠道可售量分配与同步
 --   存储：D3 ｜ 数据项：DI-06 ｜ 业务规则：BR-03 BR-10 BR-18 ｜ 系统用例：UC-STK-014 UC-OMP-03
-CREATE TABLE `t_channel_alloc` (
+CREATE TABLE `omp_channel_alloc` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -65,9 +65,9 @@ CREATE TABLE `t_channel_alloc` (
   KEY `idx_alloc_sync` (`sync_status`, `sync_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='渠道可售量分配与同步';
 
--- [OMP 线上商城] t_delivery_area | 配送范围与时效承诺
+-- [OMP 线上商城] omp_delivery_area | 配送范围与时效承诺
 --   存储：D5 ｜ 业务规则：BR-15 BR-20 BR-21 ｜ 系统用例：UC-OMP-01
-CREATE TABLE `t_delivery_area` (
+CREATE TABLE `omp_delivery_area` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
   `area_code` VARCHAR(30) NOT NULL COMMENT '区域编码（街道/网格级）',
@@ -89,9 +89,9 @@ CREATE TABLE `t_delivery_area` (
   KEY `idx_area_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='配送范围与时效承诺';
 
--- [OMP 线上商城] t_review | 购买评价
+-- [OMP 线上商城] omp_review | 购买评价
 --   业务规则：BR-21 BR-24 ｜ 系统用例：UC-OMP-05 ｜ ★本次补入（实验一遗留缺口）
-CREATE TABLE `t_review` (
+CREATE TABLE `omp_review` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `order_id` BIGINT NOT NULL COMMENT '订单ID（逻辑外键）',
   `order_item_id` BIGINT COMMENT '订单行',

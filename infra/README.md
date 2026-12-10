@@ -3,6 +3,49 @@
 契约来源：`design.md` §9（数据库与种子）、§12（Docker 编排）。
 项目名固定为 `fci`，以下命令均在 `fci-backend/infra` 目录执行。
 
+## 单库口径（fci_retail）
+
+后端统一使用单库 `fci_retail`（utf8mb4），不再新建 `fci_employee`/`fci-store`/`fci_omp`/`fci_pur`/`fci_stk` 等分库；
+`infra/sql` 下的历史分库脚本仅保留供追溯，唯一初始化入口为：
+
+```
+infra/sql/fci_retail_schema.sql      # 与 docs/sql/fci_retail_schema.sql 内容一致
+```
+
+脚本首段为 `CREATE DATABASE IF NOT EXISTS fci_retail` + `USE fci_retail`，随后是 69 张 `CREATE TABLE IF NOT EXISTS`，
+表结构逐字取自 `docs/sql/01~09`，可重复执行（幂等）。本地执行：
+
+```bash
+mysql -h127.0.0.1 -P3306 -uroot -p123456 < infra/sql/fci_retail_schema.sql
+mysql -h127.0.0.1 -uroot -p123456 -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='fci_retail'"
+# 期望 ≥ 69
+```
+
+本地直跑（不经 Docker）由 `infra/run-local.sh` 完成，脚本导出 `MYSQL_DB=fci_retail` 并按下列端口启动全部业务服务；
+`infra/stop-local.sh` 停止名单与之保持一致：
+
+```bash
+bash infra/run-local.sh     # 需先 mvn -DskipTests package
+bash infra/stop-local.sh
+```
+
+| 服务 | 端口 | 服务名 |
+| --- | --- | --- |
+| gateway | 9999 | fci-gateway |
+| auth | 9000 | fci-auth |
+| employee | 9100 | fci-employee |
+| crm | 9101 | fci-crm |
+| fin | 9102 | fci-fin |
+| stk | 9200 | fci-stk |
+| store | 9300 | fci-store |
+| pur | 9301 | fci-pur |
+| omp | 9400 | fci-omp |
+| art | 9500 | fci-art |
+| oms | 9600 | fci-oms |
+
+Docker 只承载 MySQL/Redis/Nacos 等基础设施；叠加编排 `docker-compose.crm-fin.yml` 的 MySQL 初始化挂载已改指向
+`./sql/fci_retail_schema.sql`，不再挂载 CRM/FIN 分库 DDL。
+
 ## 0 前置
 
 - Docker Desktop / Docker Engine + Compose V2（`docker compose version` ≥ 2.20，需要 `name:` 顶层字段）；
@@ -23,8 +66,12 @@
 ```
 infra/
 ├── docker-compose.yml     # nacos + mysql + redis + fci-employee/auth/gateway
+├── docker-compose.crm-fin.yml  # CRM/FIN 叠加编排（MySQL 初始化挂载统一单库脚本）
 ├── Dockerfile             # 三个服务共用，ARG JAR_FILE 指定产物
-├── sql/fci_employee.sql   # 8 张 t_* 表 + 种子（门店3/角色5/权限19/员工5）
+├── run-local.sh           # 本地直跑全部服务（MYSQL_DB=fci_retail）
+├── stop-local.sh          # 停止本地服务（名单与 run-local.sh 一致）
+├── sql/fci_retail_schema.sql  # 单库统一建库脚本（69 张表，幂等）
+├── sql/fci_employee.sql   # 历史分库脚本（仅追溯）
 ├── keys/                  # 首次启动由 fci-auth 生成 jwt-private.pem / jwt-public.pem（不提交）
 └── README.md
 ```
@@ -44,6 +91,14 @@ mvn -DskipTests package
 fci-employee/target/fci-employee.jar
 fci-auth/target/fci-auth.jar
 fci-gateway/target/fci-gateway.jar
+fci-crm/target/fci-crm.jar
+fci-fin/target/fci-fin.jar
+fci-stk/target/fci-stk.jar
+fci-store/target/fci-store.jar
+fci-pur/target/fci-pur.jar
+fci-omp/target/fci-omp.jar
+fci-art/target/fci-art.jar
+fci-oms/target/fci-oms.jar
 ```
 
 ## 3 启动编排

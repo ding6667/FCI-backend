@@ -19,7 +19,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_daily_settlement")
+@Table(name = "store_daily_settlement")
 @SQLRestriction("is_deleted = 0")
 public class DailySettlement extends AuditEntity {
 

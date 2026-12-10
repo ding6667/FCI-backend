@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
 @Schema(description = "平台档案分页查询条件")
 public class PlatformQuery extends PageQuery {
 
-	@Schema(description = "平台编码或名称（模糊）", defaultValue = "美团", example = "美团")
+	@Schema(description = "平台编码或名称（模糊）", defaultValue = "", example = "美团")
 	private String keyword;
 
 	@Schema(description = "状态：0-停用 1-启用", defaultValue = "1", example = "1")

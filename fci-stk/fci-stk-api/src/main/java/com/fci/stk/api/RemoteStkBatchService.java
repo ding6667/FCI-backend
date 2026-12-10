@@ -1,5 +1,6 @@
 package com.fci.stk.api;
 
+import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,25 +25,25 @@ public interface RemoteStkBatchService {
 	 * 验收合格行生成批次（BR-12，批次号由库存域生成）。
 	 */
 	@PostMapping("/inner/stk/batch/create")
-	BatchSummaryVO createBatch(@RequestBody BatchCreateCmd cmd);
+	ApiResult<BatchSummaryVO> createBatch(@RequestBody BatchCreateCmd cmd);
 
 	/**
-	 * 批次入库并写库存流水（t_inventory_log type=1 采购入库）。
+	 * 批次入库并写库存流水（stk_inventory_log type=1 采购入库）。
 	 */
 	@PostMapping("/inner/stk/batch/stock-in")
-	void stockIn(@RequestBody StockAdjustCmd cmd);
+	ApiResult<Void> stockIn(@RequestBody StockAdjustCmd cmd);
 
 	/**
 	 * 按 SKU×门店查询库存汇总（补货建议 REQ-SCM-001 引用）。
 	 */
 	@GetMapping("/inner/stk/inventory")
-	java.util.Map<String, Object> getInventory(@RequestParam("skuId") Long skuId,
+	ApiResult<java.util.Map<String, Object>> getInventory(@RequestParam("skuId") Long skuId,
 			@RequestParam("storeId") Long storeId);
 
 	/**
 	 * 按门店查询全部 SKU 库存（补货建议 REQ-SCM-001 引用）。
 	 */
 	@GetMapping("/inner/stk/inventory/by-store")
-	java.util.List<InventoryItem> listByStore(@RequestParam("storeId") Long storeId);
+	ApiResult<java.util.List<InventoryItem>> listByStore(@RequestParam("storeId") Long storeId);
 
 }

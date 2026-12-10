@@ -51,9 +51,9 @@ public class SettlementController {
     @PreAuthorize("hasAuthority('store:settlement')")
     @Operation(summary = "日结与长短款分级（同键覆盖）")
     public ApiResult<DailySettlementVO> dailySettle(
-            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId,
-            @Parameter(description = "营业日期", example = "2026-12-08")
-            @RequestParam("bizDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bizDate) {
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId,
+            @Parameter(description = "营业日期", example = "2026-12-01")
+            @RequestParam(value = "bizDate", required = false, defaultValue = "2026-12-01") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bizDate) {
         return ApiResult.ok(settlementService.dailySettle(storeId, bizDate));
     }
 
@@ -71,7 +71,7 @@ public class SettlementController {
     @PreAuthorize("hasAuthority('store:settlement')")
     @Operation(summary = "离线收银准入判定")
     public ApiResult<Boolean> offlineSettleAllowed(
-            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId) {
+            @Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId) {
         return ApiResult.ok(settlementService.offlineSettleAllowed(storeId));
     }
 }

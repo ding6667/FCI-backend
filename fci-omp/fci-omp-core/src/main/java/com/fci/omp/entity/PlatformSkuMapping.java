@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_platform_sku_mapping")
+@Table(name = "omp_platform_sku_mapping")
 @SQLRestriction("is_deleted = 0")
 public class PlatformSkuMapping extends AuditEntity {
 

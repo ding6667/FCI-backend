@@ -14,11 +14,11 @@ import java.math.BigDecimal;
 public class DeliveryAreaSaveCmd {
 
     @NotNull
-    @Schema(description = "门店ID", defaultValue = "0", example = "1")
+    @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
     @NotBlank
-    @Schema(description = "区域编码（街道/网格级）", defaultValue = "AREA001", example = "AREA001")
+    @Schema(description = "区域编码（街道/网格级）", defaultValue = "AREA003", example = "AREA003")
     private String areaCode;
 
     @NotBlank

@@ -42,28 +42,29 @@ public class ShelfPositionController {
 	@GetMapping
 	@Operation(summary = "按门店列陈列位")
 	public ApiResult<List<ShelfPositionVO>> listByStore(
-			@Parameter(description = "门店ID", example = "1") @RequestParam Long storeId) {
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId) {
 		return ApiResult.ok(shelfPositionService.listByStore(storeId));
 	}
 
 	@PostMapping("/{id}/bind")
 	@Operation(summary = "绑定 SKU（→已绑定）")
-	public ApiResult<Void> bind(@PathVariable Long id,
-			@Parameter(description = "SKU ID", example = "1") @RequestParam Long skuId) {
+	public ApiResult<Void> bind(@Parameter(description = "陈列位ID", example = "1") @PathVariable Long id,
+			@Parameter(description = "SKU ID", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long skuId) {
 		shelfPositionService.bindSku(id, skuId);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/unbind")
 	@Operation(summary = "解绑 SKU（→空位）")
-	public ApiResult<Void> unbind(@PathVariable Long id) {
+	public ApiResult<Void> unbind(@Parameter(description = "陈列位ID", example = "1") @PathVariable Long id) {
 		shelfPositionService.unbind(id);
 		return ApiResult.ok();
 	}
 
 	@PostMapping("/{id}/disable")
 	@Operation(summary = "停用陈列位（须为空位）")
-	public ApiResult<Void> disable(@PathVariable Long id) {
+	public ApiResult<Void> disable(@Parameter(description = "陈列位ID", example = "1") @PathVariable Long id) {
 		shelfPositionService.disable(id);
 		return ApiResult.ok();
 	}

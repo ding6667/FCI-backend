@@ -13,7 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 操作审计日志（t_operation_log）。
+ * 操作审计日志（employee_operation_log）。
  *
  * <p>
  * 流水表：只有 create_time，没有 update_time / is_deleted，实体不得补这两个字段。
@@ -21,7 +21,7 @@ import java.io.Serializable;
  */
 @Data
 @Entity
-@Table(name = "t_operation_log")
+@Table(name = "employee_operation_log")
 public class OperationLog extends CreateOnlyEntity implements Serializable {
 
 	@Serial

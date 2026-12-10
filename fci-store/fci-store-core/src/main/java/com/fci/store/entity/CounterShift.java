@@ -18,7 +18,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_counter_shift")
+@Table(name = "store_counter_shift")
 @SQLRestriction("is_deleted = 0")
 public class CounterShift extends AuditEntity {
 

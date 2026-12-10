@@ -1,1 +1,2 @@
 com.fci.common.config.CommonWebAutoConfiguration
+com.fci.common.config.JacksonTimeAutoConfiguration

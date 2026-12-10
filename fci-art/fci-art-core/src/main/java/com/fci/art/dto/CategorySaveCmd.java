@@ -32,7 +32,7 @@ public class CategorySaveCmd implements Serializable {
 	private String categoryName;
 
 	@NotBlank(message = "分类编码不能为空")
-	@Schema(description = "分类编码，参与 SKU 编码生成，全局唯一", example = "BERRY")
+	@Schema(description = "分类编码，参与 SKU 编码生成，全局唯一", example = "TROPICAL")
 	private String categoryCode;
 
 	@Schema(description = "临期预警阈值天数（BR-13）", example = "2", defaultValue = "3")

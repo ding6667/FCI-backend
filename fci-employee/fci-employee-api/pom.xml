@@ -17,6 +17,10 @@
     <dependencies>
         <dependency>
             <groupId>com.fci</groupId>
+            <artifactId>fci-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
             <artifactId>fci-security</artifactId>
         </dependency>
         <dependency>

@@ -1,5 +1,6 @@
 package com.fci.employee.service.impl;
 
+import cn.hutool.json.JSONUtil;
 import com.fci.common.exception.ErrorCode;
 import com.fci.employee.constant.EmployeeConstants;
 import com.fci.employee.dto.query.ApprovalQuery;
@@ -20,6 +21,7 @@ import com.fci.common.exception.BizException;
 import com.fci.employee.service.ApprovalService;
 import com.fci.employee.service.EmployeeService;
 import com.fci.employee.service.OperationLogService;
+import com.fci.employee.security.OperatorContext;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -103,6 +105,12 @@ public class ApprovalServiceImpl implements ApprovalService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String submit(ApprovalSubmitCmd cmd) {
+		// 四字段内部提交（bizType/bizNo/amount/reason）：无 bizId、无申请人，按 bizNo 幂等落待审单
+		if (cmd.getBizId() == null && cmd.getApplyEmpId() == null) {
+			return submitInternal(cmd);
+		}
+		BigDecimal applyAmount = cmd.getApplyAmount() != null ? cmd.getApplyAmount() : cmd.getAmount();
+		String snapshotJson = cmd.getSnapshotJson() != null ? cmd.getSnapshotJson() : cmd.getReason();
 		ApprovalRecord pending = findPending(cmd.getBizType(), cmd.getBizId());
 		if (pending != null) {
 			return pending.getApprovalNo();
@@ -114,9 +122,9 @@ public class ApprovalServiceImpl implements ApprovalService {
 		}
 
 		// 额度口径统一由 EmployeeService.withinLimit 判定（含在职校验）
-		boolean autoPass = employeeService.withinLimit(cmd.getApplyEmpId(), cmd.getApplyAmount());
+		boolean autoPass = employeeService.withinLimit(cmd.getApplyEmpId(), applyAmount);
 		int needLevel = autoPass ? LEVEL_WITHIN_QUOTA : LEVEL_OVER_QUOTA;
-		Long approverEmpId = autoPass ? cmd.getApplyEmpId() : locateApprover(applicant, cmd.getApplyAmount());
+		Long approverEmpId = autoPass ? cmd.getApplyEmpId() : locateApprover(applicant, applyAmount);
 
 		ApprovalRecord record = new ApprovalRecord();
 		record.setApprovalNo(nextApprovalNo());
@@ -124,10 +132,10 @@ public class ApprovalServiceImpl implements ApprovalService {
 		record.setBizId(cmd.getBizId());
 		record.setBizNo(cmd.getBizNo());
 		record.setApplyEmpId(cmd.getApplyEmpId());
-		record.setApplyAmount(cmd.getApplyAmount());
+		record.setApplyAmount(applyAmount);
 		record.setNeedLevel(needLevel);
 		record.setApproverEmpId(approverEmpId);
-		record.setSnapshotJson(cmd.getSnapshotJson());
+		record.setSnapshotJson(snapshotJson);
 		if (autoPass) {
 			record.setApproveResult(ApprovalResult.PASS.getValue());
 			record.setApproveTime(LocalDateTime.now());
@@ -143,6 +151,51 @@ public class ApprovalServiceImpl implements ApprovalService {
 		catch (DataIntegrityViolationException ex) {
 			// 并发双写：以已存在的待审单兜底，不向调用方抛重复异常
 			ApprovalRecord existing = findPending(cmd.getBizType(), cmd.getBizId());
+			if (existing != null) {
+				return existing.getApprovalNo();
+			}
+			throw ex;
+		}
+
+		logApproval(record, ACTION_APPROVAL_SUBMIT);
+		return record.getApprovalNo();
+	}
+
+	/**
+	 * 跨模块四字段内部提交：以 bizType+bizNo 幂等，落一条待审单并返回审批单号。
+	 * 无申请人信息时以内部调用操作人兜底（缺省 0），不做额度自动核准与审批人指派。
+	 */
+	private String submitInternal(ApprovalSubmitCmd cmd) {
+		ApprovalRecord pending = approvalRecordRepository
+			.findFirstByBizTypeAndBizNoAndApproveResultOrderByIdDesc(cmd.getBizType(), cmd.getBizNo(),
+					APPROVE_PENDING)
+			.orElse(null);
+		if (pending != null) {
+			return pending.getApprovalNo();
+		}
+
+		Long operatorEmpId = OperatorContext.currentEmpId();
+		BigDecimal amount = cmd.getAmount() != null ? cmd.getAmount() : BigDecimal.ZERO;
+		ApprovalRecord record = new ApprovalRecord();
+		record.setApprovalNo(nextApprovalNo());
+		record.setBizType(cmd.getBizType());
+		// 内部契约不携带 bizId，落库占位 0（列 NOT NULL），幂等键为 bizType+bizNo
+		record.setBizId(0L);
+		record.setBizNo(cmd.getBizNo());
+		record.setApplyEmpId(operatorEmpId != null ? operatorEmpId : 0L);
+		record.setApplyAmount(amount);
+		record.setNeedLevel(LEVEL_OVER_QUOTA);
+		record.setApproveResult(APPROVE_PENDING);
+		record.setSnapshotJson(cmd.getReason() == null ? null : JSONUtil.toJsonStr(Map.of("reason", cmd.getReason())));
+
+		try {
+			approvalRecordRepository.save(record);
+		}
+		catch (DataIntegrityViolationException ex) {
+			ApprovalRecord existing = approvalRecordRepository
+				.findFirstByBizTypeAndBizNoAndApproveResultOrderByIdDesc(cmd.getBizType(), cmd.getBizNo(),
+						APPROVE_PENDING)
+				.orElse(null);
 			if (existing != null) {
 				return existing.getApprovalNo();
 			}

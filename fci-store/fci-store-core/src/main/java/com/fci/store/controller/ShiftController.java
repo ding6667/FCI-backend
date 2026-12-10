@@ -47,18 +47,18 @@ public class ShiftController {
     }
 
     @GetMapping("/shifts:current-cashier")
-    @PreAuthorize("hasAuthority('store:cashier-shift')")
+    @PreAuthorize("hasAuthority('store:counter-shift')")
     @Operation(summary = "查询当班收银员")
     public ApiResult<EmployeeVO> currentCashier(
-            @Parameter(description = "收银台ID", example = "1") @RequestParam("counterId") Long counterId,
-            @Parameter(description = "班次日期 yyyy-MM-dd", example = "2026-12-08")
-            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @Parameter(description = "班次时段", example = "早班") @RequestParam("slot") String slot) {
+            @Parameter(description = "收银台ID", example = "1") @RequestParam(value = "counterId", required = false, defaultValue = "1") Long counterId,
+            @Parameter(description = "班次日期 yyyy-MM-dd", example = "2026-12-01")
+            @RequestParam(value = "date", required = false, defaultValue = "2026-12-01") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "班次时段", example = "早班") @RequestParam(value = "slot", required = false, defaultValue = "早班") String slot) {
         return ApiResult.ok(shiftService.currentCashier(counterId, date, slot));
     }
 
     @PostMapping("/shifts/{shiftId}:change")
-    @PreAuthorize("hasAuthority('store:counter-shift')")
+    @PreAuthorize("hasAuthority('store:cashier-shift')")
     @Operation(summary = "换班")
     public ApiResult<Void> changeShift(
             @Parameter(description = "班次ID", example = "1") @PathVariable("shiftId") Long shiftId,

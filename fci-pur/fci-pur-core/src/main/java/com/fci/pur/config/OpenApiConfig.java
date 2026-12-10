@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 /**
- * 采购域 OpenAPI 文档配置（直连 http://localhost:9300/swagger-ui.html）。
+ * 采购域 OpenAPI 文档配置（直连 http://localhost:9301/swagger-ui.html）。
  *
  * @author fci
  */
@@ -27,7 +27,7 @@ public class OpenApiConfig {
 				.description("供应商档案、询价资质、采购订单、到货验收定级与退供索赔接口（REQ-SCM-001~008）")
 				.version("1.0.0"))
 			.servers(List.of(new Server().url("/api/pur").description("API 网关"),
-					new Server().url("http://localhost:9300").description("服务直连")))
+					new Server().url("http://localhost:9301").description("服务直连")))
 			.components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
 				.type(SecurityScheme.Type.HTTP)
 				.scheme("bearer")

@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 员工-角色关联（t_employee_role）。
+ * 员工-角色关联（employee_employee_role）。
  *
  * <p>
  * UK(employee_id, role_id) 保证重复授权幂等。
@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @Entity
-@Table(name = "t_employee_role")
+@Table(name = "employee_employee_role")
 @SQLRestriction("is_deleted = 0")
 public class EmployeeRole extends com.fci.common.entity.AuditEntity implements Serializable {
 

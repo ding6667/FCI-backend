@@ -23,7 +23,7 @@ public class BatchSaveCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotBlank(message = "批次号不能为空")
-	@Schema(description = "批次号＝SKU+入库日期+供应商码+序号", example = "B2026120700001")
+	@Schema(description = "批次号＝SKU+入库日期+供应商码+序号", example = "B20261202001")
 	private String batchNo;
 
 	@NotNull(message = "SKU ID不能为空")
@@ -54,11 +54,11 @@ public class BatchSaveCmd implements Serializable {
 	@Schema(description = "入库量", example = "100.000")
 	private BigDecimal inQty;
 
-	@Schema(description = "生产日期/采摘日期 yyyy-MM-dd", example = "2026-12-05")
+	@Schema(description = "生产日期/采摘日期 yyyy-MM-dd", example = "2026-12-01")
 	private LocalDate productionDate;
 
 	@NotNull(message = "到期日不能为空")
-	@Schema(description = "到期日 yyyy-MM-dd", example = "2026-12-15")
+	@Schema(description = "到期日 yyyy-MM-dd", example = "2026-12-31")
 	private LocalDate expireDate;
 
 }

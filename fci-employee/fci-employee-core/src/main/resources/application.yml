@@ -13,7 +13,7 @@ spring:
   config:
     import: optional:nacos:${spring.application.name}.yaml
   datasource:
-    url: jdbc:mysql://${MYSQL_ADDR:127.0.0.1:3306}/fci_employee?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${MYSQL_ADDR:127.0.0.1:3306}/${MYSQL_DB:fci_retail}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver

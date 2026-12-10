@@ -13,7 +13,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "t_supplier_certificate", schema = "fci_pur")
+@Table(name = "pur_supplier_certificate")
 public class TSupplierCertificate extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

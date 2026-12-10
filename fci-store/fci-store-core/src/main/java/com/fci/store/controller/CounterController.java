@@ -39,7 +39,9 @@ public class CounterController {
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('store:counter')")
     @Operation(summary = "修改收银台")
-    public ApiResult<Void> update(@PathVariable Long id, @RequestBody CounterSaveCmd cmd) {
+    public ApiResult<Void> update(
+            @Parameter(description = "收银台ID", example = "1") @PathVariable Long id,
+            @RequestBody CounterSaveCmd cmd) {
         counterService.update(id, cmd);
         return ApiResult.ok();
     }
@@ -47,7 +49,8 @@ public class CounterController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('store:counter')")
     @Operation(summary = "删除收银台")
-    public ApiResult<Void> delete(@PathVariable Long id) {
+    public ApiResult<Void> delete(
+            @Parameter(description = "收银台ID", example = "1") @PathVariable Long id) {
         counterService.delete(id);
         return ApiResult.ok();
     }
@@ -55,7 +58,8 @@ public class CounterController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('store:counter')")
     @Operation(summary = "查询收银台")
-    public ApiResult<CounterVO> findById(@PathVariable Long id) {
+    public ApiResult<CounterVO> findById(
+            @Parameter(description = "收银台ID", example = "1") @PathVariable Long id) {
         return ApiResult.ok(counterService.findById(id));
     }
 

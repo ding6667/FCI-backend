@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 /**
  * 会员档案与积分实现。
  *
- * <p>积分流水是事实表，{@code t_member.points_balance} 是缓存，更新走余额 CAS 防止并发丢单。</p>
+ * <p>积分流水是事实表，{@code crm_member.points_balance} 是缓存，更新走余额 CAS 防止并发丢单。</p>
  */
 @Service
 @RequiredArgsConstructor

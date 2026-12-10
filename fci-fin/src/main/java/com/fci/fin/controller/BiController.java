@@ -47,7 +47,7 @@ public class BiController {
 	@Operation(summary = "启用指标清单")
 	public ApiResult<List<MetricVO>> activeMetrics(
 			@Parameter(description = "指标类别：SALES/STOCK/WASTE/STOCKOUT/MEMBER/PROFIT", example = "SALES")
-			@RequestParam(required = false) String metricType) {
+			@RequestParam(required = false, defaultValue = "SALES") String metricType) {
 		return ApiResult.ok(biService.listMetrics(metricType));
 	}
 
@@ -69,9 +69,11 @@ public class BiController {
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "经营看板（销售额/毛利/损耗/临期/热销）")
 	public ApiResult<DashboardVO> dashboard(
-			@Parameter(description = "统计日期，空取最近有数据日", example = "2026-12-08")
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate statDate,
-			@Parameter(description = "门店ID，空为全部", example = "1001") @RequestParam(required = false) Long storeId) {
+			@Parameter(description = "统计日期，空取最近有数据日", example = "2026-12-01")
+			@RequestParam(required = false, defaultValue = "2026-12-01")
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate statDate,
+			@Parameter(description = "门店ID，空为全部", example = "1")
+			@RequestParam(required = false, defaultValue = "1") Long storeId) {
 		return ApiResult.ok(biService.dashboard(statDate, storeId));
 	}
 

@@ -1,7 +1,7 @@
 -- ═══════════ PUR 进货与供应商（指导书口径：SCM）═══════════
--- [PUR 进货与供应商] t_supplier | 供应商档案
+-- [PUR 进货与供应商] pur_supplier | 供应商档案
 --   存储：D2 ｜ 数据项：DI-09 ｜ 业务规则：BR-09 BR-08 ｜ 系统用例：UC-PUR-001 UC-PUR-007
-CREATE TABLE `t_supplier` (
+CREATE TABLE `pur_supplier` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `supplier_code` VARCHAR(20) NOT NULL COMMENT '供应商编码',
   `supplier_name` VARCHAR(100) NOT NULL COMMENT '供应商名称',
@@ -25,9 +25,9 @@ CREATE TABLE `t_supplier` (
   KEY `idx_supplier_status` (`coop_status`, `audit_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='供应商档案';
 
--- [PUR 进货与供应商] t_supplier_certificate | 供应商证照与索证记录
+-- [PUR 进货与供应商] pur_supplier_certificate | 供应商证照与索证记录
 --   业务规则：BR-09 ｜ 系统用例：UC-PUR-007
-CREATE TABLE `t_supplier_certificate` (
+CREATE TABLE `pur_supplier_certificate` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `supplier_id` BIGINT NOT NULL COMMENT '供应商ID',
   `cert_type` VARCHAR(30) NOT NULL COMMENT '证照类型（枚举：BUSINESS_LICENSE 营业执照 / FOOD_LICENSE 食品经营许可 / QUARANTINE 检验检疫证明 / NUCLEAR 核酸检测 / IMPORT 报关单 / ORIGIN 产地证明）',
@@ -47,9 +47,9 @@ CREATE TABLE `t_supplier_certificate` (
   KEY `idx_cert_valid_to` (`valid_to`, `verify_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='供应商证照与索证记录';
 
--- [PUR 进货与供应商] t_purchase_order | 采购订单
+-- [PUR 进货与供应商] pur_purchase_order | 采购订单
 --   存储：D2 ｜ 数据结构：DS-06 ｜ 数据项：DI-09 ｜ 业务规则：BR-07 BR-08 BR-12 ｜ 系统用例：UC-PUR-003 UC-PUR-008
-CREATE TABLE `t_purchase_order` (
+CREATE TABLE `pur_purchase_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `po_no` VARCHAR(32) NOT NULL COMMENT '采购单号',
   `supplier_id` BIGINT NOT NULL COMMENT '供应商ID',
@@ -77,9 +77,9 @@ CREATE TABLE `t_purchase_order` (
   KEY `idx_po_status_time` (`status`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单';
 
--- [PUR 进货与供应商] t_purchase_order_item | 采购订单明细
+-- [PUR 进货与供应商] pur_purchase_order_item | 采购订单明细
 --   存储：D2 ｜ 数据结构：DS-06 ｜ 业务规则：BR-08 ｜ 系统用例：UC-PUR-003
-CREATE TABLE `t_purchase_order_item` (
+CREATE TABLE `pur_purchase_order_item` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `po_id` BIGINT NOT NULL COMMENT '采购单ID',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
@@ -99,9 +99,9 @@ CREATE TABLE `t_purchase_order_item` (
   KEY `idx_poi_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单明细';
 
--- [PUR 进货与供应商] t_goods_receipt | 到货验收单
+-- [PUR 进货与供应商] pur_goods_receipt | 到货验收单
 --   存储：D2 D3 ｜ 数据结构：DS-06 ｜ 数据项：DI-05 DI-06 ｜ 业务规则：BR-02 BR-08 BR-09 BR-12 ｜ 系统用例：UC-PUR-005
-CREATE TABLE `t_goods_receipt` (
+CREATE TABLE `pur_goods_receipt` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `receipt_no` VARCHAR(32) NOT NULL COMMENT '验收单号',
   `po_id` BIGINT COMMENT '关联采购单，无单收货为空',
@@ -128,9 +128,9 @@ CREATE TABLE `t_goods_receipt` (
   KEY `idx_receipt_store_time` (`store_id`, `arrive_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='到货验收单';
 
--- [PUR 进货与供应商] t_receipt_item | 验收定级明细
+-- [PUR 进货与供应商] pur_receipt_item | 验收定级明细
 --   存储：D3 ｜ 数据项：DI-05 DI-06 DI-12 ｜ 业务规则：BR-02 BR-08 BR-12 ｜ 系统用例：UC-PUR-005
-CREATE TABLE `t_receipt_item` (
+CREATE TABLE `pur_receipt_item` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `receipt_id` BIGINT NOT NULL COMMENT '验收单ID',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',

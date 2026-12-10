@@ -17,7 +17,7 @@ public class DailySettlementQuery extends PageQuery {
     @Schema(description = "收银台ID", defaultValue = "0", example = "1")
     private Long counterId;
 
-    @Schema(description = "营业日期", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "营业日期", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate bizDate;
 
     @Schema(description = "状态", defaultValue = "0", example = "0")

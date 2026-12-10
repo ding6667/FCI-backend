@@ -23,7 +23,7 @@ public class LicenseExpiryVO {
     @Schema(description = "证照编号", defaultValue = "JY1234567890", example = "JY1234567890")
     private String licenseNo;
 
-    @Schema(description = "到期日", defaultValue = "2026-12-08", example = "2026-12-08")
+    @Schema(description = "到期日", defaultValue = "2026-12-01", example = "2026-12-01")
     private LocalDate validTo;
 
     @Schema(description = "距到期天数（负值表示已过期）", defaultValue = "0", example = "30")

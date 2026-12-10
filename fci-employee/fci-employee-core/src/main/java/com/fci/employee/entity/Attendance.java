@@ -14,7 +14,7 @@ import java.io.Serializable;
 import java.time.LocalDate;
 
 /**
- * 考勤日汇总（t_attendance）。
+ * 考勤日汇总（employee_attendance）。
  *
  * <p>
  * source：1-导入 2-手工 3-补卡；lockedFlag=1 表示已算薪锁定，不允许修正。
@@ -23,7 +23,7 @@ import java.time.LocalDate;
  */
 @Data
 @Entity
-@Table(name = "t_attendance")
+@Table(name = "employee_attendance")
 @SQLRestriction("is_deleted = 0")
 public class Attendance extends com.fci.common.entity.AuditEntity implements Serializable {
 

@@ -13,7 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 角色（t_role）。
+ * 角色（employee_role）。
  *
  * <p>
  * dataScope：ALL-总部 REGION-区域 STORE-本店 SELF-本人；isBuiltin=1 的内置角色禁止删除。
@@ -21,7 +21,7 @@ import java.io.Serializable;
  */
 @Data
 @Entity
-@Table(name = "t_role")
+@Table(name = "employee_role")
 @SQLRestriction("is_deleted = 0")
 public class Role extends com.fci.common.entity.AuditEntity implements Serializable {
 

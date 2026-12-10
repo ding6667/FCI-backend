@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class StoreQuery extends PageQuery {
 
-    @Schema(description = "关键字（门店编码或名称模糊匹配）", defaultValue = "GX001", example = "GX001")
+    @Schema(description = "关键字（门店编码或名称模糊匹配）", defaultValue = "", example = "S001")
     private String keyword;
 
     @Schema(description = "所属区域", defaultValue = "华南", example = "华南")

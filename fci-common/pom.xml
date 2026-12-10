@@ -63,6 +63,18 @@
             <artifactId>hibernate-core</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- provided: 时间反序列化自动配置需要 Jackson，但不向下游（尤其 WebFlux gateway）传递，
+             各服务运行时由 Spring Boot 自带 Jackson。 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <!-- provided: PageQuery 需要 Spring Data 的 Pageable/PageRequest，但不向下游（尤其 WebFlux gateway）传递 Spring Data 栈。 -->
         <dependency>
             <groupId>org.springframework.data</groupId>

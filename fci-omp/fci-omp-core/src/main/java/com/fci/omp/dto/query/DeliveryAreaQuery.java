@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class DeliveryAreaQuery extends PageQuery {
 
-    @Schema(description = "门店ID", defaultValue = "0", example = "1")
+    @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
     @Schema(description = "区域编码", defaultValue = "AREA001", example = "AREA001")

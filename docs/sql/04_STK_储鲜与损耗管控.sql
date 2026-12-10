@@ -1,7 +1,7 @@
 -- ═══════════ STK 储鲜与损耗管控（指导书口径：INV）═══════════
--- [STK 储鲜与损耗管控] t_batch | 库存批次（效期与追溯主键）
+-- [STK 储鲜与损耗管控] stk_batch | 库存批次（效期与追溯主键）
 --   存储：D3 ｜ 数据结构：DS-02 ｜ 数据项：DI-03 DI-04 DI-06 DI-12 ｜ 业务规则：BR-05 BR-11 BR-12 BR-13 BR-14 ｜ 系统用例：UC-STK-001 UC-STK-004 UC-STK-005
-CREATE TABLE `t_batch` (
+CREATE TABLE `stk_batch` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `batch_no` VARCHAR(18) NOT NULL COMMENT '批次号＝SKU+入库日期+供应商码+序号',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
@@ -34,9 +34,9 @@ CREATE TABLE `t_batch` (
   KEY `idx_batch_supplier` (`supplier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存批次（效期与追溯主键）';
 
--- [STK 储鲜与损耗管控] t_inventory | 库存汇总（SKU×门店）
+-- [STK 储鲜与损耗管控] stk_inventory | 库存汇总（SKU×门店）
 --   存储：D3 ｜ 数据结构：DS-02 ｜ 数据项：DI-06 ｜ 业务规则：BR-03 BR-10 BR-18 ｜ 系统用例：UC-STK-002 UC-STK-014
-CREATE TABLE `t_inventory` (
+CREATE TABLE `stk_inventory` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -57,9 +57,9 @@ CREATE TABLE `t_inventory` (
   KEY `idx_inventory_store` (`store_id`, `warn_flag`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存汇总（SKU×门店）';
 
--- [STK 储鲜与损耗管控] t_inventory_lock | 库存锁定与释放记录
+-- [STK 储鲜与损耗管控] stk_inventory_lock | 库存锁定与释放记录
 --   存储：D3 ｜ 数据项：DI-06 ｜ 业务规则：BR-03 BR-11 BR-16 ｜ 系统用例：UC-OMS-002
-CREATE TABLE `t_inventory_lock` (
+CREATE TABLE `stk_inventory_lock` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `lock_no` VARCHAR(32) NOT NULL COMMENT '锁定流水号',
   `order_id` BIGINT NOT NULL COMMENT '订单ID（逻辑外键，高写入表不建物理约束）',
@@ -84,9 +84,9 @@ CREATE TABLE `t_inventory_lock` (
   KEY `idx_lock_batch` (`batch_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存锁定与释放记录';
 
--- [STK 储鲜与损耗管控] t_inventory_log | 库存变动流水（审计与BI数据源）
+-- [STK 储鲜与损耗管控] stk_inventory_log | 库存变动流水（审计与BI数据源）
 --   存储：D3 ｜ 数据项：DI-06 DI-12 ｜ 业务规则：BR-12 ｜ 系统用例：UC-STK-016
-CREATE TABLE `t_inventory_log` (
+CREATE TABLE `stk_inventory_log` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -106,9 +106,9 @@ CREATE TABLE `t_inventory_log` (
   KEY `idx_log_store_time` (`store_id`, `change_type`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存变动流水（审计与BI数据源）';
 
--- [STK 储鲜与损耗管控] t_transfer_order | 库存调拨单
+-- [STK 储鲜与损耗管控] stk_transfer_order | 库存调拨单
 --   存储：D3 ｜ 业务规则：BR-07 BR-10 BR-11 BR-12 ｜ 系统用例：UC-STK-008 UC-STK-013
-CREATE TABLE `t_transfer_order` (
+CREATE TABLE `stk_transfer_order` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `transfer_no` VARCHAR(32) NOT NULL COMMENT '调拨单号',
   `from_store_id` BIGINT NOT NULL COMMENT '调出门店',
@@ -136,9 +136,9 @@ CREATE TABLE `t_transfer_order` (
   KEY `idx_transfer_status` (`status`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存调拨单';
 
--- [STK 储鲜与损耗管控] t_transfer_item | 调拨明细（按批次）
+-- [STK 储鲜与损耗管控] stk_transfer_item | 调拨明细（按批次）
 --   存储：D3 ｜ 数据项：DI-06 ｜ 业务规则：BR-11 BR-12 ｜ 系统用例：UC-STK-008
-CREATE TABLE `t_transfer_item` (
+CREATE TABLE `stk_transfer_item` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `transfer_id` BIGINT NOT NULL COMMENT '调拨单ID',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
@@ -158,9 +158,9 @@ CREATE TABLE `t_transfer_item` (
   KEY `idx_ti_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='调拨明细（按批次）';
 
--- [STK 储鲜与损耗管控] t_stocktake | 盘点单
+-- [STK 储鲜与损耗管控] stk_stocktake | 盘点单
 --   存储：D3 ｜ 业务规则：BR-07 ｜ 系统用例：UC-STK-006
-CREATE TABLE `t_stocktake` (
+CREATE TABLE `stk_stocktake` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stocktake_no` VARCHAR(32) NOT NULL COMMENT '盘点单号',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',
@@ -184,9 +184,9 @@ CREATE TABLE `t_stocktake` (
   KEY `idx_stocktake_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='盘点单';
 
--- [STK 储鲜与损耗管控] t_stocktake_item | 盘点明细
+-- [STK 储鲜与损耗管控] stk_stocktake_item | 盘点明细
 --   存储：D3 ｜ 数据项：DI-06 DI-12 ｜ 业务规则：BR-12 ｜ 系统用例：UC-STK-006
-CREATE TABLE `t_stocktake_item` (
+CREATE TABLE `stk_stocktake_item` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `stocktake_id` BIGINT NOT NULL COMMENT '盘点单ID',
   `sku_id` BIGINT NOT NULL COMMENT 'SKU ID',
@@ -207,9 +207,9 @@ CREATE TABLE `t_stocktake_item` (
   KEY `idx_stki_sku` (`sku_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='盘点明细';
 
--- [STK 储鲜与损耗管控] t_waste_record | 报损与转制果切记录
+-- [STK 储鲜与损耗管控] stk_waste_record | 报损与转制果切记录
 --   存储：D3 ｜ 数据项：DI-12 ｜ 业务规则：BR-05 BR-07 BR-12 BR-14 ｜ 系统用例：UC-STK-007 UC-STK-012
-CREATE TABLE `t_waste_record` (
+CREATE TABLE `stk_waste_record` (
   `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
   `waste_no` VARCHAR(32) NOT NULL COMMENT '报损/转制单号',
   `store_id` BIGINT NOT NULL COMMENT '门店ID',

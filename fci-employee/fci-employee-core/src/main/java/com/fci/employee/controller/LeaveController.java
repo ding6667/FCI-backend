@@ -46,7 +46,7 @@ public class LeaveController {
 	@PostMapping("/{id}:cancel")
 	@Operation(summary = "撤销请假单")
 	public ApiResult<Void> cancel(
-			@Parameter(description = "请假单ID", example = "1001") @PathVariable Long id) {
+			@Parameter(description = "请假单ID", example = "1") @PathVariable Long id) {
 		leaveService.cancel(id);
 		return ApiResult.ok();
 	}
@@ -55,16 +55,16 @@ public class LeaveController {
 	@PreAuthorize("hasAuthority('hr:leave')")
 	@Operation(summary = "请假单分页查询")
 	public ApiResult<PageResult<LeaveVO>> page(
-			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false) Long employeeId,
-			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false) Long storeId,
+			@Parameter(description = "员工ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long employeeId,
+			@Parameter(description = "门店ID（可选）", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
 			@Parameter(description = "状态：0-待审 1-通过 2-驳回 3-撤销（可选）", example = "1")
-			@RequestParam(required = false) Integer status,
-			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-11-23") @RequestParam(required = false)
+			@RequestParam(required = false, defaultValue = "0") Integer status,
+			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-11-27") @RequestParam(required = false)
+			@Parameter(description = "结束日期 yyyy-MM-dd", example = "2026-12-31") @RequestParam(required = false, defaultValue = "2026-12-31")
 			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-			@Parameter(description = "页码", example = "1") @RequestParam(defaultValue = "1") long current,
-			@Parameter(description = "每页条数", example = "10") @RequestParam(defaultValue = "10") long size) {
+			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
+			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size) {
 		return ApiResult.ok(
 				leaveService.pageLeaves(employeeId, storeId, status, startDate, endDate, current, size));
 	}
@@ -73,8 +73,8 @@ public class LeaveController {
 	@Operation(summary = "假期余额查询")
 	public ApiResult<List<LeaveBalanceVO>> balance(
 			@Parameter(description = "员工ID，不传查询本人", example = "1")
-			@RequestParam(required = false) Long employeeId,
-			@Parameter(description = "年度", example = "2026") @RequestParam(required = false) Integer year) {
+			@RequestParam(required = false, defaultValue = "1") Long employeeId,
+			@Parameter(description = "年度", example = "2026") @RequestParam(required = false, defaultValue = "2026") Integer year) {
 		return ApiResult.ok(leaveService.balance(employeeId, year));
 	}
 

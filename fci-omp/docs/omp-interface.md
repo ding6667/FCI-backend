@@ -15,7 +15,7 @@
 | 本模块定位 | 线上商城域：平台档案、平台商品映射、渠道可售量分配、配送范围与时效、购买评价 |
 | 对外形态 | ①REST 动作端点（见 §7，如 `/channels/publish`、`/channels/locks`、`/platform-sku-mappings`、`/platform-orders:resolve`、`/delivery-areas:check`）；②对 STORE/其他模块暴露 Feign 契约 `fci-omp-api`（`sellable`）；③消费 STORE `fci-store-api` 契约 |
 | 服务契约 | **2 个权威服务 + 1 辅助**：`ChannelSyncService`、`PlatformMappingService`，及 `DeliveryAreaService.checkCoverage` 辅助方法 |
-| 契约基线 | 端口 9400，库 `fci_omp`，Feign 契约模块 `fci-omp-api`，实现模块 `fci-omp-core` |
+| 契约基线 | 端口 9400，库 `fci_retail`，Feign 契约模块 `fci-omp-api`，实现模块 `fci-omp-core` |
 | 不在范围 | 不跨服务直连数据库；本次不改 `fci-gateway`；不改 `fci-common`/`fci-security`/`fci-auth`/`fci-employee`/`fci-bom` 下任何文件 |
 
 ---
@@ -55,7 +55,7 @@
 
 | 方法签名 | 关键语义 | 主要错误码 |
 | --- | --- | --- |
-| `Long mapSku(Long platformId, String platformSkuId, Long skuId)` | 建立或更新平台 SKU 与本地 SKU 映射；写 `t_platform_sku_mapping`（`mapping_status=1-已映射`） | `OMP_003` 本地 SKU 不存在 |
+| `Long mapSku(Long platformId, String platformSkuId, Long skuId)` | 建立或更新平台 SKU 与本地 SKU 映射；写 `omp_platform_sku_mapping`（`mapping_status=1-已映射`） | `OMP_003` 本地 SKU 不存在 |
 | `MappingResult resolve(Long platformId, String platformSkuId, Long storeId, BigDecimal platformPrice)` | 平台来单解析：命中只读返回；未命中置 `mapping_status=2-挂起` 并写 `hang_reason`；价差超限挂起。**禁止模糊匹配** | `OMP_004` 平台商品映射缺失；`OMP_005` 平台价差超限 |
 | `List<PriceDiffVO> patrolPriceDiff(Long platformId, Long storeId)` | 平台价与本地标价一致性巡检；只读，输出价差清单，不自动改价 | — |
 
@@ -97,7 +97,7 @@ public interface RemoteOmpService {
 
 - `com.fci.omp.controller.InnerOmpController`，`@RestController @RequestMapping("/inner/omp")`：
   - `@GetMapping("/sellable")` → `public ApiResult<ChannelSellable> sellable(Long skuId, Long storeId, String channel)`；
-  - 查询 `t_channel_alloc`（`@SQLRestriction` 生效），未配置「SKU+门店+渠道」时返回 `ApiResult.ok(null)`。
+  - 查询 `omp_channel_alloc`（`@SQLRestriction` 生效），未配置「SKU+门店+渠道」时返回 `ApiResult.ok(null)`。
 
 > 该端点属 `/inner/**`，由 `fci-security` 自动装配的 `InnerAuthFilter` 保护，业务接口用 `X-User-*` 头识别操作人；只读、无事务、幂等。
 

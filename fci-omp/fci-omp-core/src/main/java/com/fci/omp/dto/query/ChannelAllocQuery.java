@@ -12,10 +12,10 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class ChannelAllocQuery extends PageQuery {
 
-    @Schema(description = "SKU ID", defaultValue = "0", example = "1001")
+    @Schema(description = "SKU ID", defaultValue = "1", example = "1")
     private Long skuId;
 
-    @Schema(description = "门店ID", defaultValue = "0", example = "1")
+    @Schema(description = "门店ID", defaultValue = "1", example = "1")
     private Long storeId;
 
     @Schema(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", defaultValue = "SELF_MP", example = "SELF_MP")

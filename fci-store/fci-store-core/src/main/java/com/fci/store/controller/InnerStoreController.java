@@ -33,21 +33,21 @@ public class InnerStoreController {
     @GetMapping("/brief")
     @Operation(summary = "按 ID 查询门店简报")
     public ApiResult<StoreBrief> brief(
-            @Parameter(description = "门店 ID", example = "1") @RequestParam("id") Long id) {
+            @Parameter(description = "门店 ID", example = "1") @RequestParam(value = "id", required = false, defaultValue = "1") Long id) {
         return ApiResult.ok(storeService.findBrief(id));
     }
 
     @GetMapping("/briefs")
     @Operation(summary = "批量查询门店简报")
     public ApiResult<List<StoreBrief>> briefs(
-            @Parameter(description = "门店 ID 列表", example = "1,2") @RequestParam("ids") List<Long> ids) {
+            @Parameter(description = "门店 ID 列表", example = "1,2") @RequestParam(value = "ids", required = false, defaultValue = "1,2") List<Long> ids) {
         return ApiResult.ok(storeService.findBriefs(ids));
     }
 
     @GetMapping("/delivery")
     @Operation(summary = "按 ID 查询门店配送信息")
     public ApiResult<StoreDelivery> delivery(
-            @Parameter(description = "门店 ID", example = "1") @RequestParam("storeId") Long storeId) {
+            @Parameter(description = "门店 ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId) {
         return ApiResult.ok(storeService.findDelivery(storeId));
     }
 

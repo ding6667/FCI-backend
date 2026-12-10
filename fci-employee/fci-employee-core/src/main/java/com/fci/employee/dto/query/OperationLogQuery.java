@@ -28,13 +28,13 @@ public class OperationLogQuery extends com.fci.common.api.PageQuery {
 	@Schema(description = "目标对象类型", example = "APPROVAL")
 	private String targetType;
 
-	@Schema(description = "目标对象ID", example = "90001")
+	@Schema(description = "目标对象ID", example = "1")
 	private Long targetId;
 
-	@Schema(description = "开始时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-11-20")
+	@Schema(description = "开始时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-12-01")
 	private String startTime;
 
-	@Schema(description = "结束时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-11-27")
+	@Schema(description = "结束时间（含），yyyy-MM-dd 或 yyyy-MM-dd HH:mm:ss", example = "2026-12-31")
 	private String endTime;
 
 }

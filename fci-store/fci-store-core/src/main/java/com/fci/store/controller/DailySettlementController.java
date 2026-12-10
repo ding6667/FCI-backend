@@ -2,10 +2,10 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.DailySettlementQuery;
-import com.fci.store.dto.DailySettlementSaveCmd;
-import com.fci.store.dto.DailySettlementVO;
-import com.fci.store.dto.SettlementReviewCmd;
+import com.fci.store.dto.query.DailySettlementQuery;
+import com.fci.store.dto.cmd.DailySettlementSaveCmd;
+import com.fci.store.dto.vo.DailySettlementVO;
+import com.fci.store.dto.cmd.SettlementReviewCmd;
 import com.fci.store.service.DailySettlementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

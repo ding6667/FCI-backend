@@ -1,9 +1,9 @@
 package com.fci.omp.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.omp.dto.DeliveryAreaQuery;
-import com.fci.omp.dto.DeliveryAreaSaveCmd;
-import com.fci.omp.dto.DeliveryAreaVO;
+import com.fci.omp.dto.query.DeliveryAreaQuery;
+import com.fci.omp.dto.cmd.DeliveryAreaSaveCmd;
+import com.fci.omp.dto.vo.DeliveryAreaVO;
 
 public interface DeliveryAreaService {
 

@@ -42,7 +42,7 @@ CREATE TABLE `t_batch` (
   UNIQUE KEY `uk_batch_batch_no` (`batch_no`),
   KEY `idx_batch_pick` (`sku_id`, `store_id`, `remaining_days`),
   KEY `idx_batch_expiry` (`status`, `expire_date`),
-  KEY `idx_batch_supplier` (`supplier_id`),
+  KEY `idx_batch_supplier` (`supplier_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存批次（效期与追溯主键）';
 
 -- [STK 储鲜与损耗管控] t_inventory | 库存汇总（SKU×门店）
@@ -65,7 +65,7 @@ CREATE TABLE `t_inventory` (
   `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常 1-已删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_inventory_sku_store` (`sku_id`, `store_id`),
-  KEY `idx_inventory_store` (`store_id`, `warn_flag`),
+  KEY `idx_inventory_store` (`store_id`, `warn_flag`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存汇总（SKU×门店）';
 
 -- [STK 储鲜与损耗管控] t_inventory_lock | 库存锁定与释放记录
@@ -146,7 +146,7 @@ CREATE TABLE `t_transfer_order` (
   UNIQUE KEY `uk_transfer_order_transfer_no` (`transfer_no`),
   KEY `idx_transfer_from` (`from_store_id`, `status`),
   KEY `idx_transfer_to` (`to_store_id`, `status`),
-  KEY `idx_transfer_status` (`status`, `create_time`),
+  KEY `idx_transfer_status` (`status`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存调拨单';
 
 -- [STK 储鲜与损耗管控] t_transfer_item | 调拨明细（按批次）
@@ -196,7 +196,7 @@ CREATE TABLE `t_stocktake` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_stocktake_stocktake_no` (`stocktake_no`),
   KEY `idx_stocktake_store` (`store_id`, `plan_date`),
-  KEY `idx_stocktake_status` (`status`),
+  KEY `idx_stocktake_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='盘点单';
 
 -- [STK 储鲜与损耗管控] t_stocktake_item | 盘点明细

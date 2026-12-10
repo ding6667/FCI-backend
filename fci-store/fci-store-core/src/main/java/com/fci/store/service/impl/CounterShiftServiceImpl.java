@@ -2,11 +2,11 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.CashierShiftSaveCmd;
-import com.fci.store.dto.CashierShiftVO;
-import com.fci.store.dto.CounterShiftQuery;
-import com.fci.store.dto.CounterShiftSaveCmd;
-import com.fci.store.dto.CounterShiftVO;
+import com.fci.store.dto.cmd.CashierShiftSaveCmd;
+import com.fci.store.dto.vo.CashierShiftVO;
+import com.fci.store.dto.query.CounterShiftQuery;
+import com.fci.store.dto.cmd.CounterShiftSaveCmd;
+import com.fci.store.dto.vo.CounterShiftVO;
 import com.fci.store.entity.CashierShiftDetail;
 import com.fci.store.entity.CounterShift;
 import com.fci.store.repository.CashierShiftDetailRepository;

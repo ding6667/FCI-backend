@@ -2,8 +2,8 @@ package com.fci.store.service;
 
 import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.dto.StoreDelivery;
-import com.fci.store.dto.LicenseCheckVO;
-import com.fci.store.dto.StoreVO;
+import com.fci.store.dto.vo.LicenseCheckVO;
+import com.fci.store.dto.vo.StoreVO;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

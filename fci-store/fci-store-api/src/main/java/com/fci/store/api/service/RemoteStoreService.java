@@ -6,12 +6,14 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.fci.store.api.StoreFeignInnerConfig;
 import com.fci.store.api.dto.StoreBriefListResponse;
 import com.fci.store.api.dto.StoreBriefResponse;
 import com.fci.store.api.dto.StoreDeliveryResponse;
 
 @FeignClient(contextId = "remoteStoreService", name = "fci-store",
-             path = "/inner/store", url = "${fci.store.base-url}")
+             path = "/inner/store", url = "${fci.store.base-url}",
+             configuration = StoreFeignInnerConfig.class)
 public interface RemoteStoreService {
 
     @GetMapping("/brief")

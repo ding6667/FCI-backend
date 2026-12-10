@@ -1,7 +1,7 @@
 package com.fci.omp.service;
 
-import com.fci.omp.dto.MappingResult;
-import com.fci.omp.dto.PriceDiffVO;
+import com.fci.omp.dto.vo.MappingResult;
+import com.fci.omp.dto.vo.PriceDiffVO;
 
 import java.math.BigDecimal;
 import java.util.List;

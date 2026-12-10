@@ -21,8 +21,8 @@ spring:
 fci:
   jwt:
     issuer: fci
-    access-ttl: PT30M
-    refresh-ttl: P7D
+    access-ttl: P30D
+    refresh-ttl: P30D
   security:
     keystore-path: ${FCI_KEY_DIR:./keys}
   inner:

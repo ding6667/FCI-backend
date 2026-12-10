@@ -1,8 +1,8 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.CertificateSaveCmd;
-import com.fci.employee.dto.CertificateVO;
+import com.fci.employee.dto.cmd.CertificateSaveCmd;
+import com.fci.employee.dto.vo.CertificateVO;
 import com.fci.employee.service.CertificateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

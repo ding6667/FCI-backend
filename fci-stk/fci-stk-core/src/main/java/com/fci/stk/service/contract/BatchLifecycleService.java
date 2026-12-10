@@ -31,7 +31,7 @@ public interface BatchLifecycleService {
 	/**
 	 * 批次正/反向追溯（BR-12）：本地批次 + fci-pur 反查验收单、采购单、供应商摘要。
 	 */
-	com.fci.stk.dto.BatchTraceVO traceBatch(String batchNo);
+	com.fci.stk.dto.vo.BatchTraceVO traceBatch(String batchNo);
 
 	/**
 	 * 批次关联订单清单（召回用，BR-12）。

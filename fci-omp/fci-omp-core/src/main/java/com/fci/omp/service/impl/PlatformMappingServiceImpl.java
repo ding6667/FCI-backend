@@ -1,8 +1,8 @@
 package com.fci.omp.service.impl;
 
 import com.fci.common.exception.BizException;
-import com.fci.omp.dto.MappingResult;
-import com.fci.omp.dto.PriceDiffVO;
+import com.fci.omp.dto.vo.MappingResult;
+import com.fci.omp.dto.vo.PriceDiffVO;
 import com.fci.omp.entity.PlatformSkuMapping;
 import com.fci.omp.repository.PlatformSkuMappingRepository;
 import com.fci.omp.security.OperatorContext;

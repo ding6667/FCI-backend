@@ -5,10 +5,10 @@ import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.pur.api.SupplierQualificationVO;
 import com.fci.pur.constant.PurConstants;
-import com.fci.pur.dto.CertificateSaveCmd;
-import com.fci.pur.dto.SupplierCertificateVO;
-import com.fci.pur.dto.SupplierSaveCmd;
-import com.fci.pur.dto.SupplierVO;
+import com.fci.pur.dto.cmd.CertificateSaveCmd;
+import com.fci.pur.dto.cmd.SupplierSaveCmd;
+import com.fci.pur.dto.vo.SupplierCertificateVO;
+import com.fci.pur.dto.vo.SupplierVO;
 import com.fci.pur.entity.TSupplier;
 import com.fci.pur.entity.TSupplierCertificate;
 import com.fci.pur.repository.SupplierCertificateRepository;
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -52,10 +52,10 @@ public class SupplierServiceImpl implements SupplierService {
 				throw new BizException(ErrorCode.COMMON_409, "供应商编码已存在：" + cmd.getSupplierCode());
 			});
 			supplier = new TSupplier();
-			Instant now = Instant.now();
+			LocalDateTime now = LocalDateTime.now();
 			supplier.setCreateTime(now);
 			supplier.setUpdateTime(now);
-			supplier.setIsDeleted((byte) 0);
+			supplier.setIsDeleted(0);
 		}
 		else {
 			supplier = supplierRepository.findById(cmd.getId())
@@ -147,10 +147,10 @@ public class SupplierServiceImpl implements SupplierService {
 		TSupplierCertificate certificate;
 		if (cmd.getId() == null) {
 			certificate = new TSupplierCertificate();
-			Instant now = Instant.now();
+			LocalDateTime now = LocalDateTime.now();
 			certificate.setCreateTime(now);
 			certificate.setUpdateTime(now);
-			certificate.setIsDeleted((byte) 0);
+			certificate.setIsDeleted(0);
 		}
 		else {
 			certificate = certificateRepository.findById(cmd.getId())

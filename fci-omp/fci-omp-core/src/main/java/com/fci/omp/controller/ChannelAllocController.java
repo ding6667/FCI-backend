@@ -2,9 +2,9 @@ package com.fci.omp.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.omp.dto.ChannelAllocQuery;
-import com.fci.omp.dto.ChannelAllocSaveCmd;
-import com.fci.omp.dto.ChannelAllocVO;
+import com.fci.omp.dto.query.ChannelAllocQuery;
+import com.fci.omp.dto.cmd.ChannelAllocSaveCmd;
+import com.fci.omp.dto.vo.ChannelAllocVO;
 import com.fci.omp.service.ChannelAllocService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

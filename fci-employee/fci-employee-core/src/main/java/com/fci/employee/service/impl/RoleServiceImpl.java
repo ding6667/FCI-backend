@@ -5,10 +5,10 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.fci.employee.constant.EmployeeConstants;
 import com.fci.common.exception.ErrorCode;
-import com.fci.employee.dto.OperationLogCmd;
-import com.fci.employee.dto.PageData;
-import com.fci.employee.dto.RoleSaveCmd;
-import com.fci.employee.dto.RoleVO;
+import com.fci.employee.dto.cmd.OperationLogCmd;
+import com.fci.common.api.PageResult;
+import com.fci.employee.dto.cmd.RoleSaveCmd;
+import com.fci.employee.dto.vo.RoleVO;
 import com.fci.employee.entity.Permission;
 import com.fci.employee.entity.Role;
 import com.fci.employee.entity.RolePermission;
@@ -69,7 +69,7 @@ public class RoleServiceImpl implements RoleService {
 	private final OperationLogService operationLogService;
 
 	@Override
-	public PageData<RoleVO> pageRoles(long current, long size, String roleName, String roleCode) {
+	public PageResult<RoleVO> pageRoles(long current, long size, String roleName, String roleCode) {
 		Specification<Role> spec = (root, query, cb) -> {
 			List<Predicate> predicates = new ArrayList<>();
 			if (StrUtil.isNotBlank(roleName)) {
@@ -83,7 +83,8 @@ public class RoleServiceImpl implements RoleService {
 		PageRequest pageable = PageRequest.of((int) Math.max(current - 1, 0),
 				(int) (size <= 0 ? 10 : size), Sort.by(Sort.Direction.ASC, "id"));
 		Page<Role> result = roleRepository.findAll(spec, pageable);
-		return PageData.of(result, toRoleVOs(result.getContent()));
+		return PageResult.of(toRoleVOs(result.getContent()), result.getTotalElements(), result.getNumber() + 1,
+				result.getSize());
 	}
 
 	@Override

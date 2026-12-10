@@ -1,7 +1,7 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.ShiftSaveCmd;
-import com.fci.employee.dto.ShiftVO;
+import com.fci.employee.dto.cmd.ShiftSaveCmd;
+import com.fci.employee.dto.vo.ShiftVO;
 
 import java.util.List;
 

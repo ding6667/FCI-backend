@@ -2,7 +2,9 @@ package com.fci.stk.service.contract;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.TransferApplyCmd;
+import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.service.RemoteStoreService;
+import com.fci.stk.dto.cmd.TransferApplyCmd;
 import com.fci.stk.entity.TBatch;
 import com.fci.stk.entity.TInventory;
 import com.fci.stk.entity.TInventoryLog;
@@ -19,9 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -71,6 +72,8 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 
 	private final InventoryLogRepository inventoryLogRepository;
 
+	private final RemoteStoreService remoteStoreService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String applyTransfer(TransferApplyCmd cmd) {
@@ -78,6 +81,8 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		if (applyEmpId == null) {
 			throw new BizException(ErrorCode.COMMON_401, "未登录，无法确定申请人");
 		}
+		requireStore(cmd.getFromStoreId());
+		requireStore(cmd.getToStoreId());
 		BigDecimal totalApply = BigDecimal.ZERO;
 		for (TransferApplyCmd.TransferApplyItem item : cmd.getItems()) {
 			TBatch batch = batchRepository.findById(item.getBatchId())
@@ -88,14 +93,13 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			}
 			// TRF_002：效期须足以支撑调拨（BR-11），截止时间由申请方给出
 			if (cmd.getDeadline() != null
-					&& batch.getExpireDate().isBefore(LocalDate.ofInstant(cmd.getDeadline(),
-							ZoneDefaults.ZONE))) {
+					&& batch.getExpireDate().isBefore(cmd.getDeadline().toLocalDate())) {
 				throw new BizException("TRF_002", "批次效期不允许调拨，批次：" + batch.getBatchNo());
 			}
 			totalApply = totalApply.add(item.getApplyQty());
 		}
 
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TTransferOrder order = new TTransferOrder();
 		order.setTransferNo("TF" + LocalDate.now().format(TRANSFER_NO_FMT)
 				+ String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
@@ -115,7 +119,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		order.setStatus(STATUS_PENDING_APPROVAL);
 		order.setCreateTime(now);
 		order.setUpdateTime(now);
-		order.setIsDeleted((byte) 0);
+		order.setIsDeleted(0);
 		transferOrderRepository.save(order);
 
 		for (TransferApplyCmd.TransferApplyItem item : cmd.getItems()) {
@@ -131,7 +135,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			detail.setCostPrice(batch.getCostPrice());
 			detail.setCreateTime(now);
 			detail.setUpdateTime(now);
-			detail.setIsDeleted((byte) 0);
+			detail.setIsDeleted(0);
 			transferItemRepository.save(detail);
 		}
 		return order.getTransferNo();
@@ -146,7 +150,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		}
 		// TODO(employee 审批中心)：审批人额度校验（BR-07）与审批单状态回写为 TODO 占位
 		order.setStatus(pass ? STATUS_WAIT_OUT : STATUS_REJECTED);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(LocalDateTime.now());
 		transferOrderRepository.save(order);
 	}
 
@@ -158,7 +162,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			// TRF_004：状态不允许出库
 			throw new BizException("TRF_004", "状态不允许出库：" + order.getStatus());
 		}
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		BigDecimal totalOut = BigDecimal.ZERO;
 		for (TTransferItem item : transferItemRepository.findByTransferOrder_Id(order.getId())) {
 			TBatch batch = item.getBatch();
@@ -196,7 +200,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			// TRF_005：实收超过实发
 			throw new BizException("TRF_005", "实收超过实发：实收 " + actual + "，实发 " + expected);
 		}
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		// 调入店按实收整体入账（批次级明细分摊以首位批次承接，差异行转差异处理）
 		BigDecimal diff = expected.subtract(actual);
 		for (TTransferItem item : transferItemRepository.findByTransferOrder_Id(order.getId())) {
@@ -229,7 +233,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 				created.setCostPrice(sourceBatch.getCostPrice());
 				created.setCreateTime(now);
 				created.setUpdateTime(now);
-				created.setIsDeleted((byte) 0);
+				created.setIsDeleted(0);
 				return created;
 			});
 		targetBatch.setInQty(targetBatch.getInQty().add(actual));
@@ -253,7 +257,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 				created.setVersion(0);
 				created.setCreateTime(now);
 				created.setUpdateTime(now);
-				created.setIsDeleted((byte) 0);
+				created.setIsDeleted(0);
 				return created;
 			});
 		inventory.setWarehouseQty(inventory.getWarehouseQty().add(actual));
@@ -285,8 +289,15 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		}
 		// TODO(employee 审批中心)：差异处置（1-报损 2-向承运索赔 3-调整入库 4-追查）超额度须审批
 		order.setStatus(STATUS_CLOSED);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(LocalDateTime.now());
 		transferOrderRepository.save(order);
+	}
+
+	private void requireStore(Long storeId) {
+		StoreBriefResponse resp = remoteStoreService.brief(storeId);
+		if (resp == null || resp.data() == null) {
+			throw new BizException("TRF_004", "调拨门店不存在");
+		}
 	}
 
 	private TTransferOrder requireTransfer(String transferNo) {
@@ -307,7 +318,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		log.setRefNo(refNo);
 		log.setOperatorEmpId(operatorEmpId);
 		log.setRemark(remark);
-		log.setCreateTime(Instant.now());
+		log.setCreateTime(LocalDateTime.now());
 		inventoryLogRepository.save(log);
 	}
 

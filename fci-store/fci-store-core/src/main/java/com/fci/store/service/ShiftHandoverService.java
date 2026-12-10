@@ -1,10 +1,10 @@
 package com.fci.store.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.HandoverConfirmCmd;
-import com.fci.store.dto.ShiftHandoverQuery;
-import com.fci.store.dto.ShiftHandoverSaveCmd;
-import com.fci.store.dto.ShiftHandoverVO;
+import com.fci.store.dto.cmd.HandoverConfirmCmd;
+import com.fci.store.dto.query.ShiftHandoverQuery;
+import com.fci.store.dto.cmd.ShiftHandoverSaveCmd;
+import com.fci.store.dto.vo.ShiftHandoverVO;
 
 /**
  * 交接班登记与确认。

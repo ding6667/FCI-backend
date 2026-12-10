@@ -2,10 +2,10 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.StocktakeItemCmd;
-import com.fci.stk.dto.StocktakeItemVO;
-import com.fci.stk.dto.StocktakeSaveCmd;
-import com.fci.stk.dto.StocktakeVO;
+import com.fci.stk.dto.cmd.StocktakeItemCmd;
+import com.fci.stk.dto.vo.StocktakeItemVO;
+import com.fci.stk.dto.cmd.StocktakeSaveCmd;
+import com.fci.stk.dto.vo.StocktakeVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.StocktakeItemRepository;
 import com.fci.stk.repository.StocktakeRepository;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -42,7 +42,7 @@ public class StocktakeServiceImpl implements StocktakeService {
 		stocktakeRepository.findByStocktakeNo(cmd.getStocktakeNo())
 				.ifPresent(existing -> { throw new BizException(ErrorCode.COMMON_400, "盘点单号已存在"); });
 
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TStocktake stocktake = new TStocktake();
 		stocktake.setStocktakeNo(cmd.getStocktakeNo());
 		stocktake.setStoreId(cmd.getStoreId());
@@ -55,7 +55,7 @@ public class StocktakeServiceImpl implements StocktakeService {
 		stocktake.setStatus((byte) 0);
 		stocktake.setCreateTime(now);
 		stocktake.setUpdateTime(now);
-		stocktake.setIsDeleted((byte) 0);
+		stocktake.setIsDeleted(0);
 		stocktakeRepository.save(stocktake);
 
 		// 明细逐条保存，差异量＝实盘-账面，差异金额按批次成本折算
@@ -81,7 +81,7 @@ public class StocktakeServiceImpl implements StocktakeService {
 			item.setReason(itemCmd.getReason());
 			item.setCreateTime(now);
 			item.setUpdateTime(now);
-			item.setIsDeleted((byte) 0);
+			item.setIsDeleted(0);
 			stocktakeItemRepository.save(item);
 			stocktake.getStocktakeItems().add(item);
 			if (diffQty.signum() != 0) {

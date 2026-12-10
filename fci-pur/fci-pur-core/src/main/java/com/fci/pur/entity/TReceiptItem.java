@@ -1,5 +1,6 @@
 package com.fci.pur.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,13 +9,12 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_receipt_item", schema = "fci_pur")
-public class TReceiptItem {
+public class TReceiptItem extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -70,19 +70,5 @@ public class TReceiptItem {
     @Size(max = 30)
     @Column(name = "issue_type", length = 30)
     private String issueType;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

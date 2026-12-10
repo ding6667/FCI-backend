@@ -39,4 +39,10 @@ public interface RemoteStkBatchService {
 	java.util.Map<String, Object> getInventory(@RequestParam("skuId") Long skuId,
 			@RequestParam("storeId") Long storeId);
 
+	/**
+	 * 按门店查询全部 SKU 库存（补货建议 REQ-SCM-001 引用）。
+	 */
+	@GetMapping("/inner/stk/inventory/by-store")
+	java.util.List<InventoryItem> listByStore(@RequestParam("storeId") Long storeId);
+
 }

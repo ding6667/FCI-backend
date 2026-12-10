@@ -1,7 +1,7 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.CertificateSaveCmd;
-import com.fci.employee.dto.CertificateVO;
+import com.fci.employee.dto.cmd.CertificateSaveCmd;
+import com.fci.employee.dto.vo.CertificateVO;
 
 import java.time.LocalDate;
 import java.util.List;

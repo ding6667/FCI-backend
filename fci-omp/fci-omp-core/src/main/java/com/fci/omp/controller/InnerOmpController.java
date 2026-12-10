@@ -8,9 +8,12 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.math.BigDecimal;
 
 /**
  * OMP 域内部只读接口，供其他模块经 Feign 查询渠道对外可售量。
@@ -32,5 +35,22 @@ public class InnerOmpController {
             @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId,
             @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "SELF_MP") @RequestParam("channel") String channel) {
         return ApiResult.ok(channelAllocService.findSellable(skuId, storeId, channel));
+    }
+
+    @GetMapping("/channel/ratio")
+    @Operation(summary = "查询渠道分配比例")
+    public BigDecimal channelRatio(
+            @Parameter(description = "SKU ID", example = "1001") @RequestParam("skuId") Long skuId,
+            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId,
+            @Parameter(description = "渠道（POS/SELF_MP/MEITUAN/ELEME/DOUYIN）", example = "SELF_MP") @RequestParam("channel") String channel) {
+        return channelAllocService.channelRatio(skuId, storeId, channel);
+    }
+
+    @PostMapping("/off-shelf")
+    @Operation(summary = "停售下架该 SKU 在门店的全部渠道分配")
+    public void offShelf(
+            @Parameter(description = "SKU ID", example = "1001") @RequestParam("skuId") Long skuId,
+            @Parameter(description = "门店ID", example = "1") @RequestParam("storeId") Long storeId) {
+        channelAllocService.offShelf(skuId, storeId);
     }
 }

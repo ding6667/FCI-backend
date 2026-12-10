@@ -1,6 +1,6 @@
 package com.fci.stk.service.contract;
 
-import com.fci.stk.dto.TransferApplyCmd;
+import com.fci.stk.dto.cmd.TransferApplyCmd;
 
 /**
  * 调拨工作流契约：接口契约文档《架构图与接口设计》§2.3 TransferService 方法级契约

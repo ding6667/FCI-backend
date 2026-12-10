@@ -3,6 +3,7 @@ package com.fci.stk.controller;
 
 import com.fci.stk.api.BatchCreateCmd;
 import com.fci.stk.api.BatchSummaryVO;
+import com.fci.stk.api.InventoryItem;
 import com.fci.stk.api.StockAdjustCmd;
 import com.fci.stk.entity.TInventory;
 import com.fci.stk.repository.InventoryRepository;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -70,5 +72,14 @@ public class InnerStkController {
 		return data;
 	}
 
+	@GetMapping("/inner/stk/inventory/by-store")
+	@Operation(summary = "按门店查询全部 SKU 库存（补货建议引用）")
+	public List<InventoryItem> listByStore(@RequestParam("storeId") Long storeId) {
+		return inventoryRepository.findByStoreId(storeId)
+			.stream()
+			.map(inventory -> new InventoryItem(inventory.getSkuId(),
+					inventory.getShelfQty().subtract(inventory.getFrozenQty()), inventory.getSafetyQty()))
+			.toList();
+	}
 
 }

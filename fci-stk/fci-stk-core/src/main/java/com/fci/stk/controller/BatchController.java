@@ -1,8 +1,8 @@
 package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.stk.dto.BatchSaveCmd;
-import com.fci.stk.dto.BatchVO;
+import com.fci.stk.dto.cmd.BatchSaveCmd;
+import com.fci.stk.dto.vo.BatchVO;
 import com.fci.stk.service.BatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

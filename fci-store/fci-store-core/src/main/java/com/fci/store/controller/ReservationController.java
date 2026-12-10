@@ -2,10 +2,10 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.ReservationQuery;
-import com.fci.store.dto.ReservationSaveCmd;
-import com.fci.store.dto.ReservationVO;
-import com.fci.store.dto.ReservationVerifyCmd;
+import com.fci.store.dto.query.ReservationQuery;
+import com.fci.store.dto.cmd.ReservationSaveCmd;
+import com.fci.store.dto.vo.ReservationVO;
+import com.fci.store.dto.cmd.ReservationVerifyCmd;
 import com.fci.store.service.ReservationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

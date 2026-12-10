@@ -2,10 +2,10 @@ package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.stk.api.BatchSummaryVO;
-import com.fci.stk.dto.BatchTraceVO;
-import com.fci.stk.dto.LockResult;
-import com.fci.stk.dto.TransferApplyCmd;
-import com.fci.stk.dto.WasteRecordSaveCmd;
+import com.fci.stk.dto.vo.BatchTraceVO;
+import com.fci.stk.dto.vo.LockResult;
+import com.fci.stk.dto.cmd.TransferApplyCmd;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
 import com.fci.stk.service.contract.BatchLifecycleService;
 import com.fci.stk.service.contract.StockContractService;
 import com.fci.stk.service.contract.TransferWorkflowService;

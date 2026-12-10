@@ -2,10 +2,10 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.HandoverConfirmCmd;
-import com.fci.store.dto.ShiftHandoverQuery;
-import com.fci.store.dto.ShiftHandoverSaveCmd;
-import com.fci.store.dto.ShiftHandoverVO;
+import com.fci.store.dto.cmd.HandoverConfirmCmd;
+import com.fci.store.dto.query.ShiftHandoverQuery;
+import com.fci.store.dto.cmd.ShiftHandoverSaveCmd;
+import com.fci.store.dto.vo.ShiftHandoverVO;
 import com.fci.store.service.ShiftHandoverService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

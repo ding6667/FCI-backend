@@ -1,13 +1,14 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.pur.constant.PurConstants;
-import com.fci.pur.dto.PoCreateCmd;
-import com.fci.pur.dto.PoItemCmd;
-import com.fci.pur.dto.PoItemVO;
-import com.fci.pur.dto.PurchaseOrderVO;
+import com.fci.pur.dto.cmd.PoCreateCmd;
+import com.fci.pur.dto.cmd.PoItemCmd;
+import com.fci.pur.dto.vo.PoItemVO;
+import com.fci.pur.dto.vo.PurchaseOrderVO;
 import com.fci.pur.entity.TGoodsReceipt;
 import com.fci.pur.entity.TPurchaseOrder;
 import com.fci.pur.entity.TPurchaseOrderItem;
@@ -18,6 +19,10 @@ import com.fci.pur.repository.PurchaseOrderRepository;
 import com.fci.pur.repository.SupplierRepository;
 import com.fci.pur.security.OperatorContext;
 import com.fci.pur.service.PurchaseOrderService;
+import com.fci.stk.api.InventoryItem;
+import com.fci.stk.api.RemoteStkBatchService;
+import com.fci.store.api.dto.StoreBriefResponse;
+import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -26,7 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -51,6 +56,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 	private final SupplierRepository supplierRepository;
 
 	private final GoodsReceiptRepository goodsReceiptRepository;
+
+	private final RemoteStoreService remoteStoreService;
+
+	private final RemoteStkBatchService remoteStkBatchService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -86,7 +95,11 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
 		// BR-07：金额超授权额度须先审批（PUR_002）。审批中心对接 employee 审批中心，TODO 占位：
 		//   审批额度查询与提交审批走 RemoteEmployeeService，接口就绪前以 approvalId 透传保存。
-		// TODO(STORE 门店域)：校验 storeId 存在且营业中
+		// R2：校验收货门店存在（PUR_004）
+		StoreBriefResponse storeResp = remoteStoreService.brief(cmd.getStoreId());
+		if (storeResp == null || storeResp.data() == null) {
+			throw new BizException("PUR_004", "收货门店不存在");
+		}
 		Long creatorEmpId = OperatorContext.currentEmpId();
 		if (creatorEmpId == null) {
 			throw new BizException(ErrorCode.COMMON_401, "未登录，无法确定创建人");
@@ -108,10 +121,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		order.setApprovalId(cmd.getApprovalId());
 		order.setCreatorEmpId(creatorEmpId);
 		order.setStatus(PurConstants.PO_DRAFT);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		order.setCreateTime(now);
 		order.setUpdateTime(now);
-		order.setIsDeleted((byte) 0);
+		order.setIsDeleted(0);
 		purchaseOrderRepository.save(order);
 
 		List<TPurchaseOrderItem> items = new ArrayList<>();
@@ -128,7 +141,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 			item.setRejectedQty(BigDecimal.ZERO);
 			item.setCreateTime(now);
 			item.setUpdateTime(now);
-			item.setIsDeleted((byte) 0);
+			item.setIsDeleted(0);
 			items.add(item);
 		}
 		purchaseOrderItemRepository.saveAll(items);
@@ -143,7 +156,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 			throw new BizException(ErrorCode.COMMON_409, "当前状态不允许下达：" + order.getStatus());
 		}
 		order.setStatus(PurConstants.PO_RELEASED);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(LocalDateTime.now());
 		purchaseOrderRepository.save(order);
 	}
 
@@ -160,7 +173,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		}
 		order.setStatus(PurConstants.PO_CLOSED);
 		order.setCancelReason(reason);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(LocalDateTime.now());
 		purchaseOrderRepository.save(order);
 	}
 
@@ -173,7 +186,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		}
 		order.setStatus(PurConstants.PO_VOIDED);
 		order.setCancelReason(reason);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(LocalDateTime.now());
 		purchaseOrderRepository.save(order);
 	}
 
@@ -184,7 +197,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 	}
 
 	@Override
-	public Page<PurchaseOrderVO> list(Byte status, Long storeId, Long supplierId, int page, int size) {
+	public PageResult<PurchaseOrderVO> list(Byte status, Long storeId, Long supplierId, int page, int size) {
 		PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(size, 1),
 				Sort.by(Sort.Direction.DESC, "createTime"));
 		Page<TPurchaseOrder> data;
@@ -200,19 +213,28 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		else {
 			data = purchaseOrderRepository.findAll(pageRequest);
 		}
-		return data.map(this::toVO);
+		Page<PurchaseOrderVO> mapped = data.map(this::toVO);
+		return PageResult.of(mapped.getContent(), mapped.getTotalElements(), mapped.getNumber() + 1, mapped.getSize());
 	}
 
 	@Override
 	public List<String> suggestReplenish(Long storeId) {
-		// TODO(STK 库存域)：补货建议需要 fci-stk 提供「SKU×门店可用量与安全余量」查询接口；
 		// TODO(ART 商品域)：近 7 日/同期销量与季节系数因子；
 		// TODO(STORE 门店域)：天气与活动系数。
-		// 接口就绪前返回空清单，见 fci-pur/docs/api-contract.md REQ-SCM-001 小节。
 		if (storeId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "门店ID不能为空");
 		}
-		return List.of();
+		List<InventoryItem> inv = remoteStkBatchService.listByStore(storeId);
+		List<String> suggestions = new ArrayList<>();
+		for (InventoryItem item : inv) {
+			if (item == null || item.availableQty() == null || item.safetyQty() == null) {
+				continue;
+			}
+			if (item.availableQty().compareTo(item.safetyQty()) < 0) {
+				suggestions.add("skuId=" + item.skuId() + ",可用=" + item.availableQty() + ",安全=" + item.safetyQty());
+			}
+		}
+		return suggestions;
 	}
 
 	private TPurchaseOrder requirePo(String poNo) {

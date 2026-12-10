@@ -7,13 +7,13 @@ import com.fci.employee.security.OperatorContext;
 import com.fci.employee.constant.EmployeeCacheKey;
 import com.fci.employee.constant.EmployeeConstants;
 import com.fci.common.exception.ErrorCode;
-import com.fci.employee.dto.EmployeeQuery;
-import com.fci.employee.dto.EmployeeSaveCmd;
-import com.fci.employee.dto.EmployeeVO;
-import com.fci.employee.dto.LoginResult;
-import com.fci.employee.dto.OperationLogCmd;
-import com.fci.employee.dto.PageData;
-import com.fci.employee.dto.RoleVO;
+import com.fci.employee.dto.query.EmployeeQuery;
+import com.fci.employee.dto.cmd.EmployeeSaveCmd;
+import com.fci.employee.dto.vo.EmployeeVO;
+import com.fci.employee.dto.vo.LoginResult;
+import com.fci.employee.dto.cmd.OperationLogCmd;
+import com.fci.common.api.PageResult;
+import com.fci.employee.dto.vo.RoleVO;
 import com.fci.employee.entity.ApprovalRecord;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.entity.EmployeeRole;
@@ -203,7 +203,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 	}
 
 	@Override
-	public PageData<EmployeeVO> pageEmployees(EmployeeQuery query) {
+	public PageResult<EmployeeVO> pageEmployees(EmployeeQuery query) {
 		long current = query.getCurrent() <= 0 ? 1 : query.getCurrent();
 		long size = query.getSize() <= 0 ? 10 : query.getSize();
 		DataScopeHelper.DataScope scope = resolveDataScope();
@@ -212,7 +212,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 				Sort.by(Sort.Direction.DESC, "id"));
 
 		Page<Employee> result = employeeRepository.findAll(specification, pageable);
-		return PageData.of(result, toEmployeeVOs(result.getContent()));
+		return PageResult.of(toEmployeeVOs(result.getContent()), result.getTotalElements(), result.getNumber() + 1,
+				result.getSize());
 	}
 
 	@Override

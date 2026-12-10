@@ -1,7 +1,7 @@
 package com.fci.stk.service.contract;
 
-import com.fci.stk.dto.LockResult;
-import com.fci.stk.dto.WasteRecordSaveCmd;
+import com.fci.stk.dto.vo.LockResult;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
 
 import java.math.BigDecimal;
 import java.util.List;

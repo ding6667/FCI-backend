@@ -1,8 +1,8 @@
 package com.fci.store.service;
 
-import com.fci.store.dto.LicenseExpiryVO;
-import com.fci.store.dto.StoreLicenseSaveCmd;
-import com.fci.store.dto.StoreLicenseVO;
+import com.fci.store.dto.vo.LicenseExpiryVO;
+import com.fci.store.dto.cmd.StoreLicenseSaveCmd;
+import com.fci.store.dto.vo.StoreLicenseVO;
 
 import java.util.List;
 

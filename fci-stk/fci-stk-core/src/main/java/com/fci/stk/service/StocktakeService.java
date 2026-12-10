@@ -1,7 +1,7 @@
 package com.fci.stk.service;
 
-import com.fci.stk.dto.StocktakeSaveCmd;
-import com.fci.stk.dto.StocktakeVO;
+import com.fci.stk.dto.cmd.StocktakeSaveCmd;
+import com.fci.stk.dto.vo.StocktakeVO;
 
 import java.util.List;
 

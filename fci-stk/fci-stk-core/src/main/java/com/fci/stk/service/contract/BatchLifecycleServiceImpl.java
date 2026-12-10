@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.stk.api.BatchSummaryVO;
-import com.fci.stk.dto.BatchTraceVO;
+import com.fci.stk.dto.vo.BatchTraceVO;
 import com.fci.pur.api.PurchaseOrderSummaryVO;
 import com.fci.pur.api.ReceiptSummaryVO;
 import com.fci.pur.api.RemotePurchaseService;
@@ -16,11 +16,15 @@ import com.fci.stk.repository.InventoryLockRepository;
 import com.fci.stk.repository.InventoryLogRepository;
 import com.fci.stk.repository.StocktakeItemRepository;
 import cn.hutool.json.JSONUtil;
+import com.fci.omp.api.service.RemoteOmpService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -33,6 +37,7 @@ import java.util.Map;
  * @author fci
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 
@@ -53,6 +58,8 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 	private final StocktakeItemRepository stocktakeItemRepository;
 
 	private final RemotePurchaseService remotePurchaseService;
+
+	private final RemoteOmpService remoteOmpService;
 
 	@Override
 	public List<BatchSummaryVO> listByExpiry(Long skuId, Long storeId) {
@@ -88,7 +95,7 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 			if (batch.getRemainingDays() != remaining || batch.getNearExpiryFlag() != flag) {
 				batch.setRemainingDays(remaining);
 				batch.setNearExpiryFlag(flag);
-				batch.setUpdateTime(Instant.now());
+				batch.setUpdateTime(LocalDateTime.now());
 				if (flag == 1 && batch.getStatus() == STATUS_IN_STOCK) {
 					batch.setStatus(STATUS_NEAR_EXPIRY);
 				}
@@ -155,9 +162,29 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 			throw new BizException("BAT_002", "批次状态不允许停售：" + batch.getStatus());
 		}
 		batch.setStatus(STATUS_STOP_SALE);
-		batch.setUpdateTime(Instant.now());
+		batch.setUpdateTime(LocalDateTime.now());
 		batchRepository.save(batch);
-		// TODO(OMP 渠道域)：停售触发渠道下架（BR-18 保守下发），经渠道同步服务为 TODO 占位
+		// BR-18 保守下发：主事务提交后通知渠道下架，失败仅记日志不阻断停售
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					notifyOffShelf(batch.getSkuId(), batch.getStoreId());
+				}
+			});
+		}
+		else {
+			notifyOffShelf(batch.getSkuId(), batch.getStoreId());
+		}
+	}
+
+	private void notifyOffShelf(Long skuId, Long storeId) {
+		try {
+			remoteOmpService.offShelf(skuId, storeId);
+		}
+		catch (RuntimeException e) {
+			log.warn("停售通知渠道下架失败，skuId={}, storeId={}", skuId, storeId, e);
+		}
 	}
 
 	private BatchSummaryVO toSummary(TBatch batch) {

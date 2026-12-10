@@ -2,11 +2,11 @@ package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.employee.security.OperatorContext;
-import com.fci.employee.dto.ApprovalQuery;
-import com.fci.employee.dto.ApprovalSubmitCmd;
-import com.fci.employee.dto.ApprovalVO;
-import com.fci.employee.dto.DecideCmd;
-import com.fci.employee.dto.PageData;
+import com.fci.employee.dto.query.ApprovalQuery;
+import com.fci.employee.dto.cmd.ApprovalSubmitCmd;
+import com.fci.employee.dto.vo.ApprovalVO;
+import com.fci.employee.dto.cmd.DecideCmd;
+import com.fci.common.api.PageResult;
 import com.fci.employee.service.ApprovalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -62,7 +62,7 @@ public class ApprovalController {
 	@GetMapping("/approvals/page")
 	@PreAuthorize("hasAuthority('approval:list')")
 	@Operation(summary = "审批单分页查询")
-	public ApiResult<PageData<ApprovalVO>> page(
+	public ApiResult<PageResult<ApprovalVO>> page(
 			@Parameter(description = "审批分页查询条件：bizType=PRICE、approveResult=0、approverEmpId=1、applyEmpId=8、bizNo=BATCH-20261120-01、current=1、size=10") ApprovalQuery query) {
 		return ApiResult.ok(approvalService.pageApprovals(query));
 	}

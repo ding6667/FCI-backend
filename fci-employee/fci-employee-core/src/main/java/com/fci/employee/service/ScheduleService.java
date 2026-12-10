@@ -1,9 +1,9 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.BatchResult;
-import com.fci.employee.dto.ScheduleBatchCmd;
-import com.fci.employee.dto.ScheduleCopyCmd;
-import com.fci.employee.dto.ScheduleVO;
+import com.fci.employee.dto.vo.BatchResult;
+import com.fci.employee.dto.cmd.ScheduleBatchCmd;
+import com.fci.employee.dto.cmd.ScheduleCopyCmd;
+import com.fci.employee.dto.vo.ScheduleVO;
 
 import java.time.LocalDate;
 import java.util.List;

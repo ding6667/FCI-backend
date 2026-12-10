@@ -2,10 +2,10 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.HandoverConfirmCmd;
-import com.fci.store.dto.ShiftHandoverQuery;
-import com.fci.store.dto.ShiftHandoverSaveCmd;
-import com.fci.store.dto.ShiftHandoverVO;
+import com.fci.store.dto.cmd.HandoverConfirmCmd;
+import com.fci.store.dto.query.ShiftHandoverQuery;
+import com.fci.store.dto.cmd.ShiftHandoverSaveCmd;
+import com.fci.store.dto.vo.ShiftHandoverVO;
 import com.fci.store.entity.ShiftHandover;
 import com.fci.store.repository.CounterRepository;
 import com.fci.store.repository.ShiftHandoverRepository;

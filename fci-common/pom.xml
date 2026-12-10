@@ -63,6 +63,12 @@
             <artifactId>hibernate-core</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- provided: PageQuery 需要 Spring Data 的 Pageable/PageRequest，但不向下游（尤其 WebFlux gateway）传递 Spring Data 栈。 -->
+        <dependency>
+            <groupId>org.springframework.data</groupId>
+            <artifactId>spring-data-commons</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

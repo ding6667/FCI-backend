@@ -2,10 +2,10 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.ReservationQuery;
-import com.fci.store.dto.ReservationSaveCmd;
-import com.fci.store.dto.ReservationVO;
-import com.fci.store.dto.ReservationVerifyCmd;
+import com.fci.store.dto.query.ReservationQuery;
+import com.fci.store.dto.cmd.ReservationSaveCmd;
+import com.fci.store.dto.vo.ReservationVO;
+import com.fci.store.dto.cmd.ReservationVerifyCmd;
 import com.fci.store.entity.Reservation;
 import com.fci.store.entity.Store;
 import com.fci.store.repository.ReservationRepository;

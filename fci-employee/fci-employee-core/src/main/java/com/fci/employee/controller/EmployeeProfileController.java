@@ -1,8 +1,8 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.EmployeeProfileSaveCmd;
-import com.fci.employee.dto.EmployeeProfileVO;
+import com.fci.employee.dto.cmd.EmployeeProfileSaveCmd;
+import com.fci.employee.dto.vo.EmployeeProfileVO;
 import com.fci.employee.service.EmployeeProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

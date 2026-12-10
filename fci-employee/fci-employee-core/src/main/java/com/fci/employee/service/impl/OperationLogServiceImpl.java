@@ -1,9 +1,9 @@
 package com.fci.employee.service.impl;
 
-import com.fci.employee.dto.OperationLogCmd;
-import com.fci.employee.dto.OperationLogQuery;
-import com.fci.employee.dto.OperationLogVO;
-import com.fci.employee.dto.PageData;
+import com.fci.employee.dto.cmd.OperationLogCmd;
+import com.fci.employee.dto.query.OperationLogQuery;
+import com.fci.employee.dto.vo.OperationLogVO;
+import com.fci.common.api.PageResult;
 import com.fci.employee.entity.OperationLog;
 import com.fci.employee.repository.OperationLogRepository;
 import com.fci.employee.service.OperationLogService;
@@ -67,7 +67,7 @@ public class OperationLogServiceImpl implements OperationLogService {
 	}
 
 	@Override
-	public PageData<OperationLogVO> pageLogs(OperationLogQuery query) {
+	public PageResult<OperationLogVO> pageLogs(OperationLogQuery query) {
 		OperationLogQuery condition = query == null ? new OperationLogQuery() : query;
 		LocalDateTime start = parseStart(condition.getStartTime());
 		LocalDateTime end = parseEnd(condition.getEndTime());
@@ -99,7 +99,8 @@ public class OperationLogServiceImpl implements OperationLogService {
 		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),
 				Sort.by(Sort.Order.desc("createTime"), Sort.Order.desc("id")));
 		Page<OperationLog> page = operationLogRepository.findAll(spec, pageable);
-		return PageData.of(page, this::toVO);
+		List<OperationLogVO> records = page.getContent().stream().map(this::toVO).collect(java.util.stream.Collectors.toList());
+		return PageResult.of(records, page.getTotalElements(), page.getNumber() + 1, page.getSize());
 	}
 
 	private OperationLogVO toVO(OperationLog source) {

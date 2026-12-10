@@ -2,8 +2,8 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.BatchSaveCmd;
-import com.fci.stk.dto.BatchVO;
+import com.fci.stk.dto.cmd.BatchSaveCmd;
+import com.fci.stk.dto.vo.BatchVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.service.BatchService;
 import com.fci.stk.entity.TBatch;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -53,10 +53,10 @@ public class BatchServiceImpl implements BatchService {
 		batch.setRemainingDays((int) ChronoUnit.DAYS.between(LocalDate.now(), cmd.getExpireDate()));
 		batch.setNearExpiryFlag((byte) 0);
 		batch.setStatus((byte) 0);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		batch.setCreateTime(now);
 		batch.setUpdateTime(now);
-		batch.setIsDeleted((byte) 0);
+		batch.setIsDeleted(0);
 		batchRepository.save(batch);
 		return batch.getId();
 	}

@@ -1,6 +1,6 @@
 package com.fci.employee.service.impl;
 
-import com.fci.employee.dto.PermissionVO;
+import com.fci.employee.dto.vo.PermissionVO;
 import com.fci.employee.entity.Permission;
 import com.fci.employee.repository.PermissionRepository;
 import com.fci.employee.service.PermissionService;

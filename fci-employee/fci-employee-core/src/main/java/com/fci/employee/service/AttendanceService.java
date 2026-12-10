@@ -1,12 +1,12 @@
 package com.fci.employee.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.employee.dto.AttendanceFixCmd;
-import com.fci.employee.dto.AttendanceImportItem;
-import com.fci.employee.dto.AttendanceImportResult;
-import com.fci.employee.dto.AttendancePatchCmd;
-import com.fci.employee.dto.AttendanceSummaryVO;
-import com.fci.employee.dto.AttendanceVO;
+import com.fci.employee.dto.cmd.AttendanceFixCmd;
+import com.fci.employee.dto.cmd.AttendanceImportItem;
+import com.fci.employee.dto.vo.AttendanceImportResult;
+import com.fci.employee.dto.cmd.AttendancePatchCmd;
+import com.fci.employee.dto.vo.AttendanceSummaryVO;
+import com.fci.employee.dto.vo.AttendanceVO;
 
 import java.time.LocalDate;
 import java.util.List;

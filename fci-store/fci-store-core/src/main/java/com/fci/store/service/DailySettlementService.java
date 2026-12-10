@@ -1,10 +1,10 @@
 package com.fci.store.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.DailySettlementQuery;
-import com.fci.store.dto.DailySettlementSaveCmd;
-import com.fci.store.dto.DailySettlementVO;
-import com.fci.store.dto.SettlementReviewCmd;
+import com.fci.store.dto.query.DailySettlementQuery;
+import com.fci.store.dto.cmd.DailySettlementSaveCmd;
+import com.fci.store.dto.vo.DailySettlementVO;
+import com.fci.store.dto.cmd.SettlementReviewCmd;
 
 public interface DailySettlementService {
 

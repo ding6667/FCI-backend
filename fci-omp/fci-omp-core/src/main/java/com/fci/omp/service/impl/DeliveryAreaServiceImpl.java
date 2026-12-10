@@ -2,9 +2,9 @@ package com.fci.omp.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.omp.dto.DeliveryAreaQuery;
-import com.fci.omp.dto.DeliveryAreaSaveCmd;
-import com.fci.omp.dto.DeliveryAreaVO;
+import com.fci.omp.dto.query.DeliveryAreaQuery;
+import com.fci.omp.dto.cmd.DeliveryAreaSaveCmd;
+import com.fci.omp.dto.vo.DeliveryAreaVO;
 import com.fci.omp.entity.DeliveryArea;
 import com.fci.omp.repository.DeliveryAreaRepository;
 import com.fci.omp.service.DeliveryAreaService;

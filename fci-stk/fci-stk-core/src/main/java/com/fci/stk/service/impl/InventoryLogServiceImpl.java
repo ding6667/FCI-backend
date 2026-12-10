@@ -2,8 +2,8 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.InventoryLogCmd;
-import com.fci.stk.dto.InventoryLogVO;
+import com.fci.stk.dto.cmd.InventoryLogCmd;
+import com.fci.stk.dto.vo.InventoryLogVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.InventoryLogRepository;
 import com.fci.stk.service.InventoryLogService;
@@ -45,7 +45,7 @@ public class InventoryLogServiceImpl implements InventoryLogService {
 		log.setRefNo(cmd.getRefNo());
 		log.setOperatorEmpId(cmd.getOperatorEmpId());
 		log.setRemark(cmd.getRemark());
-		log.setCreateTime(java.time.Instant.now());
+		log.setCreateTime(java.time.LocalDateTime.now());
 		logRepository.save(log);
 		return log.getId();
 	}

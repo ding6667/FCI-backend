@@ -1,8 +1,8 @@
 package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.stk.dto.StocktakeSaveCmd;
-import com.fci.stk.dto.StocktakeVO;
+import com.fci.stk.dto.cmd.StocktakeSaveCmd;
+import com.fci.stk.dto.vo.StocktakeVO;
 import com.fci.stk.service.StocktakeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

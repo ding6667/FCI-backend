@@ -1,5 +1,6 @@
 package com.fci.stk.entity;
 
+import com.fci.common.entity.CreateOnlyEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -7,13 +8,12 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_inventory_log", schema = "fci_stk")
-public class TInventoryLog {
+public class TInventoryLog extends CreateOnlyEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -61,9 +61,5 @@ public class TInventoryLog {
     @Size(max = 255)
     @Column(name = "remark")
     private String remark;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
 
 }

@@ -1,5 +1,6 @@
 package com.fci.stk.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,13 +9,12 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_transfer_item", schema = "fci_stk")
-public class TTransferItem {
+public class TTransferItem extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -59,19 +59,5 @@ public class TTransferItem {
 
     @Column(name = "handle_type")
     private Byte handleType;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

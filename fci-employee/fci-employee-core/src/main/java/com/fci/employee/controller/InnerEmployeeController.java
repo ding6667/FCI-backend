@@ -1,8 +1,9 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.InnerUserVO;
-import com.fci.employee.dto.LoginResult;
+import com.fci.employee.api.dto.EmployeeBrief;
+import com.fci.employee.dto.vo.InnerUserVO;
+import com.fci.employee.dto.vo.LoginResult;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.repository.EmployeeRepository;
 import com.fci.employee.service.EmployeeService;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 员工域内部接口，仅服务间调用（design.md §7 内部签名），供 auth 装载员工身份。
@@ -58,6 +61,22 @@ public class InnerEmployeeController {
 		user.setRoles(login.getRoles());
 		user.setPermissions(login.getPermissions());
 		return ApiResult.ok(user);
+	}
+
+	/**
+	 * 批量员工姓名查询，返回裸 JSON 列表（不包装 ApiResult）。
+	 * @param ids 员工 id 集合；空集合返回空 list，不存在的 id 忽略
+	 */
+	@GetMapping("/brief")
+	@Operation(summary = "批量员工姓名查询")
+	public List<EmployeeBrief> briefs(@RequestParam("ids") List<Long> ids) {
+		if (ids == null || ids.isEmpty()) {
+			return List.of();
+		}
+		return employeeRepository.findAllById(ids).stream()
+				.filter(e -> e != null)
+				.map(e -> new EmployeeBrief(e.getId(), e.getEmpName()))
+				.toList();
 	}
 
 	private Employee findEmployee(String account) {

@@ -1,5 +1,6 @@
 package com.fci.stk.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -7,13 +8,13 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_inventory", schema = "fci_stk")
-public class TInventory {
+public class TInventory extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -61,25 +62,11 @@ public class TInventory {
     private Byte warnFlag;
 
     @Column(name = "last_check_time")
-    private Instant lastCheckTime;
+    private LocalDateTime lastCheckTime;
 
     @NotNull
     @ColumnDefault("0")
     @Column(name = "version", nullable = false)
     private Integer version;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

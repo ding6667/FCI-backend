@@ -1,9 +1,9 @@
 package com.fci.store.service.impl;
 
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.LicenseExpiryVO;
-import com.fci.store.dto.StoreLicenseSaveCmd;
-import com.fci.store.dto.StoreLicenseVO;
+import com.fci.store.dto.vo.LicenseExpiryVO;
+import com.fci.store.dto.cmd.StoreLicenseSaveCmd;
+import com.fci.store.dto.vo.StoreLicenseVO;
 import com.fci.store.entity.StoreLicense;
 import com.fci.store.repository.StoreLicenseRepository;
 import com.fci.store.repository.StoreRepository;

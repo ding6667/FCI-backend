@@ -2,9 +2,9 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.FoodSafetyLedgerQuery;
-import com.fci.store.dto.FoodSafetyLedgerSaveCmd;
-import com.fci.store.dto.FoodSafetyLedgerVO;
+import com.fci.store.dto.query.FoodSafetyLedgerQuery;
+import com.fci.store.dto.cmd.FoodSafetyLedgerSaveCmd;
+import com.fci.store.dto.vo.FoodSafetyLedgerVO;
 import com.fci.store.service.FoodSafetyLedgerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

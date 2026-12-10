@@ -2,9 +2,9 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.StoreQuery;
-import com.fci.store.dto.StoreSaveCmd;
-import com.fci.store.dto.StoreVO;
+import com.fci.store.dto.query.StoreQuery;
+import com.fci.store.dto.cmd.StoreSaveCmd;
+import com.fci.store.dto.vo.StoreVO;
 import com.fci.store.entity.Store;
 import com.fci.store.repository.StoreRepository;
 import com.fci.store.service.StoreAdminService;

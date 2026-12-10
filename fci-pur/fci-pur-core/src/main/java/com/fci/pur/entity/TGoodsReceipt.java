@@ -1,5 +1,6 @@
 package com.fci.pur.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,15 +9,13 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_goods_receipt", schema = "fci_pur")
-public class TGoodsReceipt {
+public class TGoodsReceipt extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -41,7 +40,7 @@ public class TGoodsReceipt {
     @NotNull
     @NotNull
     @Column(name = "arrive_time", nullable = false)
-    private Instant arriveTime;
+    private LocalDateTime arriveTime;
 
     @Size(max = 20)
     @Column(name = "vehicle_no", length = 20)
@@ -84,19 +83,5 @@ public class TGoodsReceipt {
 
     @Column(name = "approver_emp_id")
     private Long approverEmpId;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

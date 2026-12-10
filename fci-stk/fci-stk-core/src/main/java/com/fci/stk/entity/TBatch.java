@@ -1,5 +1,6 @@
 package com.fci.stk.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,7 +9,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.List;
 @Setter
 @Entity
 @Table(name = "t_batch", schema = "fci_stk")
-public class TBatch {
+public class TBatch extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -100,26 +101,12 @@ public class TBatch {
     private BigDecimal costPrice;
 
     @Column(name = "check_time")
-    private Instant checkTime;
+    private LocalDateTime checkTime;
 
     @NotNull
     @ColumnDefault("0")
     @Column(name = "status", nullable = false)
     private Byte status;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
     @OneToMany(mappedBy = "batch", fetch = FetchType.LAZY)
     private List<TInventoryLock> inventoryLocks = new ArrayList<>();

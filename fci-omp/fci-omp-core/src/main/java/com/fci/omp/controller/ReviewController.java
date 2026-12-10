@@ -2,10 +2,10 @@ package com.fci.omp.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.omp.dto.ReviewQuery;
-import com.fci.omp.dto.ReviewReplyCmd;
-import com.fci.omp.dto.ReviewSaveCmd;
-import com.fci.omp.dto.ReviewVO;
+import com.fci.omp.dto.query.ReviewQuery;
+import com.fci.omp.dto.cmd.ReviewReplyCmd;
+import com.fci.omp.dto.cmd.ReviewSaveCmd;
+import com.fci.omp.dto.vo.ReviewVO;
 import com.fci.omp.service.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

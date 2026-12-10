@@ -2,6 +2,7 @@ package com.fci.store;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /**
  * 门店域服务启动类（端口 9300）。
@@ -12,6 +13,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.store")
+@EnableFeignClients(basePackages = "com.fci.employee.api")
 public class StoreApplication {
 
     public static void main(String[] args) {

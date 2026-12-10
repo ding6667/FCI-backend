@@ -2,14 +2,14 @@ package com.fci.employee.controller;
 
 import com.fci.employee.security.OperatorContext;
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.AssignRolesCmd;
-import com.fci.employee.dto.EmployeeQuery;
-import com.fci.employee.dto.EmployeeSaveCmd;
-import com.fci.employee.dto.EmployeeVO;
-import com.fci.employee.dto.PageData;
-import com.fci.employee.dto.PasswordResetCmd;
-import com.fci.employee.dto.QuotaCmd;
-import com.fci.employee.dto.StatusCmd;
+import com.fci.employee.dto.cmd.AssignRolesCmd;
+import com.fci.employee.dto.query.EmployeeQuery;
+import com.fci.employee.dto.cmd.EmployeeSaveCmd;
+import com.fci.employee.dto.vo.EmployeeVO;
+import com.fci.common.api.PageResult;
+import com.fci.employee.dto.cmd.PasswordResetCmd;
+import com.fci.employee.dto.cmd.QuotaCmd;
+import com.fci.employee.dto.cmd.StatusCmd;
 import com.fci.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -45,7 +45,7 @@ public class EmployeeController {
 	@GetMapping("/page")
 	@PreAuthorize("hasAuthority('employee:list')")
 	@Operation(summary = "员工分页查询")
-	public ApiResult<PageData<EmployeeVO>> page(EmployeeQuery query) {
+	public ApiResult<PageResult<EmployeeVO>> page(EmployeeQuery query) {
 		return ApiResult.ok(employeeService.pageEmployees(query));
 	}
 

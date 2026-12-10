@@ -2,9 +2,9 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.CounterQuery;
-import com.fci.store.dto.CounterSaveCmd;
-import com.fci.store.dto.CounterVO;
+import com.fci.store.dto.query.CounterQuery;
+import com.fci.store.dto.cmd.CounterSaveCmd;
+import com.fci.store.dto.vo.CounterVO;
 import com.fci.store.entity.Counter;
 import com.fci.store.repository.CounterRepository;
 import com.fci.store.repository.StoreRepository;

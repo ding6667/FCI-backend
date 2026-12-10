@@ -29,6 +29,16 @@
         </dependency>
         <dependency>
             <groupId>com.fci</groupId>
+            <artifactId>fci-store-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-omp-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
             <artifactId>fci-common</artifactId>
         </dependency>
         <dependency>

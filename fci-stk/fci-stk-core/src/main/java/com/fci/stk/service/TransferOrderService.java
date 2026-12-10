@@ -1,7 +1,7 @@
 package com.fci.stk.service;
 
-import com.fci.stk.dto.TransferOrderSaveCmd;
-import com.fci.stk.dto.TransferOrderVO;
+import com.fci.stk.dto.cmd.TransferOrderSaveCmd;
+import com.fci.stk.dto.vo.TransferOrderVO;
 
 import java.util.List;
 

@@ -2,12 +2,12 @@ package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.employee.dto.AttendanceFixCmd;
-import com.fci.employee.dto.AttendanceImportItem;
-import com.fci.employee.dto.AttendanceImportResult;
-import com.fci.employee.dto.AttendancePatchCmd;
-import com.fci.employee.dto.AttendanceSummaryVO;
-import com.fci.employee.dto.AttendanceVO;
+import com.fci.employee.dto.cmd.AttendanceFixCmd;
+import com.fci.employee.dto.cmd.AttendanceImportItem;
+import com.fci.employee.dto.vo.AttendanceImportResult;
+import com.fci.employee.dto.cmd.AttendancePatchCmd;
+import com.fci.employee.dto.vo.AttendanceSummaryVO;
+import com.fci.employee.dto.vo.AttendanceVO;
 import com.fci.employee.service.AttendanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

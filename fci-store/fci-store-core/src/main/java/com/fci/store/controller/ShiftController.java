@@ -1,10 +1,10 @@
 package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.store.dto.EmployeeVO;
-import com.fci.store.dto.HandoverCmd;
-import com.fci.store.dto.ShiftChangeCmd;
-import com.fci.store.dto.ShiftScheduleCmd;
+import com.fci.store.dto.vo.EmployeeVO;
+import com.fci.store.dto.cmd.HandoverCmd;
+import com.fci.store.dto.cmd.ShiftChangeCmd;
+import com.fci.store.dto.cmd.ShiftScheduleCmd;
 import com.fci.store.service.ShiftService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

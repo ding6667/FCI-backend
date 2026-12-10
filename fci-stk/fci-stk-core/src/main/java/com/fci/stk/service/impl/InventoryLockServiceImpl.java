@@ -2,8 +2,8 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.InventoryLockSaveCmd;
-import com.fci.stk.dto.InventoryLockVO;
+import com.fci.stk.dto.cmd.InventoryLockSaveCmd;
+import com.fci.stk.dto.vo.InventoryLockVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.InventoryLockRepository;
 import com.fci.stk.service.InventoryLockService;
@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -51,10 +51,10 @@ public class InventoryLockServiceImpl implements InventoryLockService {
 		// 同步批次可售量与锁定量
 		batch.setAvailableQty(batch.getAvailableQty().subtract(cmd.getLockQty()));
 		batch.setLockedQty(batch.getLockedQty().add(cmd.getLockQty()));
-		batch.setUpdateTime(Instant.now());
+		batch.setUpdateTime(LocalDateTime.now());
 		batchRepository.save(batch);
 
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TInventoryLock lock = new TInventoryLock();
 		lock.setLockNo(cmd.getLockNo());
 		lock.setOrderId(cmd.getOrderId());
@@ -70,7 +70,7 @@ public class InventoryLockServiceImpl implements InventoryLockService {
 		lock.setStatus(STATUS_LOCKING);
 		lock.setCreateTime(now);
 		lock.setUpdateTime(now);
-		lock.setIsDeleted((byte) 0);
+		lock.setIsDeleted(0);
 		lockRepository.save(lock);
 		return lock.getId();
 	}

@@ -1,7 +1,7 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.EmployeeProfileSaveCmd;
-import com.fci.employee.dto.EmployeeProfileVO;
+import com.fci.employee.dto.cmd.EmployeeProfileSaveCmd;
+import com.fci.employee.dto.vo.EmployeeProfileVO;
 
 /**
  * 员工档案扩展服务，契约见 hr-phase2-design.md §4.6。

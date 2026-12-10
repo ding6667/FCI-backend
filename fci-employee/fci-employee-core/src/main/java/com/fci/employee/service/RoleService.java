@@ -1,8 +1,8 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.PageData;
-import com.fci.employee.dto.RoleSaveCmd;
-import com.fci.employee.dto.RoleVO;
+import com.fci.common.api.PageResult;
+import com.fci.employee.dto.cmd.RoleSaveCmd;
+import com.fci.employee.dto.vo.RoleVO;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public interface RoleService {
 	 * @param roleCode 角色编码（模糊）
 	 * @return 角色分页
 	 */
-	PageData<RoleVO> pageRoles(long current, long size, String roleName, String roleCode);
+	PageResult<RoleVO> pageRoles(long current, long size, String roleName, String roleCode);
 
 	/**
 	 * 新增角色

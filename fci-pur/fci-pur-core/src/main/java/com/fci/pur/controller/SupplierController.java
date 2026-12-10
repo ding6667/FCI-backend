@@ -1,10 +1,10 @@
 package com.fci.pur.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.pur.dto.CertificateSaveCmd;
-import com.fci.pur.dto.SupplierCertificateVO;
-import com.fci.pur.dto.SupplierSaveCmd;
-import com.fci.pur.dto.SupplierVO;
+import com.fci.pur.dto.cmd.CertificateSaveCmd;
+import com.fci.pur.dto.cmd.SupplierSaveCmd;
+import com.fci.pur.dto.vo.SupplierCertificateVO;
+import com.fci.pur.dto.vo.SupplierVO;
 import com.fci.pur.service.SupplierService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

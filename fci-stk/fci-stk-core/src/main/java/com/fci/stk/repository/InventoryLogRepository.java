@@ -16,5 +16,5 @@ public interface InventoryLogRepository extends JpaRepository<TInventoryLog, Lon
     List<TInventoryLog> findByRefTypeAndRefNo(String refType, String refNo);
 
     List<TInventoryLog> findByStoreIdAndChangeTypeAndCreateTimeAfter(Long storeId, Byte changeType,
-            java.time.Instant after);
+            java.time.LocalDateTime after);
 }

@@ -1,6 +1,6 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.PermissionVO;
+import com.fci.employee.dto.vo.PermissionVO;
 
 import java.util.List;
 

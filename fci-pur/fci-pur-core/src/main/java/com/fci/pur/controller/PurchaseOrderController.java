@@ -1,15 +1,16 @@
 package com.fci.pur.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.pur.dto.PoCreateCmd;
-import com.fci.pur.dto.PurchaseOrderVO;
+import com.fci.common.api.PageResult;
+import com.fci.pur.dto.cmd.PoCreateCmd;
+import com.fci.pur.dto.vo.PurchaseOrderVO;
 import com.fci.pur.service.PurchaseOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,7 +75,7 @@ public class PurchaseOrderController {
 
 	@GetMapping
 	@Operation(summary = "分页查询采购订单")
-	public ApiResult<Page<PurchaseOrderVO>> list(
+	public ApiResult<PageResult<PurchaseOrderVO>> list(
 			@Parameter(description = "状态：0-草稿 1-待审批 2-已下达 3-部分到货 4-已完成 5-已关闭 6-已作废", example = "2")
 			@RequestParam(required = false) Byte status,
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false) Long storeId,

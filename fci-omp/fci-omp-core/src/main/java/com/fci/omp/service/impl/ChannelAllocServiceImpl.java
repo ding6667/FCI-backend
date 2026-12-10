@@ -3,9 +3,9 @@ package com.fci.omp.service.impl;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.omp.api.dto.ChannelSellable;
-import com.fci.omp.dto.ChannelAllocQuery;
-import com.fci.omp.dto.ChannelAllocSaveCmd;
-import com.fci.omp.dto.ChannelAllocVO;
+import com.fci.omp.dto.query.ChannelAllocQuery;
+import com.fci.omp.dto.cmd.ChannelAllocSaveCmd;
+import com.fci.omp.dto.vo.ChannelAllocVO;
 import com.fci.omp.entity.ChannelAlloc;
 import com.fci.omp.repository.ChannelAllocRepository;
 import com.fci.omp.service.ChannelAllocService;
@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -114,6 +115,27 @@ public class ChannelAllocServiceImpl implements ChannelAllocService {
                 .map(a -> new ChannelSellable(a.getSkuId(), a.getStoreId(), a.getChannel(),
                         a.getSellableQty(), a.getConservativeFlag()))
                 .orElse(null);
+    }
+
+    @Override
+    public BigDecimal channelRatio(Long skuId, Long storeId, String channel) {
+        return channelAllocRepository.findBySkuIdAndStoreIdAndChannel(skuId, storeId, channel)
+                .map(ChannelAlloc::getAllocRatio)
+                .filter(Objects::nonNull)
+                .orElse(BigDecimal.ONE);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void offShelf(Long skuId, Long storeId) {
+        Specification<ChannelAlloc> spec = (root, q, cb) -> cb.and(
+                cb.equal(root.get("skuId"), skuId),
+                cb.equal(root.get("storeId"), storeId));
+        for (ChannelAlloc alloc : channelAllocRepository.findAll(spec)) {
+            alloc.setSyncStatus(0);
+            alloc.setConservativeFlag(1);
+            alloc.setSyncTime(LocalDateTime.now());
+        }
     }
 
     private ChannelAlloc load(Long id) {

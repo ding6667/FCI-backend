@@ -1,11 +1,11 @@
 package com.fci.store.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.CashierShiftSaveCmd;
-import com.fci.store.dto.CashierShiftVO;
-import com.fci.store.dto.CounterShiftQuery;
-import com.fci.store.dto.CounterShiftSaveCmd;
-import com.fci.store.dto.CounterShiftVO;
+import com.fci.store.dto.cmd.CashierShiftSaveCmd;
+import com.fci.store.dto.vo.CashierShiftVO;
+import com.fci.store.dto.query.CounterShiftQuery;
+import com.fci.store.dto.cmd.CounterShiftSaveCmd;
+import com.fci.store.dto.vo.CounterShiftVO;
 
 /**
  * 收银台班次排班、换班与收银员排班明细的开班/离岗。

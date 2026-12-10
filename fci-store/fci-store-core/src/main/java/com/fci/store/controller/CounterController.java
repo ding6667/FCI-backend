@@ -2,9 +2,9 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.CounterQuery;
-import com.fci.store.dto.CounterSaveCmd;
-import com.fci.store.dto.CounterVO;
+import com.fci.store.dto.query.CounterQuery;
+import com.fci.store.dto.cmd.CounterSaveCmd;
+import com.fci.store.dto.vo.CounterVO;
 import com.fci.store.service.CounterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

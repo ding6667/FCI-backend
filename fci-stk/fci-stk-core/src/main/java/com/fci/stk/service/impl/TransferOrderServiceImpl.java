@@ -2,10 +2,10 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.TransferItemCmd;
-import com.fci.stk.dto.TransferItemVO;
-import com.fci.stk.dto.TransferOrderSaveCmd;
-import com.fci.stk.dto.TransferOrderVO;
+import com.fci.stk.dto.cmd.TransferItemCmd;
+import com.fci.stk.dto.vo.TransferItemVO;
+import com.fci.stk.dto.cmd.TransferOrderSaveCmd;
+import com.fci.stk.dto.vo.TransferOrderVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.TransferItemRepository;
 import com.fci.stk.repository.TransferOrderRepository;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -45,7 +45,7 @@ public class TransferOrderServiceImpl implements TransferOrderService {
 			throw new BizException(ErrorCode.COMMON_400, "调出与调入门店不能相同");
 		}
 
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TTransferOrder order = new TTransferOrder();
 		order.setTransferNo(cmd.getTransferNo());
 		order.setFromStoreId(cmd.getFromStoreId());
@@ -60,7 +60,7 @@ public class TransferOrderServiceImpl implements TransferOrderService {
 		order.setStatus((byte) 0);
 		order.setCreateTime(now);
 		order.setUpdateTime(now);
-		order.setIsDeleted((byte) 0);
+		order.setIsDeleted(0);
 		transferOrderRepository.save(order);
 
 		// 明细逐条保存，并同步双向关联
@@ -82,7 +82,7 @@ public class TransferOrderServiceImpl implements TransferOrderService {
 			item.setHandleType(itemCmd.getHandleType());
 			item.setCreateTime(now);
 			item.setUpdateTime(now);
-			item.setIsDeleted((byte) 0);
+			item.setIsDeleted(0);
 			transferItemRepository.save(item);
 			order.getTransferItems().add(item);
 			totalApplyQty = totalApplyQty.add(itemCmd.getApplyQty());

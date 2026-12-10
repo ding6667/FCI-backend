@@ -1,8 +1,8 @@
 package com.fci.pur.service;
 
-import com.fci.pur.dto.GoodsReceiptVO;
-import com.fci.pur.dto.ReceiptCmd;
-import org.springframework.data.domain.Page;
+import com.fci.common.api.PageResult;
+import com.fci.pur.dto.cmd.ReceiptCmd;
+import com.fci.pur.dto.vo.GoodsReceiptVO;
 
 /**
  * 到货验收服务（REQ-SCM-005、BR-02 皮重、BR-08 定级扣重、BR-09 索证、BR-12 批次追溯）。
@@ -31,6 +31,6 @@ public interface GoodsReceiptService {
 	/**
 	 * 分页查询验收单。
 	 */
-	Page<GoodsReceiptVO> list(Byte status, Long storeId, Long poId, int page, int size);
+	PageResult<GoodsReceiptVO> list(Byte status, Long storeId, Long poId, int page, int size);
 
 }

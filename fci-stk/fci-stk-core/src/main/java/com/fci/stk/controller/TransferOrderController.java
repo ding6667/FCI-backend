@@ -1,8 +1,8 @@
 package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.stk.dto.TransferOrderSaveCmd;
-import com.fci.stk.dto.TransferOrderVO;
+import com.fci.stk.dto.cmd.TransferOrderSaveCmd;
+import com.fci.stk.dto.vo.TransferOrderVO;
 import com.fci.stk.service.TransferOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

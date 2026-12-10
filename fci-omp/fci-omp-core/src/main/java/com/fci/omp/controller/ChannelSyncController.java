@@ -1,8 +1,8 @@
 package com.fci.omp.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.omp.dto.ChannelLockCmd;
-import com.fci.omp.dto.ChannelPublishCmd;
+import com.fci.omp.dto.cmd.ChannelLockCmd;
+import com.fci.omp.dto.cmd.ChannelPublishCmd;
 import com.fci.omp.service.ChannelSyncService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

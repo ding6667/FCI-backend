@@ -1,8 +1,8 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.ShiftSaveCmd;
-import com.fci.employee.dto.ShiftVO;
+import com.fci.employee.dto.cmd.ShiftSaveCmd;
+import com.fci.employee.dto.vo.ShiftVO;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.service.ShiftService;
 import io.swagger.v3.oas.annotations.Operation;

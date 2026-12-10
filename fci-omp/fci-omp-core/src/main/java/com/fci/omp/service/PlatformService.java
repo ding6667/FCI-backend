@@ -1,9 +1,9 @@
 package com.fci.omp.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.omp.dto.PlatformQuery;
-import com.fci.omp.dto.PlatformSaveCmd;
-import com.fci.omp.dto.PlatformVO;
+import com.fci.omp.dto.query.PlatformQuery;
+import com.fci.omp.dto.cmd.PlatformSaveCmd;
+import com.fci.omp.dto.vo.PlatformVO;
 
 import java.time.LocalDateTime;
 

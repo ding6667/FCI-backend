@@ -1,7 +1,7 @@
 package com.fci.stk.service;
 
-import com.fci.stk.dto.InventorySaveCmd;
-import com.fci.stk.dto.InventoryVO;
+import com.fci.stk.dto.cmd.InventorySaveCmd;
+import com.fci.stk.dto.vo.InventoryVO;
 
 import java.util.List;
 

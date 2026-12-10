@@ -2,12 +2,12 @@ package com.fci.employee.service.impl;
 
 import com.fci.common.exception.ErrorCode;
 import com.fci.employee.constant.EmployeeConstants;
-import com.fci.employee.dto.ApprovalQuery;
-import com.fci.employee.dto.ApprovalResult;
-import com.fci.employee.dto.ApprovalSubmitCmd;
-import com.fci.employee.dto.ApprovalVO;
-import com.fci.employee.dto.OperationLogCmd;
-import com.fci.employee.dto.PageData;
+import com.fci.employee.dto.query.ApprovalQuery;
+import com.fci.employee.dto.vo.ApprovalResult;
+import com.fci.employee.dto.cmd.ApprovalSubmitCmd;
+import com.fci.employee.dto.vo.ApprovalVO;
+import com.fci.employee.dto.cmd.OperationLogCmd;
+import com.fci.common.api.PageResult;
 import com.fci.employee.entity.ApprovalRecord;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.entity.EmployeeRole;
@@ -201,7 +201,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 	}
 
 	@Override
-	public PageData<ApprovalVO> pageApprovals(ApprovalQuery query) {
+	public PageResult<ApprovalVO> pageApprovals(ApprovalQuery query) {
 		Pageable base = query.toPageable();
 		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),
 				Sort.by(Sort.Direction.DESC, "id"));
@@ -209,7 +209,7 @@ public class ApprovalServiceImpl implements ApprovalService {
 
 		List<ApprovalRecord> records = page.getContent();
 		if (records == null || records.isEmpty()) {
-			return PageData.of(page, Collections.emptyList());
+			return PageResult.of(Collections.emptyList(), page.getTotalElements(), page.getNumber() + 1, page.getSize());
 		}
 
 		Set<Long> empIds = records.stream()
@@ -222,7 +222,8 @@ public class ApprovalServiceImpl implements ApprovalService {
 					.collect(Collectors.toMap(Employee::getId, e -> e.getEmpName() == null ? "" : e.getEmpName(),
 							(a, b) -> a));
 
-		return PageData.of(page, records.stream().map(r -> toVO(r, empNames)).collect(Collectors.toList()));
+		return PageResult.of(records.stream().map(r -> toVO(r, empNames)).collect(Collectors.toList()),
+				page.getTotalElements(), page.getNumber() + 1, page.getSize());
 	}
 
 	private Specification<ApprovalRecord> buildSpecification(ApprovalQuery query) {

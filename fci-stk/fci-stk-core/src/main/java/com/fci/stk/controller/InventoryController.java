@@ -1,8 +1,8 @@
 package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.stk.dto.InventorySaveCmd;
-import com.fci.stk.dto.InventoryVO;
+import com.fci.stk.dto.cmd.InventorySaveCmd;
+import com.fci.stk.dto.vo.InventoryVO;
 import com.fci.stk.service.InventoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

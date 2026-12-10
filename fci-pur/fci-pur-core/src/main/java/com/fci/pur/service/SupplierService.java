@@ -1,10 +1,10 @@
 package com.fci.pur.service;
 
 import com.fci.pur.api.SupplierQualificationVO;
-import com.fci.pur.dto.CertificateSaveCmd;
-import com.fci.pur.dto.SupplierCertificateVO;
-import com.fci.pur.dto.SupplierSaveCmd;
-import com.fci.pur.dto.SupplierVO;
+import com.fci.pur.dto.cmd.CertificateSaveCmd;
+import com.fci.pur.dto.cmd.SupplierSaveCmd;
+import com.fci.pur.dto.vo.SupplierCertificateVO;
+import com.fci.pur.dto.vo.SupplierVO;
 
 import java.util.List;
 

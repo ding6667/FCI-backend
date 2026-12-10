@@ -2,9 +2,9 @@ package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.WeighingQuery;
-import com.fci.store.dto.WeighingSaveCmd;
-import com.fci.store.dto.WeighingVO;
+import com.fci.store.dto.query.WeighingQuery;
+import com.fci.store.dto.cmd.WeighingSaveCmd;
+import com.fci.store.dto.vo.WeighingVO;
 import com.fci.store.service.WeighingRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -2,10 +2,10 @@ package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.DailySettlementQuery;
-import com.fci.store.dto.DailySettlementSaveCmd;
-import com.fci.store.dto.DailySettlementVO;
-import com.fci.store.dto.SettlementReviewCmd;
+import com.fci.store.dto.query.DailySettlementQuery;
+import com.fci.store.dto.cmd.DailySettlementSaveCmd;
+import com.fci.store.dto.vo.DailySettlementVO;
+import com.fci.store.dto.cmd.SettlementReviewCmd;
 import com.fci.store.entity.DailySettlement;
 import com.fci.store.entity.ShiftHandover;
 import com.fci.store.entity.Store;

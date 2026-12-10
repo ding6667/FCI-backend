@@ -1,7 +1,7 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.PermissionVO;
+import com.fci.employee.dto.vo.PermissionVO;
 import com.fci.employee.service.PermissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

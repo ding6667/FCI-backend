@@ -1,7 +1,7 @@
 package com.fci.stk.service;
 
-import com.fci.stk.dto.WasteRecordSaveCmd;
-import com.fci.stk.dto.WasteRecordVO;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
+import com.fci.stk.dto.vo.WasteRecordVO;
 
 import java.util.List;
 

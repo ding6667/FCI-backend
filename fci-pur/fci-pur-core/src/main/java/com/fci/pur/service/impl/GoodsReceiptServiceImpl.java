@@ -1,14 +1,15 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.pur.api.SupplierQualificationVO;
 import com.fci.pur.constant.PurConstants;
-import com.fci.pur.dto.GoodsReceiptVO;
-import com.fci.pur.dto.ReceiptCmd;
-import com.fci.pur.dto.ReceiptItemCmd;
-import com.fci.pur.dto.ReceiptItemVO;
+import com.fci.pur.dto.cmd.ReceiptCmd;
+import com.fci.pur.dto.cmd.ReceiptItemCmd;
+import com.fci.pur.dto.vo.GoodsReceiptVO;
+import com.fci.pur.dto.vo.ReceiptItemVO;
 import com.fci.pur.entity.TGoodsReceipt;
 import com.fci.pur.entity.TPurchaseOrder;
 import com.fci.pur.entity.TPurchaseOrderItem;
@@ -33,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -107,10 +108,10 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 		receipt.setColdChainTemp(cmd.getColdChainTemp());
 		receipt.setCertCheckStatus(PurConstants.CERT_CHECK_PASSED);
 		receipt.setOperatorEmpId(operatorEmpId);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		receipt.setCreateTime(now);
 		receipt.setUpdateTime(now);
-		receipt.setIsDeleted((byte) 0);
+		receipt.setIsDeleted(0);
 
 		BigDecimal totalGross = BigDecimal.ZERO;
 		BigDecimal totalTare = cmd.getTotalTareWeight() == null ? BigDecimal.ZERO : cmd.getTotalTareWeight();
@@ -147,7 +148,7 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 			item.setUnitPrice(itemCmd.getUnitPrice());
 			item.setCreateTime(now);
 			item.setUpdateTime(now);
-			item.setIsDeleted((byte) 0);
+			item.setIsDeleted(0);
 			if (item.getUnitPrice() == null && purchaseOrder != null) {
 				purchaseOrderItemRepository.findByPoId(purchaseOrder.getId())
 					.stream()
@@ -254,7 +255,7 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 	}
 
 	@Override
-	public Page<GoodsReceiptVO> list(Byte status, Long storeId, Long poId, int page, int size) {
+	public PageResult<GoodsReceiptVO> list(Byte status, Long storeId, Long poId, int page, int size) {
 		PageRequest pageRequest = PageRequest.of(Math.max(page, 0), Math.max(size, 1),
 				Sort.by(Sort.Direction.DESC, "createTime"));
 		Page<TGoodsReceipt> data;
@@ -270,10 +271,11 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 		else {
 			data = goodsReceiptRepository.findAll(pageRequest);
 		}
-		return data.map(this::toVO);
+		Page<GoodsReceiptVO> mapped = data.map(this::toVO);
+		return PageResult.of(mapped.getContent(), mapped.getTotalElements(), mapped.getNumber() + 1, mapped.getSize());
 	}
 
-	private void saveItems(Long receiptId, List<TReceiptItem> items, Instant now) {
+	private void saveItems(Long receiptId, List<TReceiptItem> items, LocalDateTime now) {
 		for (TReceiptItem item : items) {
 			item.setReceiptId(receiptId);
 			item.setUpdateTime(now);
@@ -281,7 +283,7 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 		receiptItemRepository.saveAll(items);
 	}
 
-	private void writeBackPurchaseOrder(TPurchaseOrder order, Long receiptId, Instant now) {
+	private void writeBackPurchaseOrder(TPurchaseOrder order, Long receiptId, LocalDateTime now) {
 		List<TReceiptItem> receiptItems = receiptItemRepository.findByReceiptId(receiptId);
 		BigDecimal arrivedAmount = BigDecimal.ZERO;
 		for (TReceiptItem item : receiptItems) {

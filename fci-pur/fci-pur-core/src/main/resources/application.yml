@@ -1,5 +1,5 @@
 server:
-  port: 9300
+  port: 9301
 
 spring:
   application:
@@ -36,6 +36,8 @@ fci:
     secret: ${FCI_INNER_SECRET:fci-inner-secret-please-change}
     # 库存域直连地址，供验收合格生成批次；走注册中心时留空
     stk-base-url: ${FCI_STK_BASE_URL:}
+  store:
+    base-url: ${STORE_URL:http://localhost:9300}
 
 management:
   endpoints:

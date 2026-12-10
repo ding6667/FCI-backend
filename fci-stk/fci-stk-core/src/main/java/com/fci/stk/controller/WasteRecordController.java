@@ -1,8 +1,8 @@
 package com.fci.stk.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.stk.dto.WasteRecordSaveCmd;
-import com.fci.stk.dto.WasteRecordVO;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
+import com.fci.stk.dto.vo.WasteRecordVO;
 import com.fci.stk.service.WasteRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

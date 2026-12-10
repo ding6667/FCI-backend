@@ -3,7 +3,7 @@ package com.fci.employee.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.employee.dto.LoginResult;
+import com.fci.employee.dto.vo.LoginResult;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;

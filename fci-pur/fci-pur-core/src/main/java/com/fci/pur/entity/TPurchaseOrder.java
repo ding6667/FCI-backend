@@ -1,5 +1,6 @@
 package com.fci.pur.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,16 +9,13 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_purchase_order", schema = "fci_pur")
-public class TPurchaseOrder {
+public class TPurchaseOrder extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -89,19 +87,5 @@ public class TPurchaseOrder {
     @Size(max = 255)
     @Column(name = "cancel_reason")
     private String cancelReason;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

@@ -1,9 +1,9 @@
 package com.fci.store.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.CounterQuery;
-import com.fci.store.dto.CounterSaveCmd;
-import com.fci.store.dto.CounterVO;
+import com.fci.store.dto.query.CounterQuery;
+import com.fci.store.dto.cmd.CounterSaveCmd;
+import com.fci.store.dto.vo.CounterVO;
 
 /**
  * 收银台与设备管理。

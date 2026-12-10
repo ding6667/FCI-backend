@@ -1,9 +1,9 @@
 package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.store.dto.LicenseExpiryVO;
-import com.fci.store.dto.StoreLicenseSaveCmd;
-import com.fci.store.dto.StoreLicenseVO;
+import com.fci.store.dto.vo.LicenseExpiryVO;
+import com.fci.store.dto.cmd.StoreLicenseSaveCmd;
+import com.fci.store.dto.vo.StoreLicenseVO;
 import com.fci.store.service.StoreLicenseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

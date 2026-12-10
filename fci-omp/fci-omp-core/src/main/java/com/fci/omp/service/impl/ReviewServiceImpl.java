@@ -2,10 +2,10 @@ package com.fci.omp.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.omp.dto.ReviewQuery;
-import com.fci.omp.dto.ReviewReplyCmd;
-import com.fci.omp.dto.ReviewSaveCmd;
-import com.fci.omp.dto.ReviewVO;
+import com.fci.omp.dto.query.ReviewQuery;
+import com.fci.omp.dto.cmd.ReviewReplyCmd;
+import com.fci.omp.dto.cmd.ReviewSaveCmd;
+import com.fci.omp.dto.vo.ReviewVO;
 import com.fci.omp.entity.Review;
 import com.fci.omp.repository.ReviewRepository;
 import com.fci.omp.service.ReviewService;

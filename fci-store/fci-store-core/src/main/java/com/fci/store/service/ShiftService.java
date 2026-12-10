@@ -1,8 +1,8 @@
 package com.fci.store.service;
 
-import com.fci.store.dto.EmployeeVO;
-import com.fci.store.dto.HandoverCmd;
-import com.fci.store.dto.ShiftScheduleCmd;
+import com.fci.store.dto.vo.EmployeeVO;
+import com.fci.store.dto.cmd.HandoverCmd;
+import com.fci.store.dto.cmd.ShiftScheduleCmd;
 
 import java.time.LocalDate;
 

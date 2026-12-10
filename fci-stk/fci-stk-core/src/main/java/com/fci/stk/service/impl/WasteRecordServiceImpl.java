@@ -2,8 +2,8 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.WasteRecordSaveCmd;
-import com.fci.stk.dto.WasteRecordVO;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
+import com.fci.stk.dto.vo.WasteRecordVO;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.WasteRecordRepository;
 import com.fci.stk.service.WasteRecordService;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -49,7 +49,7 @@ public class WasteRecordServiceImpl implements WasteRecordService {
 		// 同步批次损耗量与可售量
 		batch.setWasteQty(batch.getWasteQty().add(cmd.getWasteQty()));
 		batch.setAvailableQty(batch.getAvailableQty().subtract(cmd.getWasteQty()));
-		batch.setUpdateTime(Instant.now());
+		batch.setUpdateTime(LocalDateTime.now());
 		batchRepository.save(batch);
 
 		// 损耗金额按批次成本折算（进入BI损耗率分子）
@@ -71,10 +71,10 @@ public class WasteRecordServiceImpl implements WasteRecordService {
 		record.setOperatorEmpId(cmd.getOperatorEmpId());
 		record.setOccurTime(cmd.getOccurTime());
 		record.setHandleStatus(HANDLE_STATUS_PENDING);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		record.setCreateTime(now);
 		record.setUpdateTime(now);
-		record.setIsDeleted((byte) 0);
+		record.setIsDeleted(0);
 		wasteRecordRepository.save(record);
 		return record.getId();
 	}

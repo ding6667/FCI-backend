@@ -2,8 +2,9 @@ package com.fci.stk.service.contract;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.LockResult;
-import com.fci.stk.dto.WasteRecordSaveCmd;
+import com.fci.omp.api.service.RemoteOmpService;
+import com.fci.stk.dto.vo.LockResult;
+import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
 import com.fci.stk.entity.TBatch;
 import com.fci.stk.entity.TInventory;
 import com.fci.stk.entity.TInventoryLock;
@@ -19,9 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -81,6 +81,8 @@ public class StockContractServiceImpl implements StockContractService {
 
 	private final WasteRecordRepository wasteRecordRepository;
 
+	private final RemoteOmpService remoteOmpService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public List<LockResult> lockInventory(Long skuId, Long storeId, BigDecimal quantity, Long orderId,
@@ -101,7 +103,7 @@ public class StockContractServiceImpl implements StockContractService {
 		candidates.addAll(discounting);
 
 		BigDecimal remaining = quantity;
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		List<LockResult> results = new ArrayList<>();
 		for (TBatch batch : candidates) {
 			if (remaining.signum() <= 0) {
@@ -132,7 +134,7 @@ public class StockContractServiceImpl implements StockContractService {
 			lock.setStatus(LOCK_STATUS_LOCKING);
 			lock.setCreateTime(now);
 			lock.setUpdateTime(now);
-			lock.setIsDeleted((byte) 0);
+			lock.setIsDeleted(0);
 			lockRepository.save(lock);
 
 			writeLog(batch.getSkuId(), batch.getStoreId(), batch.getId(), LOG_LOCK,
@@ -157,7 +159,7 @@ public class StockContractServiceImpl implements StockContractService {
 			// INV_003：锁定记录不存在
 			throw new BizException("INV_003", "订单无锁定中的库存记录：" + orderNo);
 		}
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		for (TInventoryLock lock : locks) {
 			TBatch batch = lock.getBatch();
 			BigDecimal qty = lock.getLockQty();
@@ -191,7 +193,7 @@ public class StockContractServiceImpl implements StockContractService {
 	@Transactional(rollbackFor = Exception.class)
 	public int releaseByOrder(Long orderId, String reason) {
 		List<TInventoryLock> locks = lockRepository.findByOrderIdAndStatus(orderId, LOCK_STATUS_LOCKING);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		for (TInventoryLock lock : locks) {
 			TBatch batch = lock.getBatch();
 			BigDecimal qty = lock.getLockQty();
@@ -221,8 +223,8 @@ public class StockContractServiceImpl implements StockContractService {
 
 	@Override
 	public BigDecimal calcSellable(Long skuId, Long storeId, String channel) {
-		// TODO(OMP 渠道域)：渠道分配比例与安全余量来自渠道同步配置（BR-10），当前比例恒为 1
-		BigDecimal ratio = BigDecimal.ONE;
+		// 渠道分配比例取自 OMP 渠道分配配置（t_channel_alloc.alloc_ratio，缺省 1）
+		BigDecimal ratio = remoteOmpService.channelRatio(skuId, storeId, channel);
 		return inventoryRepository.findBySkuIdAndStoreId(skuId, storeId)
 			.map(inventory -> inventory.getShelfQty()
 				.subtract(inventory.getFrozenQty())
@@ -248,7 +250,7 @@ public class StockContractServiceImpl implements StockContractService {
 			// STK_002：损耗量超过在库量
 			throw new BizException("STK_002", "损耗量超过批次在库量：" + batch.getAvailableQty());
 		}
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TWasteRecord record = new TWasteRecord();
 		record.setWasteNo("WS" + LocalDate.now().format(WASTE_NO_FMT)
 				+ String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
@@ -279,7 +281,7 @@ public class StockContractServiceImpl implements StockContractService {
 		record.setHandleStatus((byte) 0);
 		record.setCreateTime(now);
 		record.setUpdateTime(now);
-		record.setIsDeleted((byte) 0);
+		record.setIsDeleted(0);
 		wasteRecordRepository.save(record);
 
 		if (batch != null) {
@@ -304,14 +306,14 @@ public class StockContractServiceImpl implements StockContractService {
 		log.setRefNo(refNo);
 		log.setOperatorEmpId(operatorEmpId);
 		log.setRemark(remark);
-		log.setCreateTime(Instant.now());
+		log.setCreateTime(LocalDateTime.now());
 		inventoryLogRepository.save(log);
 	}
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public com.fci.stk.api.BatchSummaryVO createBatchForReceipt(com.fci.stk.api.BatchCreateCmd cmd) {
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TBatch batch = new TBatch();
 		batch.setBatchNo(nextBatchNo(cmd));
 		batch.setSkuId(cmd.getSkuId());
@@ -336,7 +338,7 @@ public class StockContractServiceImpl implements StockContractService {
 		}
 		batch.setCreateTime(now);
 		batch.setUpdateTime(now);
-		batch.setIsDeleted((byte) 0);
+		batch.setIsDeleted(0);
 		batchRepository.save(batch);
 		return toSummary(batch);
 	}
@@ -344,7 +346,7 @@ public class StockContractServiceImpl implements StockContractService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public void stockInFromReceipt(com.fci.stk.api.StockAdjustCmd cmd) {
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		TBatch batch = cmd.getBatchId() == null ? null
 				: batchRepository.findById(cmd.getBatchId())
 					.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "批次不存在"));
@@ -371,7 +373,7 @@ public class StockContractServiceImpl implements StockContractService {
 				created.setVersion(0);
 				created.setCreateTime(now);
 				created.setUpdateTime(now);
-				created.setIsDeleted((byte) 0);
+				created.setIsDeleted(0);
 				return created;
 			});
 		inventory.setWarehouseQty(inventory.getWarehouseQty().add(cmd.getChangeQty()));

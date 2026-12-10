@@ -1,7 +1,7 @@
 package com.fci.stk.service;
 
-import com.fci.stk.dto.BatchSaveCmd;
-import com.fci.stk.dto.BatchVO;
+import com.fci.stk.dto.cmd.BatchSaveCmd;
+import com.fci.stk.dto.vo.BatchVO;
 
 import java.util.List;
 

@@ -1,9 +1,9 @@
 package com.fci.employee.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.employee.dto.LeaveBalanceVO;
-import com.fci.employee.dto.LeaveSubmitCmd;
-import com.fci.employee.dto.LeaveVO;
+import com.fci.employee.dto.vo.LeaveBalanceVO;
+import com.fci.employee.dto.cmd.LeaveSubmitCmd;
+import com.fci.employee.dto.vo.LeaveVO;
 
 import java.time.LocalDate;
 import java.util.List;

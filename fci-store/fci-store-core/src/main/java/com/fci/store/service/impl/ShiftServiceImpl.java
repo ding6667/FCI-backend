@@ -1,13 +1,15 @@
 package com.fci.store.service.impl;
 
 import com.fci.common.exception.BizException;
-import com.fci.store.dto.CashierShiftSaveCmd;
-import com.fci.store.dto.CounterShiftSaveCmd;
-import com.fci.store.dto.EmployeeVO;
-import com.fci.store.dto.HandoverCmd;
-import com.fci.store.dto.HandoverConfirmCmd;
-import com.fci.store.dto.ShiftHandoverSaveCmd;
-import com.fci.store.dto.ShiftScheduleCmd;
+import com.fci.employee.api.dto.EmployeeBrief;
+import com.fci.employee.api.service.RemoteEmployeeService;
+import com.fci.store.dto.cmd.CashierShiftSaveCmd;
+import com.fci.store.dto.cmd.CounterShiftSaveCmd;
+import com.fci.store.dto.vo.EmployeeVO;
+import com.fci.store.dto.cmd.HandoverCmd;
+import com.fci.store.dto.cmd.HandoverConfirmCmd;
+import com.fci.store.dto.cmd.ShiftHandoverSaveCmd;
+import com.fci.store.dto.cmd.ShiftScheduleCmd;
 import com.fci.store.entity.Counter;
 import com.fci.store.entity.CounterShift;
 import com.fci.store.entity.ShiftHandover;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -37,6 +40,8 @@ public class ShiftServiceImpl implements ShiftService {
     private final CounterShiftRepository counterShiftRepository;
 
     private final ShiftHandoverRepository shiftHandoverRepository;
+
+    private final RemoteEmployeeService remoteEmployeeService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -115,9 +120,18 @@ public class ShiftServiceImpl implements ShiftService {
         CounterShift shift = counterShiftRepository
                 .findByCounterIdAndShiftDateAndShiftTime(counterId, shiftDate, shiftTime)
                 .orElseThrow(() -> new BizException("STR_007", "收银台未排班"));
-        // TODO 跨模块 SYS：GET /inner/employee/brief?ids= → List<EmployeeBrief(id, empName)>
         EmployeeVO vo = new EmployeeVO();
-        vo.setEmpId(shift.getCashierEmpId());
+        Long empId = shift.getCashierEmpId();
+        vo.setEmpId(empId);
+        if (empId != null) {
+            List<EmployeeBrief> briefs = remoteEmployeeService.briefs(List.of(empId));
+            if (briefs != null) {
+                briefs.stream()
+                        .filter(brief -> Objects.equals(brief.id(), empId))
+                        .findFirst()
+                        .ifPresent(brief -> vo.setEmpName(brief.empName()));
+            }
+        }
         return vo;
     }
 

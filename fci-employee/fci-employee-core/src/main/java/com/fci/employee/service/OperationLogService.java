@@ -1,9 +1,9 @@
 package com.fci.employee.service;
 
-import com.fci.employee.dto.OperationLogCmd;
-import com.fci.employee.dto.OperationLogQuery;
-import com.fci.employee.dto.OperationLogVO;
-import com.fci.employee.dto.PageData;
+import com.fci.employee.dto.cmd.OperationLogCmd;
+import com.fci.employee.dto.query.OperationLogQuery;
+import com.fci.employee.dto.vo.OperationLogVO;
+import com.fci.common.api.PageResult;
 
 /**
  * 操作审计服务，契约见 C-LOG@1。
@@ -23,6 +23,6 @@ public interface OperationLogService {
 	 * @param query 查询条件
 	 * @return 分页结果
 	 */
-	PageData<OperationLogVO> pageLogs(OperationLogQuery query);
+	PageResult<OperationLogVO> pageLogs(OperationLogQuery query);
 
 }

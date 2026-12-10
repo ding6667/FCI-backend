@@ -1,8 +1,8 @@
 package com.fci.auth.controller;
 
-import com.fci.auth.dto.LoginCmd;
-import com.fci.auth.dto.LoginVO;
-import com.fci.auth.dto.RefreshCmd;
+import com.fci.auth.dto.cmd.LoginCmd;
+import com.fci.auth.dto.vo.LoginVO;
+import com.fci.auth.dto.cmd.RefreshCmd;
 import com.fci.auth.service.AuthService;
 import com.fci.common.api.ApiResult;
 

@@ -2,8 +2,8 @@ package com.fci.stk.service.impl;
 
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
-import com.fci.stk.dto.InventorySaveCmd;
-import com.fci.stk.dto.InventoryVO;
+import com.fci.stk.dto.cmd.InventorySaveCmd;
+import com.fci.stk.dto.vo.InventoryVO;
 import com.fci.stk.repository.InventoryRepository;
 import com.fci.stk.service.InventoryService;
 import com.fci.stk.entity.TInventory;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -46,10 +46,10 @@ public class InventoryServiceImpl implements InventoryService {
 		inventory.setWarnFlag(WARN_FLAG_NORMAL);
 		inventory.setLastCheckTime(null);
 		inventory.setVersion(0);
-		Instant now = Instant.now();
+		LocalDateTime now = LocalDateTime.now();
 		inventory.setCreateTime(now);
 		inventory.setUpdateTime(now);
-		inventory.setIsDeleted((byte) 0);
+		inventory.setIsDeleted(0);
 		inventoryRepository.save(inventory);
 		return inventory.getId();
 	}

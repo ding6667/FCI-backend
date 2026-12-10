@@ -1,5 +1,6 @@
 package com.fci.stk.entity;
 
+import com.fci.common.entity.AuditEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -8,13 +9,13 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @Entity
 @Table(name = "t_waste_record", schema = "fci_stk")
-public class TWasteRecord {
+public class TWasteRecord extends AuditEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -77,25 +78,11 @@ public class TWasteRecord {
 
     @NotNull
     @Column(name = "occur_time", nullable = false)
-    private Instant occurTime;
+    private LocalDateTime occurTime;
 
     @NotNull
     @ColumnDefault("0")
     @Column(name = "handle_status", nullable = false)
     private Byte handleStatus;
-
-    @NotNull
-    @Column(name = "create_time", nullable = false)
-    private Instant createTime;
-
-    @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
-    @Column(name = "update_time", nullable = false)
-    private Instant updateTime;
-
-    @NotNull
-    @ColumnDefault("0")
-    @Column(name = "is_deleted", nullable = false)
-    private Byte isDeleted;
 
 }

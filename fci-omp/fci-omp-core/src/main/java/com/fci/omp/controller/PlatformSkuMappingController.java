@@ -1,8 +1,8 @@
 package com.fci.omp.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.omp.dto.MappingResult;
-import com.fci.omp.dto.PriceDiffVO;
+import com.fci.omp.dto.vo.MappingResult;
+import com.fci.omp.dto.vo.PriceDiffVO;
 import com.fci.omp.service.PlatformMappingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

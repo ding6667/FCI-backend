@@ -2,9 +2,9 @@ package com.fci.omp.service.impl;
 
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
-import com.fci.omp.dto.PlatformQuery;
-import com.fci.omp.dto.PlatformSaveCmd;
-import com.fci.omp.dto.PlatformVO;
+import com.fci.omp.dto.query.PlatformQuery;
+import com.fci.omp.dto.cmd.PlatformSaveCmd;
+import com.fci.omp.dto.vo.PlatformVO;
 import com.fci.omp.entity.Platform;
 import com.fci.omp.repository.PlatformRepository;
 import com.fci.omp.service.PlatformService;

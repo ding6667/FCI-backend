@@ -1,9 +1,9 @@
 package com.fci.store.service.impl;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.FoodSafetyLedgerQuery;
-import com.fci.store.dto.FoodSafetyLedgerSaveCmd;
-import com.fci.store.dto.FoodSafetyLedgerVO;
+import com.fci.store.dto.query.FoodSafetyLedgerQuery;
+import com.fci.store.dto.cmd.FoodSafetyLedgerSaveCmd;
+import com.fci.store.dto.vo.FoodSafetyLedgerVO;
 import com.fci.store.entity.FoodSafetyLedger;
 import com.fci.store.repository.FoodSafetyLedgerRepository;
 import com.fci.store.repository.StoreRepository;

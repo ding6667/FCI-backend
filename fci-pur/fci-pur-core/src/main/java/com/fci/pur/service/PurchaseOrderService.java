@@ -1,8 +1,8 @@
 package com.fci.pur.service;
 
-import com.fci.pur.dto.PoCreateCmd;
-import com.fci.pur.dto.PurchaseOrderVO;
-import org.springframework.data.domain.Page;
+import com.fci.common.api.PageResult;
+import com.fci.pur.dto.cmd.PoCreateCmd;
+import com.fci.pur.dto.vo.PurchaseOrderVO;
 
 import java.util.List;
 
@@ -43,7 +43,7 @@ public interface PurchaseOrderService {
 	/**
 	 * 分页查询采购订单。
 	 */
-	Page<PurchaseOrderVO> list(Byte status, Long storeId, Long supplierId, int page, int size);
+	PageResult<PurchaseOrderVO> list(Byte status, Long storeId, Long supplierId, int page, int size);
 
 	/**
 	 * 按门店输出补货建议（REQ-SCM-001：按安全库存与批次效期计算建议量，

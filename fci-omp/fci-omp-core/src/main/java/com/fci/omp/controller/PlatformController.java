@@ -2,9 +2,9 @@ package com.fci.omp.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
-import com.fci.omp.dto.PlatformQuery;
-import com.fci.omp.dto.PlatformSaveCmd;
-import com.fci.omp.dto.PlatformVO;
+import com.fci.omp.dto.query.PlatformQuery;
+import com.fci.omp.dto.cmd.PlatformSaveCmd;
+import com.fci.omp.dto.vo.PlatformVO;
 import com.fci.omp.service.PlatformService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

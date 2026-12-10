@@ -1,9 +1,9 @@
 package com.fci.store.service;
 
 import com.fci.common.api.PageResult;
-import com.fci.store.dto.StoreQuery;
-import com.fci.store.dto.StoreSaveCmd;
-import com.fci.store.dto.StoreVO;
+import com.fci.store.dto.query.StoreQuery;
+import com.fci.store.dto.cmd.StoreSaveCmd;
+import com.fci.store.dto.vo.StoreVO;
 
 /**
  * 门店档案维护服务。

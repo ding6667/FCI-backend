@@ -1,10 +1,10 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.employee.dto.BatchResult;
-import com.fci.employee.dto.ScheduleBatchCmd;
-import com.fci.employee.dto.ScheduleCopyCmd;
-import com.fci.employee.dto.ScheduleVO;
+import com.fci.employee.dto.vo.BatchResult;
+import com.fci.employee.dto.cmd.ScheduleBatchCmd;
+import com.fci.employee.dto.cmd.ScheduleCopyCmd;
+import com.fci.employee.dto.vo.ScheduleVO;
 import com.fci.employee.security.OperatorContext;
 import com.fci.employee.service.ScheduleService;
 import io.swagger.v3.oas.annotations.Operation;

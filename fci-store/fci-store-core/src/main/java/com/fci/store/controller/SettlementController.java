@@ -1,11 +1,11 @@
 package com.fci.store.controller;
 
 import com.fci.common.api.ApiResult;
-import com.fci.store.dto.DailySettlementVO;
-import com.fci.store.dto.DiffHandleCmd;
-import com.fci.store.dto.ManualReweighCmd;
-import com.fci.store.dto.WeighCmd;
-import com.fci.store.dto.WeighingVO;
+import com.fci.store.dto.vo.DailySettlementVO;
+import com.fci.store.dto.cmd.DiffHandleCmd;
+import com.fci.store.dto.cmd.ManualReweighCmd;
+import com.fci.store.dto.cmd.WeighCmd;
+import com.fci.store.dto.vo.WeighingVO;
 import com.fci.store.service.SettlementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

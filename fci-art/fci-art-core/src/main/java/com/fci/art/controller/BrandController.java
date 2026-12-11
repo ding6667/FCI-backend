@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,18 +28,21 @@ public class BrandController {
 	private final BrandService brandService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('art:brand:manage')")
 	@Operation(summary = "新建或修改品牌（名称唯一）")
 	public ApiResult<Long> save(@Valid @RequestBody BrandSaveCmd cmd) {
 		return ApiResult.ok(brandService.save(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('art:brand:view')")
 	@Operation(summary = "品牌详情")
 	public ApiResult<BrandVO> getById(@Parameter(description = "品牌ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(brandService.getById(id));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('art:brand:view')")
 	@Operation(summary = "品牌列表（关键词或状态筛选）")
 	public ApiResult<List<BrandVO>> list(
 			@Parameter(description = "名称关键词", example = "果切")

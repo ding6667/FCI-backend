@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -28,12 +29,14 @@ public class DeliveryController {
 	private final DeliveryService deliveryService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('oms:delivery:manage')")
 	@Operation(summary = "创建配送单")
 	public ApiResult<String> create(@Valid @RequestBody DeliveryCreateCmd cmd) {
 		return ApiResult.ok(deliveryService.create(cmd));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('oms:delivery:view')")
 	@Operation(summary = "配送单分页（storeId/status/riderEmpId 任一过滤）")
 	public ApiResult<PageResult<DeliveryVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
@@ -47,6 +50,7 @@ public class DeliveryController {
 	}
 
 	@GetMapping("/{deliveryNo}")
+	@PreAuthorize("hasAuthority('oms:delivery:view')")
 	@Operation(summary = "配送单详情")
 	public ApiResult<DeliveryVO> get(
 			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo) {
@@ -54,6 +58,7 @@ public class DeliveryController {
 	}
 
 	@PostMapping("/{deliveryNo}/dispatch")
+	@PreAuthorize("hasAuthority('oms:delivery:manage')")
 	@Operation(summary = "派单（0-待派单→1-已派单）")
 	public ApiResult<Void> dispatch(
 			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,
@@ -63,6 +68,7 @@ public class DeliveryController {
 	}
 
 	@PostMapping("/{deliveryNo}/pickup")
+	@PreAuthorize("hasAuthority('oms:delivery:manage')")
 	@Operation(summary = "骑手取货（1-已派单→3-配送中）")
 	public ApiResult<Void> pickup(
 			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo) {
@@ -71,6 +77,7 @@ public class DeliveryController {
 	}
 
 	@PostMapping("/{deliveryNo}/arrive")
+	@PreAuthorize("hasAuthority('oms:delivery:manage')")
 	@Operation(summary = "送达签收（BR-21 超时分钟数，订单→6-已完成）")
 	public ApiResult<Void> arrive(
 			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,
@@ -82,6 +89,7 @@ public class DeliveryController {
 	}
 
 	@PostMapping("/{deliveryNo}/cancel")
+	@PreAuthorize("hasAuthority('oms:delivery:manage')")
 	@Operation(summary = "取消配送单")
 	public ApiResult<Void> cancel(
 			@Parameter(description = "配送单号", example = "D20261201001") @PathVariable String deliveryNo,

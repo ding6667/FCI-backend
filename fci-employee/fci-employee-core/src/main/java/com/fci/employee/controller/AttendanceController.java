@@ -94,6 +94,7 @@ public class AttendanceController {
 	}
 
 	@GetMapping("/attendance/mine")
+	@PreAuthorize("hasAuthority('hr:attendance')")
 	@Operation(summary = "我的考勤")
 	public ApiResult<List<AttendanceVO>> mine(
 			@Parameter(description = "开始日期 yyyy-MM-dd", example = "2026-12-01") @RequestParam(required = false, defaultValue = "2026-12-01")

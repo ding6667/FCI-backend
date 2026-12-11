@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -29,18 +30,21 @@ public class PricePlanController {
 	private final PricePlanService pricePlanService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('art:price:manage')")
 	@Operation(summary = "新建或修改价格方案（到手价不得低于成本价）")
 	public ApiResult<Long> save(@Valid @RequestBody PricePlanSaveCmd cmd) {
 		return ApiResult.ok(pricePlanService.save(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('art:price:view')")
 	@Operation(summary = "价格方案详情")
 	public ApiResult<PricePlanVO> getById(@Parameter(description = "方案ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(pricePlanService.getById(id));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('art:price:view')")
 	@Operation(summary = "按 SKU 列价格方案")
 	public ApiResult<List<PricePlanVO>> listBySku(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId) {
@@ -48,6 +52,7 @@ public class PricePlanController {
 	}
 
 	@PostMapping("/{id}/disable")
+	@PreAuthorize("hasAuthority('art:price:manage')")
 	@Operation(summary = "停用价格方案")
 	public ApiResult<Void> disable(@Parameter(description = "方案ID", example = "1") @PathVariable Long id) {
 		pricePlanService.disable(id);
@@ -55,6 +60,7 @@ public class PricePlanController {
 	}
 
 	@GetMapping("/calc")
+	@PreAuthorize("hasAuthority('art:price:view')")
 	@Operation(summary = "商品计价（BR-04/05 优先级取价，供 POS/OMS 询价）")
 	public ApiResult<PriceCalcResultVO> calcPrice(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,

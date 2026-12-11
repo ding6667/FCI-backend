@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,12 +35,14 @@ public class GoodsReceiptController {
 
 	@PostMapping("/receive")
 	@Operation(summary = "提交验收（BR-09 索证 → BR-08 定级 → 生成 STK 批次 → 回写采购单）")
+	@PreAuthorize("hasAuthority('pur:receipt:manage')")
 	public ApiResult<GoodsReceiptVO> receiveGoods(@Valid @RequestBody ReceiptCmd cmd) {
 		return ApiResult.ok(goodsReceiptService.receiveGoods(cmd));
 	}
 
 	@GetMapping("/{receiptNo}")
 	@Operation(summary = "验收单详情（含定级明细与批次回执）")
+	@PreAuthorize("hasAuthority('pur:receipt:view')")
 	public ApiResult<GoodsReceiptVO> getByReceiptNo(
 			@Parameter(description = "验收单号", example = "GR20261209001") @PathVariable String receiptNo) {
 		return ApiResult.ok(goodsReceiptService.getByReceiptNo(receiptNo));
@@ -47,6 +50,7 @@ public class GoodsReceiptController {
 
 	@GetMapping
 	@Operation(summary = "分页查询验收单")
+	@PreAuthorize("hasAuthority('pur:receipt:view')")
 	public ApiResult<PageResult<GoodsReceiptVO>> list(
 
 			@Parameter(description = "验收单状态：0-待验收 1-合格入库 2-部分拒收 3-整批拒收", example = "1")

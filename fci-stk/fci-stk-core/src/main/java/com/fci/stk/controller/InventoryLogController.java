@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,12 +33,14 @@ public class InventoryLogController {
 	private final InventoryLogService inventoryLogService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('stk:inventory:manage')")
 	@Operation(summary = "记录库存变动流水")
 	public ApiResult<Long> create(@Valid @RequestBody InventoryLogCmd cmd) {
 		return ApiResult.ok(inventoryLogService.create(cmd));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "按门店与变动类型查询流水（按发生时间倒序）")
 	public ApiResult<List<InventoryLogVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
@@ -48,6 +51,7 @@ public class InventoryLogController {
 	}
 
 	@GetMapping("/by-sku")
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "按SKU查询变动流水")
 	public ApiResult<List<InventoryLogVO>> listBySku(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1")

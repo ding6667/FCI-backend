@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,12 +37,14 @@ public class SupplierController {
 
 	@PostMapping
 	@Operation(summary = "新建或修改供应商档案（编码唯一）")
+	@PreAuthorize("hasAuthority('pur:supplier:manage')")
 	public ApiResult<Long> save(@Valid @RequestBody SupplierSaveCmd cmd) {
 		return ApiResult.ok(supplierService.save(cmd));
 	}
 
 	@GetMapping("/{id}")
 	@Operation(summary = "供应商详情（含证照清单）")
+	@PreAuthorize("hasAuthority('pur:supplier:view')")
 	public ApiResult<SupplierVO> getById(
 			@Parameter(description = "供应商ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(supplierService.getById(id));
@@ -49,6 +52,7 @@ public class SupplierController {
 
 	@GetMapping
 	@Operation(summary = "供应商列表（按名称关键词与合作状态筛选）")
+	@PreAuthorize("hasAuthority('pur:supplier:view')")
 	public ApiResult<List<SupplierVO>> list(
 			@Parameter(description = "名称关键词", example = "果源")
 			@RequestParam(required = false, defaultValue = "") String keyword,
@@ -59,6 +63,7 @@ public class SupplierController {
 
 	@GetMapping("/{id}/qualification")
 	@Operation(summary = "资质校验（BR-09，缺失或过期即阻断下单与验收）")
+	@PreAuthorize("hasAuthority('pur:supplier:view')")
 	public ApiResult<com.fci.pur.api.SupplierQualificationVO> checkQualification(
 			@Parameter(description = "供应商ID", example = "1") @PathVariable Long id,
 
@@ -69,12 +74,14 @@ public class SupplierController {
 
 	@PostMapping("/certificates")
 	@Operation(summary = "新建或修改证照记录")
+	@PreAuthorize("hasAuthority('pur:supplier:manage')")
 	public ApiResult<Long> saveCertificate(@Valid @RequestBody CertificateSaveCmd cmd) {
 		return ApiResult.ok(supplierService.saveCertificate(cmd));
 	}
 
 	@GetMapping("/{id}/certificates")
 	@Operation(summary = "证照清单（含剩余有效天数）")
+	@PreAuthorize("hasAuthority('pur:supplier:view')")
 	public ApiResult<List<SupplierCertificateVO>> listCertificates(
 			@Parameter(description = "供应商ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(supplierService.listCertificates(id));
@@ -82,6 +89,7 @@ public class SupplierController {
 
 	@GetMapping("/certificates/expiring")
 	@Operation(summary = "证照到期预警（默认 30 天内）")
+	@PreAuthorize("hasAuthority('pur:supplier:view')")
 	public ApiResult<List<SupplierCertificateVO>> expiring(
 			@Parameter(description = "预警窗口天数", example = "30")
 			@RequestParam(required = false, defaultValue = "30") Integer days) {

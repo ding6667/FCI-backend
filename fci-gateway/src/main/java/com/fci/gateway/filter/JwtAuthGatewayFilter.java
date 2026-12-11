@@ -76,6 +76,11 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
         ServerHttpRequest sanitized = request.mutate()
                 .headers(headers -> {
                     removeInnerHeaders(headers);
+                    // 先剥离客户端可能伪造的身份头，后续仅在令牌有效时由网关注入，避免空字段时伪造值残留
+                    headers.remove(HEADER_USER_ID);
+                    headers.remove(HEADER_USER_NAME);
+                    headers.remove(HEADER_STORE_ID);
+                    headers.remove(HEADER_PERMS);
                     headers.set(HEADER_TRACE_ID, traceId);
                 })
                 .build();

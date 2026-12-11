@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,12 +34,14 @@ public class BatchController {
 	private final BatchService batchService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('stk:batch:manage')")
 	@Operation(summary = "新增入库批次")
 	public ApiResult<Long> create(@Valid @RequestBody BatchSaveCmd cmd) {
 		return ApiResult.ok(batchService.create(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "批次详情")
 	public ApiResult<BatchVO> getById(
 			@Parameter(description = "批次ID", example = "1") @PathVariable Long id) {
@@ -46,6 +49,7 @@ public class BatchController {
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "按门店查询批次台账（按到期日升序）")
 	public ApiResult<List<BatchVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")

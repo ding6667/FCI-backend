@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +30,7 @@ public class PickTaskController {
 	private final PickTaskService pickTaskService;
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('oms:pick:view')")
 	@Operation(summary = "拣货任务分页（storeId/status 任一过滤）")
 	public ApiResult<PageResult<PickTaskVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
@@ -41,6 +43,7 @@ public class PickTaskController {
 	}
 
 	@GetMapping("/{taskNo}")
+	@PreAuthorize("hasAuthority('oms:pick:view')")
 	@Operation(summary = "拣货任务详情")
 	public ApiResult<PickTaskVO> get(
 			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo) {
@@ -48,6 +51,7 @@ public class PickTaskController {
 	}
 
 	@GetMapping("/order/{orderId}")
+	@PreAuthorize("hasAuthority('oms:pick:view')")
 	@Operation(summary = "订单拣货任务列表")
 	public ApiResult<List<PickTaskVO>> listByOrder(
 			@Parameter(description = "订单ID", example = "1") @PathVariable Long orderId) {
@@ -55,6 +59,7 @@ public class PickTaskController {
 	}
 
 	@PostMapping("/{taskNo}/start")
+	@PreAuthorize("hasAuthority('oms:pick:manage')")
 	@Operation(summary = "开始拣货（0-待拣→1-拣货中，订单→3-拣货中）")
 	public ApiResult<Void> start(
 			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo,
@@ -64,6 +69,7 @@ public class PickTaskController {
 	}
 
 	@PostMapping("/{taskNo}/submit")
+	@PreAuthorize("hasAuthority('oms:pick:manage')")
 	@Operation(summary = "提交拣货结果（BR-19 补差、BR-29 缺货挂起）")
 	public ApiResult<PickTaskVO> submit(
 			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo,
@@ -72,6 +78,7 @@ public class PickTaskController {
 	}
 
 	@PostMapping("/{taskNo}/confirm-diff")
+	@PreAuthorize("hasAuthority('oms:pick:manage')")
 	@Operation(summary = "顾客确认补差（2-待顾客确认→3-已复核）")
 	public ApiResult<Void> confirmDiff(
 			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo) {

@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,6 +44,7 @@ public class StockContractController {
 	private final TransferWorkflowService transferWorkflowService;
 
 	@PostMapping("/inventory/lock")
+	@PreAuthorize("hasAuthority('stk:inventory:manage')")
 	@Operation(summary = "锁定库存（BR-03 防超卖、BR-11 近效期分摊、BR-16 T+10min 计划释放）")
 	public ApiResult<List<LockResult>> lock(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
@@ -58,6 +60,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/inventory/deduct")
+	@PreAuthorize("hasAuthority('stk:inventory:manage')")
 	@Operation(summary = "扣减库存（订单已支付，锁定记录结转已扣减）")
 	public ApiResult<Void> deduct(
 			@Parameter(description = "订单ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long orderId,
@@ -68,6 +71,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/inventory/release")
+	@PreAuthorize("hasAuthority('stk:inventory:manage')")
 	@Operation(summary = "按订单整单释放（取消或超时，BR-16）")
 	public ApiResult<Integer> release(
 			@Parameter(description = "订单ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long orderId,
@@ -77,6 +81,7 @@ public class StockContractController {
 	}
 
 	@GetMapping("/inventory/sellable")
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "渠道可售量（BR-10：可用量×渠道分配比例−已锁）")
 	public ApiResult<BigDecimal> calcSellable(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
@@ -88,12 +93,14 @@ public class StockContractController {
 	}
 
 	@PostMapping("/waste")
+	@PreAuthorize("hasAuthority('stk:waste:manage')")
 	@Operation(summary = "报损与转制入账（STK_001 须先审批、STK_002 不得超在库量）")
 	public ApiResult<Long> recordWaste(@Valid @RequestBody WasteRecordSaveCmd cmd) {
 		return ApiResult.ok(stockContractService.recordWaste(cmd));
 	}
 
 	@GetMapping("/batches")
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "按 SKU×门店列在库批次（剩余效期升序 FIFO，BR-11）")
 	public ApiResult<List<BatchSummaryVO>> listByExpiry(
 			@Parameter(description = "SKU ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long skuId,
@@ -103,6 +110,7 @@ public class StockContractController {
 	}
 
 	@GetMapping("/batches/near-expiry")
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "临期批次扫描（BR-13，阈值 TODO 商品域品类配置，默认 3 天）")
 	public ApiResult<List<BatchSummaryVO>> scanNearExpiry(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
@@ -111,12 +119,14 @@ public class StockContractController {
 	}
 
 	@PostMapping("/batches/refresh-remaining-days")
+	@PreAuthorize("hasAuthority('stk:batch:manage')")
 	@Operation(summary = "日终刷新批次剩余效期与临期标记（BR-13）")
 	public ApiResult<Integer> refreshRemainingDays() {
 		return ApiResult.ok(batchLifecycleService.refreshRemainingDays());
 	}
 
 	@GetMapping("/batches/{batchNo}/trace")
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "批次正反向追溯（BR-12：供应商→采购单→验收单→订单）")
 	public ApiResult<BatchTraceVO> traceBatch(
 			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo) {
@@ -124,6 +134,7 @@ public class StockContractController {
 	}
 
 	@GetMapping("/batches/{batchNo}/affected-orders")
+	@PreAuthorize("hasAuthority('stk:batch:view')")
 	@Operation(summary = "批次关联订单清单（召回用）")
 	public ApiResult<List<Long>> listAffectedOrders(
 			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo) {
@@ -131,6 +142,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/batches/{batchNo}/stop-sale")
+	@PreAuthorize("hasAuthority('stk:batch:manage')")
 	@Operation(summary = "批次停售（BAT_002 状态不允许时拒绝）")
 	public ApiResult<Void> markStopSale(
 			@Parameter(description = "批次号", example = "1") @PathVariable String batchNo,
@@ -141,12 +153,14 @@ public class StockContractController {
 	}
 
 	@PostMapping("/transfers")
+	@PreAuthorize("hasAuthority('stk:transfer:manage')")
 	@Operation(summary = "发起调拨申请（TRF_001 可调量不足、TRF_002 效期不允许）")
 	public ApiResult<String> applyTransfer(@Valid @RequestBody TransferApplyCmd cmd) {
 		return ApiResult.ok(transferWorkflowService.applyTransfer(cmd));
 	}
 
 	@PostMapping("/transfers/{transferNo}/approve")
+	@PreAuthorize("hasAuthority('stk:transfer:manage')")
 	@Operation(summary = "调拨审批（TRF_003 超额度；审批中心 TODO 占位）")
 	public ApiResult<Void> approve(
 			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,
@@ -159,6 +173,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/transfers/{transferNo}/ship")
+	@PreAuthorize("hasAuthority('stk:transfer:manage')")
 	@Operation(summary = "调拨出库（TRF_004，写流水 type=6）")
 	public ApiResult<Void> ship(
 			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo) {
@@ -167,6 +182,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/transfers/{transferNo}/receive")
+	@PreAuthorize("hasAuthority('stk:transfer:manage')")
 	@Operation(summary = "调拨收货（TRF_005 实收超实发拒绝，差异转处理中）")
 	public ApiResult<Void> receive(
 			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,
@@ -179,6 +195,7 @@ public class StockContractController {
 	}
 
 	@PostMapping("/transfers/{transferNo}/diff")
+	@PreAuthorize("hasAuthority('stk:transfer:manage')")
 	@Operation(summary = "调拨差异处理（TRF_006，差异转报损或索赔后关闭）")
 	public ApiResult<Void> handleDiff(
 			@Parameter(description = "调拨单号", example = "1") @PathVariable String transferNo,

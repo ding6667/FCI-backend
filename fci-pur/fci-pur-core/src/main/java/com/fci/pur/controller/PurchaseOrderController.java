@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,12 +37,14 @@ public class PurchaseOrderController {
 
 	@PostMapping
 	@Operation(summary = "创建采购订单（BR-09 供应商资质、BR-07 超额审批）")
+	@PreAuthorize("hasAuthority('pur:po:manage')")
 	public ApiResult<String> create(@Valid @RequestBody PoCreateCmd cmd) {
 		return ApiResult.ok(purchaseOrderService.create(cmd));
 	}
 
 	@PostMapping("/{poNo}/release")
 	@Operation(summary = "下达采购订单")
+	@PreAuthorize("hasAuthority('pur:po:manage')")
 	public ApiResult<Void> release(
 			@Parameter(description = "采购单号", example = "PO20261208001") @PathVariable String poNo) {
 		purchaseOrderService.release(poNo);
@@ -50,6 +53,7 @@ public class PurchaseOrderController {
 
 	@PostMapping("/{poNo}/close")
 	@Operation(summary = "关闭采购订单（存在未完结验收时拒绝 PUR_006）")
+	@PreAuthorize("hasAuthority('pur:po:manage')")
 	public ApiResult<Void> close(
 			@Parameter(description = "采购单号", example = "PO20261208001") @PathVariable String poNo,
 			@Parameter(description = "关闭原因", example = "供应商断供")
@@ -60,6 +64,7 @@ public class PurchaseOrderController {
 
 	@PostMapping("/{poNo}/void")
 	@Operation(summary = "作废采购订单（仅草稿/待审批）")
+	@PreAuthorize("hasAuthority('pur:po:manage')")
 	public ApiResult<Void> voidPo(
 			@Parameter(description = "采购单号", example = "PO20261208001") @PathVariable String poNo,
 			@Parameter(description = "作废原因，仅草稿/待审批可作废", example = "录错了供应商")
@@ -70,6 +75,7 @@ public class PurchaseOrderController {
 
 	@GetMapping("/{poNo}")
 	@Operation(summary = "采购单详情（含明细）")
+	@PreAuthorize("hasAuthority('pur:po:view')")
 	public ApiResult<PurchaseOrderVO> getByPoNo(
 			@Parameter(description = "采购单号", example = "PO20261208001") @PathVariable String poNo) {
 		return ApiResult.ok(purchaseOrderService.getByPoNo(poNo));
@@ -77,6 +83,7 @@ public class PurchaseOrderController {
 
 	@GetMapping
 	@Operation(summary = "分页查询采购订单")
+	@PreAuthorize("hasAuthority('pur:po:view')")
 	public ApiResult<PageResult<PurchaseOrderVO>> list(
 
 			@Parameter(description = "采购单状态：0-草稿 1-待审批 2-已下达 3-部分到货 4-已完成 5-已关闭 6-已作废", example = "2")
@@ -90,6 +97,7 @@ public class PurchaseOrderController {
 
 	@GetMapping("/replenish-suggestions")
 	@Operation(summary = "补货建议（REQ-SCM-001，库存/销量因子接口 TODO 占位，当前返回空）")
+	@PreAuthorize("hasAuthority('pur:po:view')")
 	public ApiResult<List<String>> suggestReplenish(
 			@Parameter(description = "门店ID", example = "1")
 			@RequestParam(required = false, defaultValue = "1") Long storeId) {

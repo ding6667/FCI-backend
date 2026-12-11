@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,12 +34,14 @@ public class WasteRecordController {
 	private final WasteRecordService wasteRecordService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('stk:waste:manage')")
 	@Operation(summary = "新增报损记录（同步扣减批次可售量）")
 	public ApiResult<Long> create(@Valid @RequestBody WasteRecordSaveCmd cmd) {
 		return ApiResult.ok(wasteRecordService.create(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('stk:waste:view')")
 	@Operation(summary = "报损记录详情")
 	public ApiResult<WasteRecordVO> getById(
 			@Parameter(description = "报损记录ID", example = "1") @PathVariable Long id) {
@@ -46,6 +49,7 @@ public class WasteRecordController {
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('stk:waste:view')")
 	@Operation(summary = "按门店查询报损记录（按发生时间倒序）")
 	public ApiResult<List<WasteRecordVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")

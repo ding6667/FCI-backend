@@ -47,7 +47,7 @@ public class InnerEmployeeController {
 	@GetMapping("/load-user")
 	@Operation(summary = "装载员工身份")
 	public ApiResult<InnerUserVO> loadUser(
-			@Parameter(description = "工号 / 登录名 / 手机号", example = "E001") @RequestParam(value = "account", required = false, defaultValue = "") String account) {
+			@Parameter(description = "工号 / 登录名 / 手机号", example = "1001") @RequestParam(value = "account", required = false, defaultValue = "") String account) {
 		Employee employee = findEmployee(account);
 		if (employee == null) {
 			return ApiResult.ok(null);

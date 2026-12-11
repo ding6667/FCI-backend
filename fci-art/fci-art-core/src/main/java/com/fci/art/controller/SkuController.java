@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,18 +28,21 @@ public class SkuController {
 	private final SkuService skuService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('art:sku:manage')")
 	@Operation(summary = "新建或修改SKU（编码/条码唯一，BR-14 成本保护线）")
 	public ApiResult<Long> save(@Valid @RequestBody SkuSaveCmd cmd) {
 		return ApiResult.ok(skuService.save(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('art:sku:view')")
 	@Operation(summary = "SKU 详情（含可售判定）")
 	public ApiResult<SkuVO> getById(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(skuService.getById(id));
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('art:sku:view')")
 	@Operation(summary = "按商品列 SKU")
 	public ApiResult<List<SkuVO>> listByProduct(
 			@Parameter(description = "商品ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long productId) {
@@ -46,6 +50,7 @@ public class SkuController {
 	}
 
 	@PostMapping("/{id}/on-shelf")
+	@PreAuthorize("hasAuthority('art:sku:manage')")
 	@Operation(summary = "上架 SKU（商品须销售中）")
 	public ApiResult<Void> onShelf(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
 		skuService.onShelf(id);
@@ -53,6 +58,7 @@ public class SkuController {
 	}
 
 	@PostMapping("/{id}/off-shelf")
+	@PreAuthorize("hasAuthority('art:sku:manage')")
 	@Operation(summary = "下架 SKU")
 	public ApiResult<Void> offShelf(@Parameter(description = "SKU ID", example = "1") @PathVariable Long id) {
 		skuService.offShelf(id);

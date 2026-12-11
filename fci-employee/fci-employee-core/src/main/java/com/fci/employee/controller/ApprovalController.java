@@ -45,17 +45,18 @@ public class ApprovalController {
 	@PreAuthorize("hasAuthority('approval:decide')")
 	@Operation(summary = "裁决审批单")
 	public ApiResult<Void> decide(
-			@Parameter(description = "审批单号", example = "AP20261201000101") @PathVariable String approvalNo,
+			@Parameter(description = "审批单号", example = "AP20261120000101") @PathVariable String approvalNo,
 			@Parameter(description = "裁决请求体") @Valid @RequestBody DecideCmd cmd) {
 		approvalService.decide(approvalNo, cmd.getResult(), cmd.getRemark(), currentEmpId());
 		return ApiResult.ok();
 	}
 
 	@GetMapping("/approvals:check")
+	@PreAuthorize("hasAuthority('approval:list')")
 	@Operation(summary = "审批通过校验")
 	public ApiResult<Boolean> check(
 			@Parameter(description = "业务类型", example = "PRICE") @RequestParam(required = false, defaultValue = "PRICE") String bizType,
-			@Parameter(description = "业务单据ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long bizId) {
+			@Parameter(description = "业务单据ID", example = "90001") @RequestParam(required = false, defaultValue = "90001") Long bizId) {
 		return ApiResult.ok(approvalService.checkApproved(bizType, bizId));
 	}
 

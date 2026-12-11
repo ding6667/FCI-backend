@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,12 +34,14 @@ public class StocktakeController {
 	private final StocktakeService stocktakeService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('stk:stocktake:manage')")
 	@Operation(summary = "创建盘点单（单头+明细，自动核算差异）")
 	public ApiResult<Long> create(@Valid @RequestBody StocktakeSaveCmd cmd) {
 		return ApiResult.ok(stocktakeService.create(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('stk:stocktake:view')")
 	@Operation(summary = "盘点单详情（含明细）")
 	public ApiResult<StocktakeVO> getById(
 			@Parameter(description = "盘点单ID", example = "1") @PathVariable Long id) {
@@ -46,6 +49,7 @@ public class StocktakeController {
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('stk:stocktake:view')")
 	@Operation(summary = "按门店查询盘点单列表")
 	public ApiResult<List<StocktakeVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
@@ -54,6 +58,7 @@ public class StocktakeController {
 	}
 
 	@GetMapping("/by-status")
+	@PreAuthorize("hasAuthority('stk:stocktake:view')")
 	@Operation(summary = "按状态查询盘点单列表")
 	public ApiResult<List<StocktakeVO>> listByStatus(
 			@Parameter(description = "状态：0-待盘 1-盘点中 2-差异待审 3-已完成 4-已作废", example = "0")

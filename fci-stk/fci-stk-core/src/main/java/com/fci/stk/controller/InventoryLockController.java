@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,12 +34,14 @@ public class InventoryLockController {
 	private final InventoryLockService inventoryLockService;
 
 	@PostMapping
+	@PreAuthorize("hasAuthority('stk:inventory:manage')")
 	@Operation(summary = "创建库存锁定（同步扣减批次可售量）")
 	public ApiResult<Long> create(@Valid @RequestBody InventoryLockSaveCmd cmd) {
 		return ApiResult.ok(inventoryLockService.create(cmd));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "锁定记录详情")
 	public ApiResult<InventoryLockVO> getById(
 			@Parameter(description = "锁定记录ID", example = "1") @PathVariable Long id) {
@@ -46,6 +49,7 @@ public class InventoryLockController {
 	}
 
 	@GetMapping
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "按门店与状态查询锁定记录")
 	public ApiResult<List<InventoryLockVO>> list(
 			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1")
@@ -56,6 +60,7 @@ public class InventoryLockController {
 	}
 
 	@GetMapping("/by-batch")
+	@PreAuthorize("hasAuthority('stk:inventory:view')")
 	@Operation(summary = "按批次查询锁定记录")
 	public ApiResult<List<InventoryLockVO>> listByBatch(
 			@Parameter(description = "批次ID", example = "1") @RequestParam(required = false, defaultValue = "1")

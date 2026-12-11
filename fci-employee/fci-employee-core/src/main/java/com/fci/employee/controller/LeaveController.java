@@ -46,7 +46,7 @@ public class LeaveController {
 	@PostMapping("/{id}:cancel")
 	@Operation(summary = "撤销请假单")
 	public ApiResult<Void> cancel(
-			@Parameter(description = "请假单ID", example = "1") @PathVariable Long id) {
+			@Parameter(description = "请假单ID", example = "1001") @PathVariable Long id) {
 		leaveService.cancel(id);
 		return ApiResult.ok();
 	}

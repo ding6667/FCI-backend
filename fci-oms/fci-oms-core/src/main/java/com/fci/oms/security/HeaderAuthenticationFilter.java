@@ -37,7 +37,7 @@ public class HeaderAuthenticationFilter extends OncePerRequestFilter {
 		if (StringUtils.hasText(userId)) {
 			List<SimpleGrantedAuthority> authorities = StringUtils.hasText(perms)
 					? Arrays.stream(perms.split(",")).filter(StringUtils::hasText)
-						.map(p -> new SimpleGrantedAuthority("ROLE_" + p)).toList()
+						.map(SimpleGrantedAuthority::new).toList()
 					: List.of();
 			OperatorUser user = new OperatorUser(
 					Long.parseLong(userId),

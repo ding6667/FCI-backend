@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -223,11 +224,12 @@ public class PaymentServiceImpl implements PaymentService {
 
 	@Override
 	public BigDecimal sumReceived(SumQuery query) {
-		LocalDateTime start = query.getBizDate().atStartOfDay();
+		LocalDate bizDate = query.getBizDate() == null ? LocalDate.now() : query.getBizDate();
+		LocalDateTime start = bizDate.atStartOfDay();
 		LocalDateTime end = start.plusDays(1);
 		List<Map<String, Object>> rows = paymentMapper.selectMaps(Wrappers.<Payment>query()
 			.select("COALESCE(SUM(pay_amount - refund_amount), 0) AS total")
-			.eq("store_id", query.getStoreId())
+			.eq(query.getStoreId() != null, "store_id", query.getStoreId())
 			.in("pay_status", FinConstants.PAY_SUCCESS, FinConstants.PAY_PARTIAL_REFUND)
 			.eq(query.getChannel() != null, "pay_channel", query.getChannel())
 			.ge("create_time", start)

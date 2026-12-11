@@ -45,6 +45,6 @@ public class CategorySaveCmd implements Serializable {
 	private Integer sortOrder;
 
 	@Schema(description = "状态：0-停用 1-启用", example = "1")
-	private Byte status;
+	private Integer status;
 
 }

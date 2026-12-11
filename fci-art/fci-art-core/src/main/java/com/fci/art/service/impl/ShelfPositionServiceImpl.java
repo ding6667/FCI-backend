@@ -62,7 +62,8 @@ public class ShelfPositionServiceImpl implements ShelfPositionService {
 		position.setCapacity(cmd.getCapacity());
 		position.setBindTime(position.getSkuId() == null ? position.getBindTime() : Instant.now());
 		position.setStatus(cmd.getStatus() == null
-				? (cmd.getSkuId() == null ? ArtConstants.SHELF_EMPTY : ArtConstants.SHELF_BOUND) : cmd.getStatus());
+				? (cmd.getSkuId() == null ? ArtConstants.SHELF_EMPTY : ArtConstants.SHELF_BOUND)
+				: cmd.getStatus().byteValue());
 		position.setUpdateTime(Instant.now());
 		shelfPositionRepository.save(position);
 		return position.getId();

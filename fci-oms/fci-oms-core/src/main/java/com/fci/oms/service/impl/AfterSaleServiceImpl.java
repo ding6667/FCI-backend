@@ -64,8 +64,8 @@ public class AfterSaleServiceImpl implements AfterSaleService {
 		ticket.setOrderItemId(cmd.getOrderItemId());
 		ticket.setMemberId(order.getMemberId());
 		ticket.setStoreId(order.getStoreId());
-		ticket.setType(cmd.getType());
-		ticket.setSourceChannel(cmd.getSourceChannel() == null ? OmsConstants.TICKET_SRC_ONLINE : cmd.getSourceChannel());
+		ticket.setType(cmd.getType().byteValue());
+		ticket.setSourceChannel(cmd.getSourceChannel() == null ? OmsConstants.TICKET_SRC_ONLINE : cmd.getSourceChannel().byteValue());
 		ticket.setApplyReason(cmd.getApplyReason());
 		ticket.setIssueRatio(cmd.getIssueRatio());
 		ticket.setEvidenceJson(cmd.getEvidenceJson());
@@ -119,7 +119,11 @@ public class AfterSaleServiceImpl implements AfterSaleService {
 	public AfterSaleTicketVO handle(String ticketNo, AfterSaleHandleCmd cmd) {
 		TAfterSaleTicket ticket = requireTicket(ticketNo);
 		Long operatorId = OperatorContext.currentEmpId();
-		switch (cmd.getAction()) {
+		Integer action = cmd.getAction();
+		if (action == null) {
+			throw new BizException(ErrorCode.COMMON_400, "处理动作不能为空");
+		}
+		switch (action) {
 			case 1 -> {
 				if (ticket.getStatus() != OmsConstants.TICKET_WAIT_ACCEPT) {
 					throw new BizException(OmsConstants.ERR_TICKET_STATUS_INVALID, "仅待受理工单可受理");

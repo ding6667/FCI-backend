@@ -51,9 +51,9 @@ public class BrandServiceImpl implements BrandService {
 		brand.setBrandName(cmd.getBrandName());
 		brand.setLogoUrl(cmd.getLogoUrl());
 		brand.setSupplierId(cmd.getSupplierId());
-		brand.setIsOwn(cmd.getIsOwn() == null ? (byte) 0 : cmd.getIsOwn());
+		brand.setIsOwn(cmd.getIsOwn() == null ? (byte) 0 : cmd.getIsOwn().byteValue());
 		brand.setSortOrder(cmd.getSortOrder() == null ? 0 : cmd.getSortOrder());
-		brand.setStatus(cmd.getStatus() == null ? (byte) 1 : cmd.getStatus());
+		brand.setStatus(cmd.getStatus() == null ? (byte) 1 : cmd.getStatus().byteValue());
 		brand.setUpdateTime(Instant.now());
 		brandRepository.save(brand);
 		return brand.getId();

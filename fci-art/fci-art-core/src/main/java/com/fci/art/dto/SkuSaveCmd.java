@@ -37,7 +37,7 @@ public class SkuSaveCmd implements Serializable {
 	private String specJson;
 
 	@Schema(description = "计量方式：1-散称按重 2-计件", example = "1", defaultValue = "1")
-	private Byte weighType;
+	private Integer weighType;
 
 	@Schema(description = "计价单位：500g/个/盒/箱", example = "500g", defaultValue = "500g")
 	private String saleUnit;
@@ -74,9 +74,9 @@ public class SkuSaveCmd implements Serializable {
 	private BigDecimal minOrderQty;
 
 	@Schema(description = "是否上架线上渠道", example = "1", defaultValue = "1")
-	private Byte onlineFlag;
+	private Integer onlineFlag;
 
 	@Schema(description = "状态：0-草稿 1-在库 2-销售中 3-已下架", example = "0")
-	private Byte status;
+	private Integer status;
 
 }

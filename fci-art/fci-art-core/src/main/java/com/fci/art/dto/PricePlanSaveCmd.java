@@ -39,7 +39,7 @@ public class PricePlanSaveCmd implements Serializable {
 
 	@NotNull(message = "价格类型不能为空")
 	@Schema(description = "价格类型：1-门店标价 2-会员价 3-活动价 4-临期折价", example = "3")
-	private Byte priceType;
+	private Integer priceType;
 
 	@NotNull(message = "到手价不能为空")
 	@Schema(description = "到手价", example = "39.90")
@@ -57,7 +57,7 @@ public class PricePlanSaveCmd implements Serializable {
 	private Instant effectEnd;
 
 	@Schema(description = "是否可与券叠加（BR-06）", example = "0", defaultValue = "0")
-	private Byte stackable;
+	private Integer stackable;
 
 	@Schema(description = "取用优先级，数值小者先", example = "1", defaultValue = "1")
 	private Integer priority;
@@ -69,6 +69,6 @@ public class PricePlanSaveCmd implements Serializable {
 	private Long operatorEmpId;
 
 	@Schema(description = "状态：0-停用 1-生效 2-待生效 3-已过期", example = "1", defaultValue = "1")
-	private Byte status;
+	private Integer status;
 
 }

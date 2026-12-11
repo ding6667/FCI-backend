@@ -260,7 +260,7 @@ public class StockContractServiceImpl implements StockContractService {
 		record.setSkuId(cmd.getSkuId());
 		record.setBatch(batch);
 		record.setTargetSkuId(cmd.getTargetSkuId());
-		record.setWasteType(cmd.getWasteType() == null ? WASTE_TYPE_SCRAP : cmd.getWasteType());
+		record.setWasteType(cmd.getWasteType() == null ? WASTE_TYPE_SCRAP : cmd.getWasteType().byteValue());
 		record.setWasteQty(cmd.getWasteQty());
 		record.setNetWeight(cmd.getNetWeight());
 		if (batch != null) {
@@ -383,8 +383,8 @@ public class StockContractServiceImpl implements StockContractService {
 		inventory.setUpdateTime(now);
 		inventoryRepository.save(inventory);
 		writeLog(cmd.getSkuId(), cmd.getStoreId(), cmd.getBatchId(), cmd.getChangeType() == null ? (byte) 1
-				: cmd.getChangeType(), before, cmd.getChangeQty(), before.add(cmd.getChangeQty()), cmd.getRefType(),
-				cmd.getRefNo(), cmd.getOperatorEmpId(), cmd.getRemark());
+				: cmd.getChangeType().byteValue(), before, cmd.getChangeQty(), before.add(cmd.getChangeQty()),
+				cmd.getRefType(), cmd.getRefNo(), cmd.getOperatorEmpId(), cmd.getRemark());
 	}
 
 	private com.fci.stk.api.BatchSummaryVO toSummary(TBatch batch) {

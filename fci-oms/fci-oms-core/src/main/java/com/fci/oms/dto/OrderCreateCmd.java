@@ -24,10 +24,10 @@ public class OrderCreateCmd implements Serializable {
 
 	@NotNull(message = "下单渠道不能为空")
 	@Schema(description = "渠道：1-门店POS 2-自营小程序 3-美团 4-饿了么 5-抖音", example = "1")
-	private Byte channel;
+	private Integer channel;
 
 	@Schema(description = "订单类型：1-即时配送 2-到店自提 3-店内消费", example = "1")
-	private Byte orderType;
+	private Integer orderType;
 
 	@NotNull(message = "履约门店不能为空")
 	@Schema(description = "履约/成交门店ID", example = "1")

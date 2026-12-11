@@ -34,7 +34,7 @@ public class PromotionSaveCmd implements Serializable {
 
 	@NotNull(message = "活动类型不能为空")
 	@Schema(description = "活动类型：1-满减 2-满折 3-第二件半价 4-会员日 5-临期专区", example = "1")
-	private Byte promoType;
+	private Integer promoType;
 
 	@NotBlank(message = "规则明细不能为空")
 	@Schema(description = "规则明细JSON，如{\"满\":99,\"减\":10,\"scope\":[\"category:12\"]}",
@@ -46,7 +46,7 @@ public class PromotionSaveCmd implements Serializable {
 	private String stackRule;
 
 	@Schema(description = "适用范围：1-全场 2-分类 3-SKU 4-门店", example = "2", defaultValue = "1")
-	private Byte scopeType;
+	private Integer scopeType;
 
 	@Schema(description = "范围明细ID列表JSON", example = "{\"categoryIds\":[12]}")
 	private String scopeJson;
@@ -66,6 +66,6 @@ public class PromotionSaveCmd implements Serializable {
 	private Long approvalId;
 
 	@Schema(description = "状态：0-草稿 1-待开始 2-进行中 3-已结束 4-已终止", example = "0")
-	private Byte status;
+	private Integer status;
 
 }

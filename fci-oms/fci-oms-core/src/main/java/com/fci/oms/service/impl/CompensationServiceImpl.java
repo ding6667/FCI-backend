@@ -66,7 +66,7 @@ public class CompensationServiceImpl implements CompensationService {
 		comp.setTicketId(cmd.getTicketId());
 		comp.setOrderId(ticket.getOrderId());
 		comp.setMemberId(ticket.getMemberId());
-		comp.setCompType(cmd.getCompType());
+		comp.setCompType(cmd.getCompType().byteValue());
 		comp.setCompAmount(amount);
 		comp.setCouponId(cmd.getCouponId());
 		comp.setPoints(cmd.getPoints() == null ? 0 : cmd.getPoints());

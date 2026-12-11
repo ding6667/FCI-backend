@@ -35,7 +35,7 @@ public class SupplierSaveCmd implements Serializable {
 
 	@NotNull(message = "供应商类型不能为空")
 	@Schema(description = "类型：1-产地合作社 2-一批商 3-二批商 4-品牌直供", example = "1")
-	private Byte supplierType;
+	private Integer supplierType;
 
 	@Schema(description = "联系人", example = "王建国")
 	private String contactPerson;
@@ -63,10 +63,10 @@ public class SupplierSaveCmd implements Serializable {
 	private BigDecimal cooperationScore;
 
 	@Schema(description = "合作状态：0-暂停 1-合作中 2-黑名单", example = "1")
-	private Byte coopStatus;
+	private Integer coopStatus;
 
 	@Schema(description = "审核状态：0-待审 1-通过 2-驳回", example = "1")
-	private Byte auditStatus;
+	private Integer auditStatus;
 
 	@Schema(description = "备注", example = "夏季供货为主")
 	private String remark;

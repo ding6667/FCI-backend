@@ -36,7 +36,7 @@ public class OrderItemCmd implements Serializable {
 
 	@NotNull(message = "计量方式不能为空")
 	@Schema(description = "计量方式：1-散称按重 2-计件", example = "2")
-	private Byte weighType;
+	private Integer weighType;
 
 	@NotNull(message = "数量不能为空")
 	@Schema(description = "数量：散称为kg，计件为件数", example = "2.000")
@@ -53,7 +53,7 @@ public class OrderItemCmd implements Serializable {
 	private BigDecimal originPrice;
 
 	@Schema(description = "优惠类型：0-无 1-会员价 2-活动价 3-券 4-满减 5-临期折价", example = "1")
-	private Byte discountType;
+	private Integer discountType;
 
 	@Schema(description = "行优惠金额", example = "0.00")
 	private BigDecimal discountAmount;

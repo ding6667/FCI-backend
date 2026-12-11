@@ -48,6 +48,6 @@ public class TransferItemCmd implements Serializable {
 	private String diffReason;
 
 	@Schema(description = "差异处置：1-报损 2-向承运索赔 3-调整入库 4-追查", example = "1")
-	private Byte handleType;
+	private Integer handleType;
 
 }

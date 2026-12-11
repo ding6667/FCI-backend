@@ -35,7 +35,7 @@ public class PoCreateCmd implements Serializable {
 
 	@NotNull(message = "采购类型不能为空")
 	@Schema(description = "采购类型：1-中心仓集采 2-门店直采 3-临期补采 4-果切转制领料", example = "1")
-	private Byte orderType;
+	private Integer orderType;
 
 	@Schema(description = "补货建议依据：安全库存/季节销量/缺货回补", example = "安全库存")
 	private String suggestSource;

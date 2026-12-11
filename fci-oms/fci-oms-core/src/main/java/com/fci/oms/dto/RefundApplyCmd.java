@@ -30,7 +30,7 @@ public class RefundApplyCmd implements Serializable {
 
 	@NotNull(message = "退款渠道不能为空")
 	@Schema(description = "退款渠道：1-原路退回 2-现金 3-余额 4-转补偿券", example = "1")
-	private Byte refundChannel;
+	private Integer refundChannel;
 
 	@Schema(description = "明细行序号（整单退款为空）", example = "1")
 	private Integer lineSeq;

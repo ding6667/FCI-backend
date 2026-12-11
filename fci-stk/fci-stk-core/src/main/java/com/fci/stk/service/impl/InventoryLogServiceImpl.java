@@ -37,7 +37,7 @@ public class InventoryLogServiceImpl implements InventoryLogService {
 			log.setBatch(batchRepository.findById(cmd.getBatchId())
 					.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "批次不存在")));
 		}
-		log.setChangeType(cmd.getChangeType());
+		log.setChangeType(cmd.getChangeType() == null ? null : cmd.getChangeType().byteValue());
 		log.setBeforeQty(cmd.getBeforeQty());
 		log.setChangeQty(cmd.getChangeQty());
 		log.setAfterQty(cmd.getAfterQty());

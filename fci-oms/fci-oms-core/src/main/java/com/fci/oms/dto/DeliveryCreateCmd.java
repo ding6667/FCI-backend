@@ -25,7 +25,7 @@ public class DeliveryCreateCmd implements Serializable {
 	private Long orderId;
 
 	@Schema(description = "运力类型：1-自营骑手 2-第三方平台 3-顾客自提", example = "1")
-	private Byte deliveryType;
+	private Integer deliveryType;
 
 	@Schema(description = "运力平台，自营运力为空", example = "0")
 	private Long platformId;

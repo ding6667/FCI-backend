@@ -56,6 +56,6 @@ public class ShelfPositionSaveCmd implements Serializable {
 	private BigDecimal capacity;
 
 	@Schema(description = "状态：0-停用 1-已绑定 2-空位", example = "2")
-	private Byte status;
+	private Integer status;
 
 }

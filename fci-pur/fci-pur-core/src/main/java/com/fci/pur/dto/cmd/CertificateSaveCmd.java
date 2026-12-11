@@ -51,7 +51,7 @@ public class CertificateSaveCmd implements Serializable {
 	private String fileUrl;
 
 	@Schema(description = "校验状态：0-待验 1-有效 2-过期 3-缺失", example = "1")
-	private Byte verifyStatus;
+	private Integer verifyStatus;
 
 	@Schema(description = "到期前预警天数", example = "30")
 	private Integer warnDays;

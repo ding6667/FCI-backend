@@ -32,7 +32,7 @@ public class TransferApplyCmd implements Serializable {
 	private Long toStoreId;
 
 	@Schema(description = "类型：1-店间调拨 2-仓到店 3-退仓 4-果切转制领用", example = "1")
-	private Byte transferType;
+	private Integer transferType;
 
 	@Schema(description = "申请原因：缺货/临期消化/陈列调整", example = "临期消化")
 	private String applyReason;

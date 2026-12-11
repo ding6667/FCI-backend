@@ -73,7 +73,7 @@ public class RefundServiceImpl implements RefundService {
 		record.setPayId(0L);
 		record.setMemberId(order.getMemberId());
 		record.setRefundAmount(cmd.getRefundAmount());
-		record.setRefundChannel(cmd.getRefundChannel());
+		record.setRefundChannel(cmd.getRefundChannel().byteValue());
 		record.setIdempotentKey(idempotentKey);
 		record.setCouponReturned((byte) 0);
 		record.setPointsDeducted(0);

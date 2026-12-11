@@ -110,7 +110,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		order.setPoNo(nextPoNo());
 		order.setSupplierId(supplier.getId());
 		order.setStoreId(cmd.getStoreId());
-		order.setOrderType(cmd.getOrderType() == null ? PurConstants.PO_TYPE_CENTER : cmd.getOrderType());
+		order.setOrderType(
+				cmd.getOrderType() == null ? PurConstants.PO_TYPE_CENTER : cmd.getOrderType().byteValue());
+
 		order.setSuggestSource(cmd.getSuggestSource());
 		order.setExpectArriveDate(cmd.getExpectArriveDate());
 		order.setArriveWindow(cmd.getArriveWindow());

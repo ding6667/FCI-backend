@@ -33,12 +33,12 @@ public class BrandSaveCmd implements Serializable {
 	private Long supplierId;
 
 	@Schema(description = "是否自有品牌（果切/礼盒）", example = "1")
-	private Byte isOwn;
+	private Integer isOwn;
 
 	@Schema(description = "排序", example = "1")
 	private Integer sortOrder;
 
 	@Schema(description = "状态：0-停用 1-启用", example = "1")
-	private Byte status;
+	private Integer status;
 
 }

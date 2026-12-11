@@ -30,10 +30,10 @@ public class AfterSaleCreateCmd implements Serializable {
 
 	@NotNull(message = "工单类型不能为空")
 	@Schema(description = "类型：1-退货退款 2-仅退款 3-坏果赔付 4-缺重退差 5-补发 6-补偿券 7-投诉", example = "3")
-	private Byte type;
+	private Integer type;
 
 	@Schema(description = "发起渠道：1-线上申请 2-到店当面 3-客服外呼 4-评价自动转", example = "1")
-	private Byte sourceChannel;
+	private Integer sourceChannel;
 
 	@NotBlank(message = "顾客描述不能为空")
 	@Schema(description = "顾客描述", example = "苹果有压伤")

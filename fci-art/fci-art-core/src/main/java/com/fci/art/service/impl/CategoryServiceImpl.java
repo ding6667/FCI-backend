@@ -69,7 +69,7 @@ public class CategoryServiceImpl implements CategoryService {
 		category.setNearExpiryDays(cmd.getNearExpiryDays() == null ? 3 : cmd.getNearExpiryDays());
 		category.setStorageType(cmd.getStorageType());
 		category.setSortOrder(cmd.getSortOrder() == null ? 0 : cmd.getSortOrder());
-		category.setStatus(cmd.getStatus() == null ? ArtConstants.CATEGORY_ENABLED : cmd.getStatus());
+		category.setStatus(cmd.getStatus() == null ? ArtConstants.CATEGORY_ENABLED : cmd.getStatus().byteValue());
 		category.setUpdateTime(Instant.now());
 		categoryRepository.save(category);
 		// 物化路径依赖自增ID，保存后回写（BR-13 子树查询加速）

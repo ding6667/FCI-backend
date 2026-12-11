@@ -60,7 +60,7 @@ public class WasteRecordServiceImpl implements WasteRecordService {
 		record.setSkuId(cmd.getSkuId());
 		record.setBatch(batch);
 		record.setTargetSkuId(cmd.getTargetSkuId());
-		record.setWasteType(cmd.getWasteType());
+		record.setWasteType(cmd.getWasteType() == null ? null : cmd.getWasteType().byteValue());
 		record.setWasteQty(cmd.getWasteQty());
 		record.setNetWeight(cmd.getNetWeight());
 		record.setUnitCost(unitCost);

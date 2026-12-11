@@ -63,7 +63,7 @@ public class SupplierServiceImpl implements SupplierService {
 		}
 		supplier.setSupplierCode(cmd.getSupplierCode());
 		supplier.setSupplierName(cmd.getSupplierName());
-		supplier.setSupplierType(cmd.getSupplierType());
+		supplier.setSupplierType(cmd.getSupplierType() == null ? null : cmd.getSupplierType().byteValue());
 		supplier.setContactPerson(cmd.getContactPerson());
 		supplier.setContactPhone(cmd.getContactPhone());
 		supplier.setTaxNo(cmd.getTaxNo());
@@ -72,9 +72,11 @@ public class SupplierServiceImpl implements SupplierService {
 		supplier.setQuoteDiscount(cmd.getQuoteDiscount());
 		supplier.setQualificationExpireDate(cmd.getQualificationExpireDate());
 		supplier.setCooperationScore(cmd.getCooperationScore());
-		supplier.setCoopStatus(cmd.getCoopStatus() == null ? PurConstants.SUPPLIER_COOP_ACTIVE : cmd.getCoopStatus());
+		supplier.setCoopStatus(
+				cmd.getCoopStatus() == null ? PurConstants.SUPPLIER_COOP_ACTIVE : cmd.getCoopStatus().byteValue());
+
 		supplier.setAuditStatus(
-				cmd.getAuditStatus() == null ? PurConstants.SUPPLIER_AUDIT_PENDING : cmd.getAuditStatus());
+				cmd.getAuditStatus() == null ? PurConstants.SUPPLIER_AUDIT_PENDING : cmd.getAuditStatus().byteValue());
 		supplier.setRemark(cmd.getRemark());
 		supplierRepository.save(supplier);
 		return supplier.getId();
@@ -163,7 +165,9 @@ public class SupplierServiceImpl implements SupplierService {
 		certificate.setValidFrom(cmd.getValidFrom());
 		certificate.setValidTo(cmd.getValidTo());
 		certificate.setFileUrl(cmd.getFileUrl());
-		certificate.setVerifyStatus(cmd.getVerifyStatus() == null ? (byte) 0 : cmd.getVerifyStatus());
+		certificate.setVerifyStatus(
+				cmd.getVerifyStatus() == null ? (byte) 0 : cmd.getVerifyStatus().byteValue());
+
 		certificate.setWarnDays(cmd.getWarnDays() == null ? DEFAULT_EXPIRING_DAYS : cmd.getWarnDays());
 		certificate.setLastCheckDate(LocalDate.now());
 		certificateRepository.save(certificate);

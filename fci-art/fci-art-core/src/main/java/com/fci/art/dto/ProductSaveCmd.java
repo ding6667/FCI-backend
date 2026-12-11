@@ -51,13 +51,13 @@ public class ProductSaveCmd implements Serializable {
 	private String defaultGrade;
 
 	@Schema(description = "是否生鲜（决定走批次效期管理）", example = "1", defaultValue = "1")
-	private Byte isFresh;
+	private Integer isFresh;
 
 	@Schema(description = "标准保质期天数，入库生成批次时的默认值", example = "7")
 	private Integer shelfLifeDays;
 
 	@Schema(description = "食安必填项是否齐备（BR-09）", example = "1")
-	private Byte foodCertFlag;
+	private Integer foodCertFlag;
 
 	@Schema(description = "商品描述", example = "JJ级 果径28-30mm")
 	private String description;
@@ -66,6 +66,6 @@ public class ProductSaveCmd implements Serializable {
 	private String mainImageUrl;
 
 	@Schema(description = "状态：0-草稿 1-在库 2-销售中 3-已下架", example = "0")
-	private Byte status;
+	private Integer status;
 
 }

@@ -106,7 +106,7 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 				+ String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
 		order.setFromStoreId(cmd.getFromStoreId());
 		order.setToStoreId(cmd.getToStoreId());
-		order.setTransferType(cmd.getTransferType() == null ? (byte) 1 : cmd.getTransferType());
+		order.setTransferType(cmd.getTransferType() == null ? (byte) 1 : cmd.getTransferType().byteValue());
 		order.setApplyReason(cmd.getApplyReason());
 		order.setApplyEmpId(applyEmpId);
 		// BR-07 审批额度与审批单提交对接 employee 审批中心，TODO 占位（approvalId 透传）

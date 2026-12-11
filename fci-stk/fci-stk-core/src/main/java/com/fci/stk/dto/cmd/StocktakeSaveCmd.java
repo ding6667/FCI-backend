@@ -33,7 +33,7 @@ public class StocktakeSaveCmd implements Serializable {
 	private Long storeId;
 
 	@Schema(description = "类型：1-全盘 2-循环盘 3-临期抽盘 4-交接班盘", example = "1")
-	private Byte stocktakeType;
+	private Integer stocktakeType;
 
 	@Schema(description = "盘点范围：分类/SKU/库区清单（JSON）", example = "{\"skus\":[1,2]}")
 	private String scopeJson;

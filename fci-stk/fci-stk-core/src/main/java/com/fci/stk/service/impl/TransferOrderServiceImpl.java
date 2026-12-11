@@ -50,7 +50,7 @@ public class TransferOrderServiceImpl implements TransferOrderService {
 		order.setTransferNo(cmd.getTransferNo());
 		order.setFromStoreId(cmd.getFromStoreId());
 		order.setToStoreId(cmd.getToStoreId());
-		order.setTransferType(cmd.getTransferType() == null ? (byte) 1 : cmd.getTransferType());
+		order.setTransferType(cmd.getTransferType() == null ? (byte) 1 : cmd.getTransferType().byteValue());
 		order.setApplyReason(cmd.getApplyReason());
 		order.setApplyEmpId(cmd.getApplyEmpId());
 		order.setTotalApplyQty(BigDecimal.ZERO);
@@ -79,7 +79,7 @@ public class TransferOrderServiceImpl implements TransferOrderService {
 			item.setDiffQty(itemCmd.getDiffQty() == null ? BigDecimal.ZERO : itemCmd.getDiffQty());
 			item.setCostPrice(itemCmd.getCostPrice() == null ? batch.getCostPrice() : itemCmd.getCostPrice());
 			item.setDiffReason(itemCmd.getDiffReason());
-			item.setHandleType(itemCmd.getHandleType());
+			item.setHandleType(itemCmd.getHandleType() == null ? null : itemCmd.getHandleType().byteValue());
 			item.setCreateTime(now);
 			item.setUpdateTime(now);
 			item.setIsDeleted(0);

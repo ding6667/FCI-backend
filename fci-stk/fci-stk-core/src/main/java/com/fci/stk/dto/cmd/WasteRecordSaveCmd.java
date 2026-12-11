@@ -43,7 +43,7 @@ public class WasteRecordSaveCmd implements Serializable {
 
 	@NotNull(message = "类型不能为空")
 	@Schema(description = "类型：1-报损 2-折价转制果切 3-过期下架 4-运损 5-盘点损失 6-试吃", example = "1")
-	private Byte wasteType;
+	private Integer wasteType;
 
 	@NotNull(message = "损耗数量不能为空")
 	@Schema(description = "损耗数量", example = "5.000")

@@ -26,7 +26,7 @@ public class CompensationCreateCmd implements Serializable {
 
 	@NotNull(message = "补偿方式不能为空")
 	@Schema(description = "补偿方式：1-现金/原路退 2-发放优惠券 3-补发商品 4-赠送积分", example = "1")
-	private Byte compType;
+	private Integer compType;
 
 	@Schema(description = "现金补偿金额", example = "5.00")
 	private BigDecimal compAmount;

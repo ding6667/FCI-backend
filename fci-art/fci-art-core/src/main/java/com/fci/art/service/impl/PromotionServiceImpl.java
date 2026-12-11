@@ -67,13 +67,13 @@ public class PromotionServiceImpl implements PromotionService {
 				throw new BizException(ErrorCode.COMMON_409, "活动编号已存在：" + no);
 			}
 		});
-		Byte status = cmd.getStatus() == null ? ArtConstants.PROMO_DRAFT : cmd.getStatus();
+		Byte status = cmd.getStatus() == null ? ArtConstants.PROMO_DRAFT : cmd.getStatus().byteValue();
 		promo.setPromoNo(no);
 		promo.setPromoName(cmd.getPromoName());
-		promo.setPromoType(cmd.getPromoType());
+		promo.setPromoType(cmd.getPromoType() == null ? null : cmd.getPromoType().byteValue());
 		promo.setRuleJson(cmd.getRuleJson());
 		promo.setStackRule(cmd.getStackRule());
-		promo.setScopeType(cmd.getScopeType() == null ? (byte) 1 : cmd.getScopeType());
+		promo.setScopeType(cmd.getScopeType() == null ? (byte) 1 : cmd.getScopeType().byteValue());
 		promo.setScopeJson(cmd.getScopeJson());
 		promo.setStartTime(cmd.getStartTime());
 		promo.setEndTime(cmd.getEndTime());

@@ -66,7 +66,7 @@ public class ProductServiceImpl implements ProductService {
 			product = productRepository.findById(cmd.getId())
 				.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "商品不存在"));
 		}
-		Byte status = cmd.getStatus() == null ? ArtConstants.STATUS_DRAFT : cmd.getStatus();
+		Byte status = cmd.getStatus() == null ? ArtConstants.STATUS_DRAFT : cmd.getStatus().byteValue();
 		if (!VALID_STATUS.contains(status)) {
 			throw new BizException(ArtConstants.ERR_PRODUCT_STATUS_INVALID, "商品状态非法：" + status);
 		}
@@ -78,9 +78,9 @@ public class ProductServiceImpl implements ProductService {
 		product.setOrigin(cmd.getOrigin());
 		product.setStorageCondition(cmd.getStorageCondition());
 		product.setDefaultGrade(cmd.getDefaultGrade());
-		product.setIsFresh(cmd.getIsFresh() == null ? (byte) 1 : cmd.getIsFresh());
+		product.setIsFresh(cmd.getIsFresh() == null ? (byte) 1 : cmd.getIsFresh().byteValue());
 		product.setShelfLifeDays(cmd.getShelfLifeDays());
-		product.setFoodCertFlag(cmd.getFoodCertFlag() == null ? (byte) 0 : cmd.getFoodCertFlag());
+		product.setFoodCertFlag(cmd.getFoodCertFlag() == null ? (byte) 0 : cmd.getFoodCertFlag().byteValue());
 		product.setDescription(cmd.getDescription());
 		product.setMainImageUrl(cmd.getMainImageUrl());
 		product.setStatus(status);

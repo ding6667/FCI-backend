@@ -22,7 +22,7 @@ public class AfterSaleHandleCmd implements Serializable {
 
 	@NotNull(message = "处理动作不能为空")
 	@Schema(description = "处理动作：1-受理 2-提交结果待顾客确认 3-完结 4-驳回 5-关闭", example = "3")
-	private Byte action;
+	private Integer action;
 
 	@Schema(description = "审核核定金额", example = "5.00")
 	private BigDecimal approvedAmount;

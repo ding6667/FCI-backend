@@ -86,7 +86,7 @@ public class SkuServiceImpl implements SkuService {
 		sku.setSkuCode(code);
 		sku.setBarcode(cmd.getBarcode());
 		sku.setSpecJson(cmd.getSpecJson());
-		sku.setWeighType(cmd.getWeighType() == null ? ArtConstants.WEIGH_TYPE_BY_WEIGHT : cmd.getWeighType());
+		sku.setWeighType(cmd.getWeighType() == null ? ArtConstants.WEIGH_TYPE_BY_WEIGHT : cmd.getWeighType().byteValue());
 		sku.setSaleUnit(StrUtil.blankToDefault(cmd.getSaleUnit(), "500g"));
 		sku.setTareWeight(cmd.getTareWeight() == null ? BigDecimal.ZERO : cmd.getTareWeight());
 		sku.setPkgWeight(cmd.getPkgWeight());
@@ -98,8 +98,8 @@ public class SkuServiceImpl implements SkuService {
 		sku.setSafetyQty(cmd.getSafetyQty() == null ? BigDecimal.ZERO : cmd.getSafetyQty());
 		sku.setStockThreshold(cmd.getStockThreshold() == null ? 10 : cmd.getStockThreshold());
 		sku.setMinOrderQty(cmd.getMinOrderQty());
-		sku.setOnlineFlag(cmd.getOnlineFlag() == null ? (byte) 1 : cmd.getOnlineFlag());
-		sku.setStatus(cmd.getStatus() == null ? ArtConstants.STATUS_DRAFT : cmd.getStatus());
+		sku.setOnlineFlag(cmd.getOnlineFlag() == null ? (byte) 1 : cmd.getOnlineFlag().byteValue());
+		sku.setStatus(cmd.getStatus() == null ? ArtConstants.STATUS_DRAFT : cmd.getStatus().byteValue());
 		sku.setUpdateTime(Instant.now());
 		skuRepository.save(sku);
 		return sku.getId();

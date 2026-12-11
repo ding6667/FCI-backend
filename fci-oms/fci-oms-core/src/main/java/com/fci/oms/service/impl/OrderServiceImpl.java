@@ -77,8 +77,8 @@ public class OrderServiceImpl implements OrderService {
 		order.setMemberId(cmd.getMemberId() == null ? 0L : cmd.getMemberId());
 		order.setStoreId(cmd.getStoreId());
 		order.setPlatformId(cmd.getPlatformId() == null ? 0L : cmd.getPlatformId());
-		order.setChannel(cmd.getChannel());
-		order.setOrderType(cmd.getOrderType() == null ? OmsConstants.ORDER_TYPE_DELIVERY : cmd.getOrderType());
+		order.setChannel(cmd.getChannel().byteValue());
+		order.setOrderType(cmd.getOrderType() == null ? OmsConstants.ORDER_TYPE_DELIVERY : cmd.getOrderType().byteValue());
 		order.setStatus(OmsConstants.ORDER_UNPAID);
 		order.setPayStatus(OmsConstants.PAY_UNPAID);
 
@@ -128,12 +128,12 @@ public class OrderServiceImpl implements OrderService {
 			item.setProductNameSnap(StrUtil.blankToDefault(itemCmd.getProductNameSnap(), ""));
 			item.setSkuCodeSnap(StrUtil.blankToDefault(itemCmd.getSkuCodeSnap(), ""));
 			item.setSpecJsonSnap(itemCmd.getSpecJsonSnap());
-			item.setWeighType(itemCmd.getWeighType());
+			item.setWeighType(itemCmd.getWeighType().byteValue());
 			item.setQty(itemCmd.getQty());
 			item.setEstNetWeight(itemCmd.getEstNetWeight());
 			item.setUnitPrice(itemCmd.getUnitPrice());
 			item.setOriginPrice(itemCmd.getOriginPrice());
-			item.setDiscountType(itemCmd.getDiscountType());
+			item.setDiscountType(itemCmd.getDiscountType() == null ? null : itemCmd.getDiscountType().byteValue());
 			item.setDiscountAmount(itemCmd.getDiscountAmount() == null ? BigDecimal.ZERO : itemCmd.getDiscountAmount());
 			item.setPayAmount(itemCmd.getPayAmount());
 			item.setCostAmount(itemCmd.getCostAmount());
@@ -333,8 +333,9 @@ public class OrderServiceImpl implements OrderService {
 		orderStatusLogRepository.save(logEntry);
 	}
 
-	private String nextOrderNo(Byte channel) {
-		String channelCode = switch (channel == null ? OmsConstants.CHANNEL_POS : channel) {
+	private String nextOrderNo(Integer channel) {
+		int channelNum = channel == null ? OmsConstants.CHANNEL_POS : channel;
+		String channelCode = switch (channelNum) {
 			case OmsConstants.CHANNEL_MINI -> "2";
 			case 3 -> "3";
 			case 4 -> "4";

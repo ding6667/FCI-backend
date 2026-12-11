@@ -60,7 +60,7 @@ public class DeliveryServiceImpl implements DeliveryService {
 		delivery.setStoreId(order.getStoreId());
 		delivery.setPlatformId(cmd.getPlatformId());
 		delivery.setAreaId(cmd.getAreaId());
-		delivery.setDeliveryType(cmd.getDeliveryType() == null ? (byte) 1 : cmd.getDeliveryType());
+		delivery.setDeliveryType(cmd.getDeliveryType() == null ? (byte) 1 : cmd.getDeliveryType().byteValue());
 		delivery.setDistanceKm(cmd.getDistanceKm());
 		delivery.setPromiseArriveTime(cmd.getPromiseArriveTime());
 		delivery.setDeliveryFee(cmd.getDeliveryFee() == null ? java.math.BigDecimal.ZERO : cmd.getDeliveryFee());

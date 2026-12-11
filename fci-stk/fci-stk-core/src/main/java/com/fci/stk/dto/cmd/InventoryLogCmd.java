@@ -33,7 +33,7 @@ public class InventoryLogCmd implements Serializable {
 
 	@NotNull(message = "变动类型不能为空")
 	@Schema(description = "变动类型：1-采购入库 2-销售扣减 3-锁定 4-释放 5-调拨入 6-调拨出 7-报损 8-转制果切 9-盘盈 10-盘亏 11-退货回库", example = "1")
-	private Byte changeType;
+	private Integer changeType;
 
 	@NotNull(message = "变动前数量不能为空")
 	@Schema(description = "变动前数量", example = "100.000")

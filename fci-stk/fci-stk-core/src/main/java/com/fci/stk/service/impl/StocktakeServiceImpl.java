@@ -46,7 +46,7 @@ public class StocktakeServiceImpl implements StocktakeService {
 		TStocktake stocktake = new TStocktake();
 		stocktake.setStocktakeNo(cmd.getStocktakeNo());
 		stocktake.setStoreId(cmd.getStoreId());
-		stocktake.setStocktakeType(cmd.getStocktakeType() == null ? (byte) 1 : cmd.getStocktakeType());
+		stocktake.setStocktakeType(cmd.getStocktakeType() == null ? (byte) 1 : cmd.getStocktakeType().byteValue());
 		stocktake.setScopeJson(cmd.getScopeJson());
 		stocktake.setPlanDate(cmd.getPlanDate());
 		stocktake.setDiffCount(0);

@@ -26,8 +26,7 @@ public class OpenApiConfig {
 				.title("fci-art 商品与定价域")
 				.description("商品分类、品牌、SPU/SKU 档案、散称计量与皮重、售价会员价、价格方案、促销活动与陈列位接口（REQ-PROD-001~008）")
 				.version("1.0.0"))
-			.servers(List.of(new Server().url("/api/art").description("API 网关"),
-					new Server().url("http://localhost:9500").description("服务直连")))
+			.servers(List.of(new Server().url("/api/art").description("API 网关")))
 			.components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
 				.type(SecurityScheme.Type.HTTP)
 				.scheme("bearer")

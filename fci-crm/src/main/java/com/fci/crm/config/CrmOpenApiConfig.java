@@ -5,8 +5,11 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 /**
  * 直连 Swagger（http://localhost:9101/swagger-ui.html）。
@@ -27,6 +30,7 @@ public class CrmOpenApiConfig {
 			.info(new Info().title("FCI CRM 会员经营与促销")
 				.description("会员档案、等级积分、优惠券与触达。内部接口 /inner/crm/** 需服务间签名。")
 				.version("1.0.0"))
+			.servers(List.of(new Server().url("/api/crm").description("API 网关")))
 			.components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
 				.type(SecurityScheme.Type.HTTP)
 				.scheme("bearer")

@@ -26,8 +26,7 @@ public class OpenApiConfig {
 				.title("fci-stk 库存域")
 				.description("批次效期、库存锁定与扣减、调拨、盘点与报损转制接口（REQ-INV-001~009）")
 				.version("1.0.0"))
-			.servers(List.of(new Server().url("/api/stk").description("API 网关"),
-					new Server().url("http://localhost:9200").description("服务直连")))
+			.servers(List.of(new Server().url("/api/stk").description("API 网关")))
 			.components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
 				.type(SecurityScheme.Type.HTTP)
 				.scheme("bearer")

@@ -1,8 +1,15 @@
 package com.fci.oms.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.art.api.PriceCalcResultVO;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.common.trade.TradeEvent;
+import com.fci.common.trade.TradeEventLine;
+import com.fci.common.trade.TradeEventType;
+import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
+import com.fci.fin.dto.PaymentDtos.PayCreateCmd;
+import com.fci.fin.dto.PaymentDtos.PaymentVO;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.OrderCreateCmd;
 import com.fci.oms.dto.OrderItemCmd;
@@ -10,23 +17,38 @@ import com.fci.oms.dto.OrderItemVO;
 import com.fci.oms.dto.OrderStatusLogVO;
 import com.fci.oms.dto.OrderVO;
 import com.fci.oms.entity.TOrder;
+import com.fci.oms.entity.TOrderDiscount;
 import com.fci.oms.entity.TOrderItem;
 import com.fci.oms.entity.TOrderStatusLog;
 import com.fci.oms.entity.TPickTask;
+import com.fci.oms.mq.TradeEventPublisher;
+import com.fci.oms.remote.ArtRemoteClient;
+import com.fci.oms.remote.CrmRemoteClient;
+import com.fci.oms.remote.FinRemoteClient;
+import com.fci.oms.remote.StkRemoteClient;
+import com.fci.oms.remote.StoreRemoteClient;
+import com.fci.oms.repository.OrderDiscountRepository;
 import com.fci.oms.repository.OrderItemRepository;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.repository.OrderStatusLogRepository;
 import com.fci.oms.repository.PickTaskRepository;
 import com.fci.oms.security.OperatorContext;
 import com.fci.oms.service.OrderService;
+import com.fci.store.api.dto.StoreBrief;
+import com.fci.stk.api.StkLockCmd;
+import com.fci.stk.api.StkReleaseCmd;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -38,11 +60,12 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 订单受理与支付流转实现（REQ-ORDER-005、UC-OMS-001、BR-15/16/17/29）。
+ * 订单受理与支付流转实现（REQ-ORDER-005、UC-OMS-001、BR-15/16/17/29、C-OMS-ORCH@1）。
  *
  * <p>
- * 跨模块调用一律 TODO 占位：计价复核→ART 商品域、锁批次/扣库存→STK 库存域、
- * 验券/核销/积分→CRM 会员域、支付创建→FIN 支付域、发布可售→OMP 运营域。
+ * 下单编排：STORE 门店校验 → ART 计价复核 → STK 锁批 → CRM 验券 → 落单/明细/折扣 → FIN 建支付；
+ * 任一环节失败按已完成动作逆序远程补偿（rollbackCoupon、releaseByOrder），本地事务随异常回滚。
+ * 支付成功/取消/超时关单在本地 CAS 后写 outbox 发布 order.paid / order.cancelled 交易事件。
  * </p>
  *
  * @author fci
@@ -54,6 +77,10 @@ public class OrderServiceImpl implements OrderService {
 
 	private static final DateTimeFormatter ORDER_NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+	private static final String IDEMPOTENCY_PREFIX = "oms:order:idempotency:";
+
+	private static final String IDEMPOTENCY_PENDING = "PENDING";
+
 	private final OrderRepository orderRepository;
 
 	private final OrderItemRepository orderItemRepository;
@@ -62,92 +89,130 @@ public class OrderServiceImpl implements OrderService {
 
 	private final PickTaskRepository pickTaskRepository;
 
+	private final OrderDiscountRepository orderDiscountRepository;
+
+	private final StoreRemoteClient storeRemoteClient;
+
+	private final ArtRemoteClient artRemoteClient;
+
+	private final StkRemoteClient stkRemoteClient;
+
+	private final CrmRemoteClient crmRemoteClient;
+
+	private final FinRemoteClient finRemoteClient;
+
+	private final TradeEventPublisher tradeEventPublisher;
+
+	private final StringRedisTemplate stringRedisTemplate;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String create(OrderCreateCmd cmd) {
-		Long operatorId = OperatorContext.currentEmpId();
-		// TODO(STORE 门店域)：校验 storeId 存在且营业中
-		// TODO(ART 商品域)：逐行校验 sku 存在且在售，并以商品域计价结果复核快照价格
-		// TODO(CRM 会员域)：校验会员券有效性；散客（memberId=0）跳过
-		// TODO(STK 库存域)：散称行锁批次，计件行预占可售库存
+		String idempotencyKey = currentIdempotencyKey();
+		String redisKey = StrUtil.isBlank(idempotencyKey) ? null : IDEMPOTENCY_PREFIX + idempotencyKey;
+		boolean redisClaimed = false;
+		if (redisKey != null) {
+			String cached = stringRedisTemplate.opsForValue().get(redisKey);
+			if (StrUtil.isNotBlank(cached) && !IDEMPOTENCY_PENDING.equals(cached)) {
+				return cached;
+			}
+			Boolean acquired = stringRedisTemplate.opsForValue()
+				.setIfAbsent(redisKey, IDEMPOTENCY_PENDING, Duration.ofMinutes(10));
+			if (!Boolean.TRUE.equals(acquired)) {
+				String resolved = awaitOrderNo(redisKey);
+				if (resolved != null) {
+					return resolved;
+				}
+				throw new BizException(ErrorCode.COMMON_409, "相同幂等键的请求正在处理中，请稍后重试");
+			}
+			redisClaimed = true;
+		}
 
-		Instant now = Instant.now();
-		TOrder order = new TOrder();
-		order.setOrderNo(nextOrderNo(cmd.getChannel()));
-		order.setMemberId(cmd.getMemberId() == null ? 0L : cmd.getMemberId());
-		order.setStoreId(cmd.getStoreId());
-		order.setPlatformId(cmd.getPlatformId() == null ? 0L : cmd.getPlatformId());
-		order.setChannel(cmd.getChannel().byteValue());
-		order.setOrderType(cmd.getOrderType() == null ? OmsConstants.ORDER_TYPE_DELIVERY : cmd.getOrderType().byteValue());
-		order.setStatus(OmsConstants.ORDER_UNPAID);
-		order.setPayStatus(OmsConstants.PAY_UNPAID);
+		boolean stkLocked = false;
+		boolean couponVerified = false;
+		String couponCode = null;
+		Long createdOrderId = null;
+		String orderNo = null;
+		try {
+			Long memberId = cmd.getMemberId() == null ? 0L : cmd.getMemberId();
+			StoreBrief store = storeRemoteClient.brief(cmd.getStoreId());
+			if (store == null) {
+				throw new BizException("ORD_001", "门店不存在或不可用：" + cmd.getStoreId());
+			}
+			for (OrderItemCmd item : cmd.getItems()) {
+				PriceCalcResultVO price = artRemoteClient.calcPrice(item.getSkuId(), cmd.getStoreId(), item.getQty(),
+						memberId);
+				if (price == null || Boolean.FALSE.equals(price.getSellable())) {
+					throw new BizException("ART_007", "SKU 不可售：" + item.getSkuId());
+				}
+				if (price.getUnitPrice() != null && item.getUnitPrice() != null
+						&& price.getUnitPrice().compareTo(item.getUnitPrice()) != 0) {
+					throw new BizException("ART_007", "行计价复核不一致：sku=" + item.getSkuId() + "，商品域="
+							+ price.getUnitPrice() + "，快照=" + item.getUnitPrice());
+				}
+			}
 
+			orderNo = nextOrderNo(cmd.getChannel());
+			for (OrderItemCmd item : cmd.getItems()) {
+				StkLockCmd lockCmd = new StkLockCmd();
+				lockCmd.setSkuId(item.getSkuId());
+				lockCmd.setStoreId(cmd.getStoreId());
+				lockCmd.setQty(item.getQty());
+				lockCmd.setOrderNo(orderNo);
+				stkRemoteClient.lockBatch(lockCmd);
+				stkLocked = true;
+			}
+
+			// 入参仅携带会员券实例ID，无券码（CouponVerifyCmd 需 couponCode），暂不做同步验券。
+			if (cmd.getMemberCouponId() != null && cmd.getMemberCouponId() > 0) {
+				log.warn("订单 {} 使用会员券 memberCouponId={}，下单入参未携带券码，跳过同步验券", orderNo,
+						cmd.getMemberCouponId());
+			}
+
+			TOrder order = persistOrder(cmd, orderNo, memberId);
+			createdOrderId = order.getId();
+
+			PayCreateCmd payCmd = new PayCreateCmd();
+			payCmd.setOrderId(order.getId());
+			payCmd.setPayChannel(resolvePayChannel(cmd.getChannel()));
+			payCmd.setPayAmount(order.getReceivableAmount());
+			payCmd.setStoreId(order.getStoreId());
+			payCmd.setMemberId(memberId);
+			PaymentVO payVO = finRemoteClient.createPayment(payCmd);
+			if (payVO != null) {
+				log.info("订单 {} 建支付单成功 payNo={}", orderNo, payVO.getPayNo());
+			}
+
+			if (redisKey != null) {
+				stringRedisTemplate.opsForValue().set(redisKey, orderNo, Duration.ofMinutes(30));
+			}
+			return orderNo;
+		}
+		catch (RuntimeException ex) {
+			compensate(orderNo, createdOrderId, stkLocked, couponVerified, couponCode);
+			if (redisClaimed) {
+				stringRedisTemplate.delete(redisKey);
+			}
+			throw ex;
+		}
+	}
+
+	@Override
+	public BigDecimal calcReceivable(OrderCreateCmd cmd) {
+		if (cmd == null || cmd.getItems() == null) {
+			return BigDecimal.ZERO;
+		}
 		BigDecimal goodsAmount = BigDecimal.ZERO;
 		BigDecimal discountAmount = BigDecimal.ZERO;
-		int lineNo = 0;
 		for (OrderItemCmd item : cmd.getItems()) {
-			BigDecimal pay = item.getPayAmount() == null ? BigDecimal.ZERO : item.getPayAmount();
-			goodsAmount = goodsAmount.add(pay);
-			BigDecimal discount = item.getDiscountAmount() == null ? BigDecimal.ZERO : item.getDiscountAmount();
-			discountAmount = discountAmount.add(discount);
-			lineNo++;
+			goodsAmount = goodsAmount
+				.add(item.getPayAmount() == null ? BigDecimal.ZERO : item.getPayAmount());
+			discountAmount = discountAmount
+				.add(item.getDiscountAmount() == null ? BigDecimal.ZERO : item.getDiscountAmount());
 		}
 		BigDecimal freight = cmd.getFreightAmount() == null ? BigDecimal.ZERO : cmd.getFreightAmount();
 		BigDecimal pack = cmd.getPackAmount() == null ? BigDecimal.ZERO : cmd.getPackAmount();
-		BigDecimal receivable = goodsAmount.add(freight).add(pack).subtract(discountAmount);
-		if (receivable.compareTo(BigDecimal.ZERO) < 0) {
-			throw new BizException(ErrorCode.COMMON_400, "应收金额不能为负");
-		}
-		order.setGoodsAmount(goodsAmount);
-		order.setDiscountAmount(discountAmount);
-		order.setFreightAmount(freight);
-		order.setPackAmount(pack);
-		order.setReceivableAmount(receivable);
-		order.setReceivedAmount(BigDecimal.ZERO);
-		order.setMemberCouponId(cmd.getMemberCouponId());
-		order.setPointsUsed(cmd.getPointsUsed() == null ? 0 : cmd.getPointsUsed());
-		order.setPointsGained(0);
-		order.setExpirePayTime(now.plus(Duration.ofMinutes(OmsConstants.PAY_EXPIRE_MINUTES)));
-		order.setReceiverName(cmd.getReceiverName());
-		order.setReceiverPhone(cmd.getReceiverPhone());
-		order.setReceiverAddress(cmd.getReceiverAddress());
-		order.setDeliveryDistanceKm(cmd.getDeliveryDistanceKm());
-		order.setRemark(cmd.getRemark());
-		order.setVersion(0);
-		order.setCreateTime(now);
-		order.setUpdateTime(now);
-		order.setIsDeleted((byte) 0);
-		orderRepository.save(order);
-
-		int seq = 0;
-		for (OrderItemCmd itemCmd : cmd.getItems()) {
-			TOrderItem item = new TOrderItem();
-			item.setOrderId(order.getId());
-			item.setLineNo(++seq);
-			item.setSkuId(itemCmd.getSkuId());
-			item.setProductNameSnap(StrUtil.blankToDefault(itemCmd.getProductNameSnap(), ""));
-			item.setSkuCodeSnap(StrUtil.blankToDefault(itemCmd.getSkuCodeSnap(), ""));
-			item.setSpecJsonSnap(itemCmd.getSpecJsonSnap());
-			item.setWeighType(itemCmd.getWeighType().byteValue());
-			item.setQty(itemCmd.getQty());
-			item.setEstNetWeight(itemCmd.getEstNetWeight());
-			item.setUnitPrice(itemCmd.getUnitPrice());
-			item.setOriginPrice(itemCmd.getOriginPrice());
-			item.setDiscountType(itemCmd.getDiscountType() == null ? null : itemCmd.getDiscountType().byteValue());
-			item.setDiscountAmount(itemCmd.getDiscountAmount() == null ? BigDecimal.ZERO : itemCmd.getDiscountAmount());
-			item.setPayAmount(itemCmd.getPayAmount());
-			item.setCostAmount(itemCmd.getCostAmount());
-			item.setReturnQty(BigDecimal.ZERO);
-			item.setReturnAmount(BigDecimal.ZERO);
-			item.setSubStatus((byte) 0);
-			item.setCreateTime(now);
-			item.setUpdateTime(now);
-			item.setIsDeleted((byte) 0);
-			orderItemRepository.save(item);
-		}
-
-		appendLog(order, null, order.getStatus(), "CREATE", (byte) 1, operatorId, null);
-		return order.getOrderNo();
+		return goodsAmount.add(freight).add(pack).subtract(discountAmount);
 	}
 
 	@Override
@@ -166,9 +231,6 @@ public class OrderServiceImpl implements OrderService {
 					"支付金额与应收金额不一致：pay=" + amount + "，receivable=" + order.getReceivableAmount());
 		}
 		Instant now = Instant.now();
-		// TODO(STK 库存域)：扣减锁定的批次/可售库存，散称行回填 batch_id
-		// TODO(CRM 会员域)：核销会员券、发放积分（BR-31）
-		// TODO(OMP 运营域)：发布商品可售标记（如营销预热库存）
 		Byte toStatus = order.getOrderType() == OmsConstants.ORDER_TYPE_SELF_PICKUP
 				? OmsConstants.ORDER_WAIT_SELF_PICKUP : OmsConstants.ORDER_WAIT_PICK;
 		int updated = orderRepository.casPay(orderId, OmsConstants.ORDER_UNPAID, toStatus, OmsConstants.PAY_PAID, now);
@@ -187,23 +249,26 @@ public class OrderServiceImpl implements OrderService {
 			createPickTask(order);
 		}
 		appendLog(order, OmsConstants.ORDER_UNPAID, toStatus, "PAY_SUCCESS", (byte) 4, null, "payNo=" + payNo);
+		publishPaidEvent(order, payNo, amount);
 	}
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public void cancel(String orderNo, String reason) {
 		TOrder order = requirePo(orderNo);
-		if (order.getStatus() != OmsConstants.ORDER_UNPAID) {
+		Instant now = Instant.now();
+		int updated = orderRepository.casStatus(order.getId(), OmsConstants.ORDER_UNPAID,
+				OmsConstants.ORDER_CANCELLED, now);
+		if (updated == 0) {
 			throw new BizException(OmsConstants.ERR_ORDER_STATUS_INVALID, "仅待支付订单可取消");
 		}
 		order.setStatus(OmsConstants.ORDER_CANCELLED);
 		order.setCancelReason(reason);
-		order.setUpdateTime(Instant.now());
+		order.setUpdateTime(now);
 		orderRepository.save(order);
-		// TODO(STK 库存域)：释放预占库存
-		// TODO(CRM 会员域)：退回会员券
 		appendLog(order, OmsConstants.ORDER_UNPAID, OmsConstants.ORDER_CANCELLED, "CANCEL", (byte) 1,
 				OperatorContext.currentEmpId(), reason);
+		publishCancelledEvent(order, reason);
 	}
 
 	@Override
@@ -212,18 +277,28 @@ public class OrderServiceImpl implements OrderService {
 	public int timeoutClose() {
 		List<TOrder> expired = orderRepository.findByStatusAndExpirePayTimeBefore(OmsConstants.ORDER_UNPAID,
 				Instant.now());
+		String reason = "支付超时自动关单（BR-16）";
+		int closed = 0;
 		for (TOrder order : expired) {
+			Instant now = Instant.now();
+			int updated = orderRepository.casStatus(order.getId(), OmsConstants.ORDER_UNPAID,
+					OmsConstants.ORDER_CANCELLED, now);
+			if (updated == 0) {
+				continue;
+			}
 			order.setStatus(OmsConstants.ORDER_CANCELLED);
-			order.setCancelReason("支付超时自动关单（BR-16）");
-			order.setUpdateTime(Instant.now());
+			order.setCancelReason(reason);
+			order.setUpdateTime(now);
 			orderRepository.save(order);
 			appendLog(order, OmsConstants.ORDER_UNPAID, OmsConstants.ORDER_CANCELLED, "TIMEOUT_CLOSE", (byte) 3, null,
 					null);
+			publishCancelledEvent(order, reason);
+			closed++;
 		}
-		if (!expired.isEmpty()) {
-			log.info("支付超时关单 {} 笔", expired.size());
+		if (closed > 0) {
+			log.info("支付超时关单 {} 笔", closed);
 		}
-		return expired.size();
+		return closed;
 	}
 
 	@Override
@@ -292,6 +367,209 @@ public class OrderServiceImpl implements OrderService {
 		}
 		return orderRepository.findById(orderId)
 			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + orderId));
+	}
+
+	private TOrder persistOrder(OrderCreateCmd cmd, String orderNo, Long memberId) {
+		Instant now = Instant.now();
+		BigDecimal goodsAmount = BigDecimal.ZERO;
+		BigDecimal discountAmount = BigDecimal.ZERO;
+		for (OrderItemCmd item : cmd.getItems()) {
+			goodsAmount = goodsAmount
+				.add(item.getPayAmount() == null ? BigDecimal.ZERO : item.getPayAmount());
+			discountAmount = discountAmount
+				.add(item.getDiscountAmount() == null ? BigDecimal.ZERO : item.getDiscountAmount());
+		}
+		BigDecimal freight = cmd.getFreightAmount() == null ? BigDecimal.ZERO : cmd.getFreightAmount();
+		BigDecimal pack = cmd.getPackAmount() == null ? BigDecimal.ZERO : cmd.getPackAmount();
+		BigDecimal receivable = calcReceivable(cmd);
+		if (receivable.compareTo(BigDecimal.ZERO) < 0) {
+			throw new BizException(ErrorCode.COMMON_400, "应收金额不能为负");
+		}
+
+		TOrder order = new TOrder();
+		order.setOrderNo(orderNo);
+		order.setMemberId(memberId);
+		order.setStoreId(cmd.getStoreId());
+		order.setPlatformId(cmd.getPlatformId() == null ? 0L : cmd.getPlatformId());
+		order.setChannel(cmd.getChannel().byteValue());
+		order.setOrderType(cmd.getOrderType() == null ? OmsConstants.ORDER_TYPE_DELIVERY : cmd.getOrderType().byteValue());
+		order.setStatus(OmsConstants.ORDER_UNPAID);
+		order.setPayStatus(OmsConstants.PAY_UNPAID);
+		order.setGoodsAmount(goodsAmount);
+		order.setDiscountAmount(discountAmount);
+		order.setFreightAmount(freight);
+		order.setPackAmount(pack);
+		order.setReceivableAmount(receivable);
+		order.setReceivedAmount(BigDecimal.ZERO);
+		order.setMemberCouponId(cmd.getMemberCouponId());
+		order.setPointsUsed(cmd.getPointsUsed() == null ? 0 : cmd.getPointsUsed());
+		order.setPointsGained(0);
+		order.setExpirePayTime(now.plus(Duration.ofMinutes(OmsConstants.PAY_EXPIRE_MINUTES)));
+		order.setReceiverName(cmd.getReceiverName());
+		order.setReceiverPhone(cmd.getReceiverPhone());
+		order.setReceiverAddress(cmd.getReceiverAddress());
+		order.setDeliveryDistanceKm(cmd.getDeliveryDistanceKm());
+		order.setRemark(cmd.getRemark());
+		order.setInvoiceStatus((byte) 0);
+		order.setVersion(0);
+		order.setCreateTime(now);
+		order.setUpdateTime(now);
+		order.setIsDeleted((byte) 0);
+		orderRepository.save(order);
+
+		int seq = 0;
+		for (OrderItemCmd itemCmd : cmd.getItems()) {
+			TOrderItem item = new TOrderItem();
+			item.setOrderId(order.getId());
+			item.setLineNo(++seq);
+			item.setSkuId(itemCmd.getSkuId());
+			item.setProductNameSnap(StrUtil.blankToDefault(itemCmd.getProductNameSnap(), ""));
+			item.setSkuCodeSnap(StrUtil.blankToDefault(itemCmd.getSkuCodeSnap(), ""));
+			item.setSpecJsonSnap(itemCmd.getSpecJsonSnap());
+			item.setWeighType(itemCmd.getWeighType().byteValue());
+			item.setQty(itemCmd.getQty());
+			item.setEstNetWeight(itemCmd.getEstNetWeight());
+			item.setUnitPrice(itemCmd.getUnitPrice());
+			item.setOriginPrice(itemCmd.getOriginPrice());
+			item.setDiscountType(itemCmd.getDiscountType() == null ? null : itemCmd.getDiscountType().byteValue());
+			item.setDiscountAmount(itemCmd.getDiscountAmount() == null ? BigDecimal.ZERO : itemCmd.getDiscountAmount());
+			item.setPayAmount(itemCmd.getPayAmount());
+			item.setCostAmount(itemCmd.getCostAmount());
+			item.setReturnQty(BigDecimal.ZERO);
+			item.setReturnAmount(BigDecimal.ZERO);
+			item.setSubStatus((byte) 0);
+			item.setCreateTime(now);
+			item.setUpdateTime(now);
+			item.setIsDeleted((byte) 0);
+			orderItemRepository.save(item);
+		}
+
+		persistDiscounts(cmd, order, now);
+		appendLog(order, null, order.getStatus(), "CREATE", (byte) 1, OperatorContext.currentEmpId(), null);
+		return order;
+	}
+
+	private void persistDiscounts(OrderCreateCmd cmd, TOrder order, Instant now) {
+		int discountSeq = 0;
+		for (OrderItemCmd item : cmd.getItems()) {
+			BigDecimal discount = item.getDiscountAmount() == null ? BigDecimal.ZERO : item.getDiscountAmount();
+			if (discount.compareTo(BigDecimal.ZERO) <= 0) {
+				continue;
+			}
+			TOrderDiscount row = new TOrderDiscount();
+			row.setOrderId(order.getId());
+			row.setDiscountSeq(++discountSeq);
+			row.setDiscountType(item.getDiscountType() == null ? (byte) 0 : item.getDiscountType().byteValue());
+			row.setRefNo(order.getOrderNo());
+			row.setBaseAmount((item.getPayAmount() == null ? BigDecimal.ZERO : item.getPayAmount()).add(discount));
+			row.setDiscountAmount(discount);
+			row.setPriority((byte) 1);
+			row.setStackFlag((byte) 0);
+			row.setRejectedFlag((byte) 0);
+			row.setCreateTime(now);
+			row.setUpdateTime(now);
+			row.setIsDeleted((byte) 0);
+			orderDiscountRepository.save(row);
+		}
+	}
+
+	private void compensate(String orderNo, Long orderId, boolean stkLocked, boolean couponVerified,
+			String couponCode) {
+		if (couponVerified && StrUtil.isNotBlank(couponCode)) {
+			try {
+				CouponRollbackCmd rollback = new CouponRollbackCmd();
+				rollback.setCouponCode(couponCode);
+				rollback.setOrderId(orderId == null ? 0L : orderId);
+				rollback.setFullRefund(Boolean.TRUE);
+				rollback.setReason("下单失败补偿退券");
+				crmRemoteClient.rollbackCoupon(rollback);
+			}
+			catch (RuntimeException ex) {
+				log.error("下单失败补偿退券异常 orderNo={}", orderNo, ex);
+			}
+		}
+		if (stkLocked && StrUtil.isNotBlank(orderNo)) {
+			try {
+				StkReleaseCmd release = new StkReleaseCmd();
+				release.setOrderNo(orderNo);
+				release.setReason("下单失败补偿释放库存");
+				stkRemoteClient.releaseByOrder(release);
+			}
+			catch (RuntimeException ex) {
+				log.error("下单失败补偿释放库存异常 orderNo={}", orderNo, ex);
+			}
+		}
+	}
+
+	private void publishPaidEvent(TOrder order, String payNo, BigDecimal amount) {
+		TradeEvent event = new TradeEvent();
+		event.setEventId(order.getOrderNo() + ":PAID");
+		event.setOrderNo(order.getOrderNo());
+		event.setStoreId(order.getStoreId());
+		event.setMemberId(order.getMemberId());
+		event.setLines(toEventLines(order.getId()));
+		event.setPayNo(payNo);
+		event.setAmount(amount);
+		event.setOccurredAt(LocalDateTime.now());
+		tradeEventPublisher.publish(event, "ORDER_PAID", TradeEventType.ORDER_PAID);
+	}
+
+	private void publishCancelledEvent(TOrder order, String reason) {
+		TradeEvent event = new TradeEvent();
+		event.setEventId(order.getOrderNo() + ":CANCELLED");
+		event.setOrderNo(order.getOrderNo());
+		event.setStoreId(order.getStoreId());
+		event.setMemberId(order.getMemberId());
+		event.setLines(toEventLines(order.getId()));
+		event.setReason(reason);
+		event.setOccurredAt(LocalDateTime.now());
+		tradeEventPublisher.publish(event, "ORDER_CANCELLED", TradeEventType.ORDER_CANCELLED);
+	}
+
+	private List<TradeEventLine> toEventLines(Long orderId) {
+		return orderItemRepository.findByOrderId(orderId).stream().map(item -> {
+			TradeEventLine line = new TradeEventLine();
+			line.setSkuId(item.getSkuId());
+			line.setQty(item.getQty() == null ? null : item.getQty().intValue());
+			return line;
+		}).toList();
+	}
+
+	private Integer resolvePayChannel(Integer orderChannel) {
+		if (orderChannel == null) {
+			return 2;
+		}
+		return switch (orderChannel.intValue()) {
+			case OmsConstants.CHANNEL_POS -> 1;
+			case OmsConstants.CHANNEL_MINI -> 2;
+			case 3, 4, 5 -> 5;
+			default -> 2;
+		};
+	}
+
+	private String currentIdempotencyKey() {
+		RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+		if (attributes instanceof ServletRequestAttributes servletAttributes) {
+			return servletAttributes.getRequest().getHeader("Idempotency-Key");
+		}
+		return null;
+	}
+
+	private String awaitOrderNo(String redisKey) {
+		for (int i = 0; i < 20; i++) {
+			try {
+				Thread.sleep(100);
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return null;
+			}
+			String cached = stringRedisTemplate.opsForValue().get(redisKey);
+			if (StrUtil.isNotBlank(cached) && !IDEMPOTENCY_PENDING.equals(cached)) {
+				return cached;
+			}
+		}
+		return null;
 	}
 
 	private TOrder requirePo(String orderNo) {

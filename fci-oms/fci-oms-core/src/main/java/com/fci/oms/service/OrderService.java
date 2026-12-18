@@ -21,6 +21,11 @@ public interface OrderService {
 	String create(OrderCreateCmd cmd);
 
 	/**
+	 * 计算订单应收金额＝行成交额合计 + 配送费 + 包装费 - 优惠合计（下单计价复核用）。
+	 */
+	BigDecimal calcReceivable(OrderCreateCmd cmd);
+
+	/**
 	 * 支付回调推进订单（FIN 支付域调用）：金额校验→CAS 0→待拣货/待自提→自动建拣货任务。
 	 */
 	void notifyPaid(Long orderId, String payNo, BigDecimal amount);

@@ -2,9 +2,12 @@ package com.fci.omp.api.service;
 
 import com.fci.common.api.ApiResult;
 import com.fci.omp.api.dto.ChannelSellable;
+import com.fci.omp.api.dto.MappingResult;
+import com.fci.omp.api.dto.PlatformResolveCmd;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
@@ -29,4 +32,16 @@ public interface RemoteOmpService {
 	 */
 	@PostMapping("/inner/omp/off-shelf")
 	ApiResult<Void> offShelf(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId);
+
+	/**
+	 * 解析平台订单行的本地映射与价差（OMP_004 映射缺失 / OMP_005 价差超限）。
+	 */
+	@PostMapping("/inner/omp/resolve")
+	ApiResult<MappingResult> resolve(@RequestBody PlatformResolveCmd cmd);
+
+	/**
+	 * 重算并下发某「SKU+门店」下所有渠道的可售量。
+	 */
+	@PostMapping("/inner/omp/publish-sellable")
+	ApiResult<Void> publishSellable(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId);
 }

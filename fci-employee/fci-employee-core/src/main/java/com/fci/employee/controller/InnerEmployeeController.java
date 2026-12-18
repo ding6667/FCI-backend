@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 员工域内部接口，仅服务间调用（design.md §7 内部签名），供 auth 装载员工身份。
@@ -77,7 +78,7 @@ public class InnerEmployeeController {
 			return ApiResult.ok(List.of());
 		}
 		List<EmployeeBrief> briefs = employeeRepository.findAllById(ids).stream()
-				.filter(e -> e != null)
+				.filter(Objects::nonNull)
 				.map(e -> new EmployeeBrief(e.getId(), e.getEmpName()))
 				.toList();
 		return ApiResult.ok(briefs);

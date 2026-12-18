@@ -22,6 +22,42 @@
             <artifactId>fci-oms-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 交易主链跨域 Feign 契约（下单/支付/超时编排） -->
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-art-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-stk-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-crm-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-fin-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-omp-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-store-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-employee-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.fci</groupId>
             <artifactId>fci-common</artifactId>
@@ -50,6 +86,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- 交易事件发件箱发送器（RabbitMQ） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
         <!-- OpenAPI 文档：Swagger UI 与运行时注解 -->

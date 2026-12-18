@@ -4,6 +4,10 @@ import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.math.BigDecimal;
 
 /**
  * 订单域内部服务（供 fci-store 称重计价、fci-omp 平台来单等消费）。
@@ -24,5 +28,18 @@ public interface RemoteOrderService {
 	 */
 	@GetMapping("/inner/oms/order/{orderId}")
 	ApiResult<OrderBriefVO> getOrderBrief(@PathVariable("orderId") Long orderId);
+
+	/**
+	 * 订单支付要素（FIN 支付前校验，对应 {@code GET /inner/order/pay-info}）。
+	 */
+	@GetMapping("/inner/order/pay-info")
+	ApiResult<OrderPayInfoVO> payInfo(@RequestParam("orderId") Long orderId);
+
+	/**
+	 * 支付成功回执（FIN 回调成功推进订单，对应 {@code POST /inner/order/paid}）。
+	 */
+	@PostMapping("/inner/order/paid")
+	ApiResult<Void> notifyPaid(@RequestParam("orderId") Long orderId, @RequestParam("payNo") String payNo,
+			@RequestParam("amount") BigDecimal amount);
 
 }

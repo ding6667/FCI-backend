@@ -13,7 +13,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.oms")
-@EnableFeignClients(basePackages = "com.fci")
+@EnableFeignClients(basePackages = { "com.fci.oms.api", "com.fci.art.api", "com.fci.stk.api", "com.fci.crm.api",
+		"com.fci.fin.api", "com.fci.store.api" })
 @EnableScheduling
 public class OmsApplication {
 

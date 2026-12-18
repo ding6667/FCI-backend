@@ -21,4 +21,5 @@ public interface RemoteEmployeeService {
 
     @GetMapping("/inner/employee/brief")
     ApiResult<List<EmployeeBrief>> briefs(@RequestParam("ids") List<Long> ids);
+
 }

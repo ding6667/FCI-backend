@@ -7,6 +7,9 @@ import com.fci.stk.api.BatchCreateCmd;
 import com.fci.stk.api.BatchSummaryVO;
 import com.fci.stk.api.InventoryItem;
 import com.fci.stk.api.LockedQty;
+import com.fci.stk.api.StkDeductCmd;
+import com.fci.stk.api.StkLockCmd;
+import com.fci.stk.api.StkReleaseCmd;
 import com.fci.stk.api.StockAdjustCmd;
 import com.fci.stk.dto.vo.BatchVO;
 import com.fci.stk.dto.vo.LockResult;
@@ -154,48 +157,23 @@ public class InnerStkController {
 	}
 
 	@PostMapping("/inner/stk/batches/lock")
-	@Operation(summary = "锁定库存（BR-03 防超卖、BR-11 近效期分摊，裸 JSON 返回逐批回执）")
-	public List<LockResult> lock(
-			@Parameter(description = "SKU ID", example = "1") @RequestParam(value = "skuId", required = false,
-					defaultValue = "1") Long skuId,
-			@Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false,
-					defaultValue = "1") Long storeId,
-			@Parameter(description = "锁定量 kg", example = "10.000") @RequestParam(value = "quantity", required = false,
-					defaultValue = "10.000") BigDecimal quantity,
-			@Parameter(description = "订单ID", example = "1") @RequestParam(value = "orderId", required = false,
-					defaultValue = "1") Long orderId,
-			@Parameter(description = "订单号", example = "O20261201001") @RequestParam(value = "orderNo",
-					required = false, defaultValue = "O20261201001") String orderNo) {
-		return stockContractService.lockInventory(skuId, storeId, quantity, orderId, orderNo);
+	@Operation(summary = "锁定库存（BR-03 防超卖、BR-11 近效期分摊，返回逐批锁定回执）")
+	public ApiResult<List<LockResult>> lockBatch(@Valid @RequestBody StkLockCmd cmd) {
+		return ApiResult.ok(stockContractService.lockInventory(cmd.getSkuId(), cmd.getStoreId(), cmd.getQty(),
+				cmd.getOrderId(), cmd.getOrderNo()));
 	}
 
 	@PostMapping("/inner/stk/inventory/deduct")
-	@Operation(summary = "扣减库存（订单已支付，锁定结转已扣减，裸 JSON 返回执行结果）")
-	public Map<String, Object> deduct(
-			@Parameter(description = "订单ID", example = "1") @RequestParam(value = "orderId", required = false,
-					defaultValue = "1") Long orderId,
-			@Parameter(description = "订单号", example = "O20261201001") @RequestParam(value = "orderNo",
-					required = false, defaultValue = "O20261201001") String orderNo) {
-		stockContractService.deductInventory(orderId, orderNo);
-		Map<String, Object> result = new LinkedHashMap<>();
-		result.put("success", true);
-		result.put("orderId", orderId);
-		return result;
+	@Operation(summary = "扣减库存（订单已支付，锁定结转已扣减）")
+	public ApiResult<Void> deductInventory(@Valid @RequestBody StkDeductCmd cmd) {
+		stockContractService.deductInventory(cmd.getOrderId(), cmd.getOrderNo());
+		return ApiResult.ok();
 	}
 
 	@PostMapping("/inner/stk/inventory/release")
-	@Operation(summary = "整单释放库存（取消/超时，裸 JSON 返回释放行数）")
-	public Map<String, Object> release(
-			@Parameter(description = "订单ID", example = "1") @RequestParam(value = "orderId", required = false,
-					defaultValue = "1") Long orderId,
-			@Parameter(description = "释放原因", example = "超时未支付") @RequestParam(value = "reason", required = false,
-					defaultValue = "超时未支付") String reason) {
-		int released = stockContractService.releaseByOrder(orderId, reason);
-		Map<String, Object> result = new LinkedHashMap<>();
-		result.put("success", true);
-		result.put("orderId", orderId);
-		result.put("releasedCount", released);
-		return result;
+	@Operation(summary = "整单释放库存（取消/超时，返回释放行数）")
+	public ApiResult<Integer> releaseByOrder(@Valid @RequestBody StkReleaseCmd cmd) {
+		return ApiResult.ok(stockContractService.releaseByOrder(cmd.getOrderId(), cmd.getReason()));
 	}
 
 }

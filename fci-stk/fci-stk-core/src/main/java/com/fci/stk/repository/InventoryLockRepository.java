@@ -16,6 +16,8 @@ public interface InventoryLockRepository extends JpaRepository<TInventoryLock, L
 
     List<TInventoryLock> findByOrderId(Long orderId);
 
+    List<TInventoryLock> findByOrderNo(String orderNo);
+
     List<TInventoryLock> findByOrderIdAndStatus(Long orderId, Byte status);
 
     List<TInventoryLock> findBySkuIdAndStatus(Long skuId, Byte status);

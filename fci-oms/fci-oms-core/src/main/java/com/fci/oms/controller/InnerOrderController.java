@@ -7,8 +7,10 @@ import com.fci.oms.api.MemberOrderStatVO;
 import com.fci.oms.api.OrderBriefVO;
 import com.fci.oms.api.OrderPayInfoVO;
 import com.fci.oms.constant.OmsConstants;
+import com.fci.oms.dto.AfterSaleTicketVO;
 import com.fci.oms.entity.TOrder;
 import com.fci.oms.repository.OrderRepository;
+import com.fci.oms.service.AfterSaleService;
 import com.fci.oms.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,6 +45,8 @@ public class InnerOrderController {
 	private final OrderRepository orderRepository;
 
 	private final OrderService orderService;
+
+	private final AfterSaleService afterSaleService;
 
 	@GetMapping("/inner/order/pay-info")
 	@Operation(summary = "订单支付要素（FIN 支付前校验）")
@@ -113,6 +117,13 @@ public class InnerOrderController {
 		vo.setOrderAmount(order.getReceivableAmount());
 		vo.setStatus(order.getStatus());
 		return ApiResult.ok(vo);
+	}
+
+	@GetMapping("/inner/order/tickets/by-batch")
+	@Operation(summary = "按批次查售后工单（批次召回影响面）")
+	public ApiResult<List<AfterSaleTicketVO>> listTicketsByBatch(
+			@Parameter(description = "批次号", example = "B20261208-101-S01-001") @RequestParam("batchNo") String batchNo) {
+		return ApiResult.ok(afterSaleService.listTicketsByBatch(batchNo));
 	}
 
 	private Long resolveMemberId(String pathMemberId, Long paramMemberId) {

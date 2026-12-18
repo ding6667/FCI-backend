@@ -10,6 +10,8 @@ public interface BatchRepository extends JpaRepository<TBatch, Long> {
 
     Optional<TBatch> findByBatchNo(String batchNo);
 
+    List<TBatch> findAllByBatchNo(String batchNo);
+
     List<TBatch> findByStoreIdOrderByExpireDateAsc(Long storeId);
 
     List<TBatch> findBySkuIdAndStoreIdOrderByExpireDateAsc(Long skuId, Long storeId);

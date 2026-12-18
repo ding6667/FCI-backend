@@ -83,6 +83,8 @@ public class StockContractServiceImpl implements StockContractService {
 
 	private final InventoryRepository inventoryRepository;
 
+	private final InventoryQtyAdjuster inventoryQtyAdjuster;
+
 	private final InventoryLockRepository lockRepository;
 
 	private final InventoryLogRepository inventoryLogRepository;
@@ -161,6 +163,8 @@ public class StockContractServiceImpl implements StockContractService {
 			// INV_001：库存不足（BR-03 防超卖，宁可少卖）
 			throw new BizException("INV_001", "库存不足：需求 " + quantity + "，缺口 " + remaining);
 		}
+		// 汇总联动：锁定成功部分累加到冻结量（无对应汇总行时安全跳过）
+		inventoryQtyAdjuster.adjust(skuId, storeId, BigDecimal.ZERO, quantity, BigDecimal.ZERO, false);
 		return results;
 	}
 
@@ -184,13 +188,10 @@ public class StockContractServiceImpl implements StockContractService {
 			}
 			batchRepository.save(batch);
 
-			TInventory inventory = inventoryRepository.findBySkuIdAndStoreId(lock.getSkuId(), lock.getStoreId())
-				.orElse(null);
+			// 汇总联动（按现有口径）：在架量与冻结量同减；available 由 shelf−frozen 重算
+			TInventory inventory = inventoryQtyAdjuster.adjust(lock.getSkuId(), lock.getStoreId(),
+					qty.negate(), qty.negate(), BigDecimal.ZERO, false);
 			if (inventory != null) {
-				inventory.setShelfQty(inventory.getShelfQty().subtract(qty));
-				inventory.setFrozenQty(inventory.getFrozenQty().subtract(qty));
-				inventory.setUpdateTime(now);
-				inventoryRepository.save(inventory);
 				writeLog(lock.getSkuId(), lock.getStoreId(), batch.getId(), LOG_DEDUCT,
 						inventory.getShelfQty().add(qty), qty.negate(), inventory.getShelfQty(), "ORDER", orderNo,
 						null, "订单扣减 " + lock.getLockNo());
@@ -215,12 +216,10 @@ public class StockContractServiceImpl implements StockContractService {
 			batch.setUpdateTime(now);
 			batchRepository.save(batch);
 
-			TInventory inventory = inventoryRepository.findBySkuIdAndStoreId(lock.getSkuId(), lock.getStoreId())
-				.orElse(null);
+			// 汇总联动：冻结量回落到释放量（在架量不变）
+			TInventory inventory = inventoryQtyAdjuster.adjust(lock.getSkuId(), lock.getStoreId(),
+					BigDecimal.ZERO, qty.negate(), BigDecimal.ZERO, false);
 			if (inventory != null) {
-				inventory.setFrozenQty(inventory.getFrozenQty().subtract(qty));
-				inventory.setUpdateTime(now);
-				inventoryRepository.save(inventory);
 				writeLog(lock.getSkuId(), lock.getStoreId(), batch.getId(), LOG_RELEASE,
 						inventory.getShelfQty(), qty, inventory.getShelfQty(), "ORDER",
 						lock.getOrderNo(), null, "释放锁定 " + lock.getLockNo() + "：" + reason);
@@ -287,6 +286,9 @@ public class StockContractServiceImpl implements StockContractService {
 				batch.setStatus((byte) 5);
 			}
 			batchRepository.save(batch);
+			// 汇总联动：报损从在架量扣减，available 随之减少（无对应汇总行时安全跳过）
+			inventoryQtyAdjuster.adjust(batch.getSkuId(), batch.getStoreId(), cmd.getWasteQty().negate(),
+					BigDecimal.ZERO, BigDecimal.ZERO, false);
 		}
 		record.setWasteAmount(record.getUnitCost() == null ? BigDecimal.ZERO
 				: cmd.getWasteQty().multiply(record.getUnitCost()).setScale(2, java.math.RoundingMode.HALF_UP));

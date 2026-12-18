@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 批次生命周期契约实现（BatchService 方法级契约、BR-05/BR-11/BR-12/BR-13）。
@@ -165,21 +166,33 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 			PurchaseOrderSummaryVO po = remotePurchaseService.getPurchaseOrder(batch.getPoId()).getData();
 			vo.setPurchaseOrder(toMap(po));
 		}
-		vo.setAffectedOrderIds(lockRepository.findByBatchId(batch.getId())
-			.stream()
-			.map(TInventoryLock::getOrderId)
-			.distinct()
-			.toList());
+		vo.setAffectedOrderIds(collectAffectedOrderIds(batchNo));
 		return vo;
 	}
 
 	@Override
 	public List<Long> listAffectedOrders(String batchNo) {
-		TBatch batch = batchRepository.findByBatchNo(batchNo)
-			.orElseThrow(() -> new BizException("BAT_001", "批次不存在：" + batchNo));
-		return lockRepository.findByBatchId(batch.getId())
-			.stream()
+		if (batchRepository.findAllByBatchNo(batchNo).isEmpty()) {
+			throw new BizException("BAT_001", "批次不存在：" + batchNo);
+		}
+		return collectAffectedOrderIds(batchNo);
+	}
+
+	/**
+	 * 召回受影响订单并集（#8）：同一批次号跨门店的所有批次，其锁定订单取并集去重
+	 * （BR-12 同号跨店追溯），避免仅按单一批次漏召回。
+	 */
+	private List<Long> collectAffectedOrderIds(String batchNo) {
+		List<Long> batchIds = batchRepository.findAllByBatchNo(batchNo).stream()
+			.map(TBatch::getId)
+			.toList();
+		if (batchIds.isEmpty()) {
+			return List.of();
+		}
+		return batchIds.stream()
+			.flatMap(id -> lockRepository.findByBatchId(id).stream())
 			.map(TInventoryLock::getOrderId)
+			.filter(Objects::nonNull)
 			.distinct()
 			.toList();
 	}

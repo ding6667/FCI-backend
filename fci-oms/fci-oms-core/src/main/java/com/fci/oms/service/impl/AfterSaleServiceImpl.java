@@ -27,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -206,6 +207,14 @@ public class AfterSaleServiceImpl implements AfterSaleService {
 			data = afterSaleTicketRepository.findAll(pageRequest);
 		}
 		return data.map(this::toVO);
+	}
+
+	@Override
+	public List<AfterSaleTicketVO> listTicketsByBatch(String batchNo) {
+		if (StrUtil.isBlank(batchNo)) {
+			return List.of();
+		}
+		return afterSaleTicketRepository.listByBatchNo(batchNo).stream().map(this::toVO).toList();
 	}
 
 	private TAfterSaleTicket requireTicket(String ticketNo) {

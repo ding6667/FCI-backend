@@ -40,6 +40,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class SettlementServiceImpl implements SettlementService {
 
     private static final DateTimeFormatter NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+    // 计价换算系数：净重单位为 kg，单价单位为元/500g（DI-07），1kg = 2×500g，
+    // 故散称金额 = 净重(kg) × 2 × 单价(元/500g)，此处的 2 是单位换算而非金额翻倍（BR-02/PricingService.md）。
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
     private static final BigDecimal LEVEL_ONE_LIMIT = new BigDecimal("0.50");
     private static final BigDecimal LEVEL_TWO_LIMIT = new BigDecimal("5.00");
@@ -106,6 +108,7 @@ public class SettlementServiceImpl implements SettlementService {
             throw new BizException("STR_002", "皮重大于毛重");
         }
         BigDecimal net = gross.subtract(tare);
+        // 散称金额 = 净重(kg) × 单价(元/500g) 换算后的结果，即 net × 2 × unitPrice，按 BR-01 舍入到分。
         BigDecimal calcAmount = net.multiply(TWO).multiply(nz(cmd.getUnitPrice()))
                 .setScale(2, RoundingMode.HALF_UP);
 
@@ -132,6 +135,9 @@ public class SettlementServiceImpl implements SettlementService {
         record.setOperatorEmpId(cmd.getOperatorEmpId());
         // TODO 跨模块 ART：GET /inner/art/sku/{skuId} → SkuInfo(skuId, skuName, unitPrice, spec)（单价有效性校验降级跳过）
         saveAppend(record);
+        // 契约边界（SettlementService.md §1）：挂单场景应回写 t_order_item 的 net_weight / pay_amount。
+        // 但 t_order_item 归属 OMS 域，store 库内无此表，RemoteOrderService 亦未提供回写方法，
+        // 按「一张表一个主人」不得跨域直写，故此处降级跳过，待 OMS 提供回写契约后再接入。
         return toWeighingVO(record);
     }
 

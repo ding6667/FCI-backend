@@ -7,15 +7,15 @@ import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
 import com.fci.stk.dto.cmd.TransferApplyCmd;
 import com.fci.stk.entity.TBatch;
-import com.fci.stk.entity.TInventory;
 import com.fci.stk.entity.TInventoryLog;
 import com.fci.stk.entity.TTransferItem;
 import com.fci.stk.entity.TTransferOrder;
+import com.fci.stk.entity.TWasteRecord;
 import com.fci.stk.repository.BatchRepository;
 import com.fci.stk.repository.InventoryLogRepository;
-import com.fci.stk.repository.InventoryRepository;
 import com.fci.stk.repository.TransferItemRepository;
 import com.fci.stk.repository.TransferOrderRepository;
+import com.fci.stk.repository.WasteRecordRepository;
 import com.fci.stk.security.OperatorContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -67,11 +68,15 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 
 	private final TransferItemRepository transferItemRepository;
 
+	private static final byte WASTE_TYPE_TRANSFER_LOSS = 4;
+
 	private final BatchRepository batchRepository;
 
-	private final InventoryRepository inventoryRepository;
-
 	private final InventoryLogRepository inventoryLogRepository;
+
+	private final WasteRecordRepository wasteRecordRepository;
+
+	private final InventoryQtyAdjuster inventoryQtyAdjuster;
 
 	private final RemoteStoreService remoteStoreService;
 
@@ -149,7 +154,11 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		if (order.getStatus() != STATUS_PENDING_APPROVAL) {
 			throw new BizException(ErrorCode.COMMON_409, "当前状态不允许审批：" + order.getStatus());
 		}
-		// TODO(employee 审批中心)：审批人额度校验（BR-07）与审批单状态回写为 TODO 占位
+		if (approverEmpId == null) {
+			throw new BizException(ErrorCode.COMMON_400, "审批人不能为空");
+		}
+		// TRF_003 额度校验：员工可自批额度接口（RemoteEmployeeService 未暴露 approvalLimit）当前不可达，
+		// 按契约降级为仅状态机；取得额度时应校验 totalApplyQty ≤ 额度，超额拒绝。
 		order.setStatus(pass ? STATUS_WAIT_OUT : STATUS_REJECTED);
 		order.setUpdateTime(LocalDateTime.now());
 		transferOrderRepository.save(order);
@@ -171,6 +180,12 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			batch.setAvailableQty(batch.getAvailableQty().subtract(outQty));
 			batch.setUpdateTime(now);
 			batchRepository.save(batch);
+
+			// 汇总联动：调出店在架量减少、调入店在途量增加（调出店无汇总行时跳过）
+			inventoryQtyAdjuster.adjust(item.getSkuId(), order.getFromStoreId(),
+					outQty.negate(), BigDecimal.ZERO, BigDecimal.ZERO, false);
+			inventoryQtyAdjuster.adjust(item.getSkuId(), order.getToStoreId(),
+					BigDecimal.ZERO, BigDecimal.ZERO, outQty, true);
 
 			item.setOutQty(outQty);
 			item.setUpdateTime(now);
@@ -242,28 +257,9 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		targetBatch.setUpdateTime(now);
 		batchRepository.save(targetBatch);
 
-		TInventory inventory = inventoryRepository
-			.findBySkuIdAndStoreId(sourceBatch.getSkuId(), order.getToStoreId())
-			.orElseGet(() -> {
-				TInventory created = new TInventory();
-				created.setSkuId(sourceBatch.getSkuId());
-				created.setStoreId(order.getToStoreId());
-				created.setWarehouseQty(BigDecimal.ZERO);
-				created.setShelfQty(BigDecimal.ZERO);
-				created.setFrozenQty(BigDecimal.ZERO);
-				created.setAvailableQty(BigDecimal.ZERO);
-				created.setInTransitQty(BigDecimal.ZERO);
-				created.setSafetyQty(BigDecimal.ZERO);
-				created.setWarnFlag((byte) 0);
-				created.setVersion(0);
-				created.setCreateTime(now);
-				created.setUpdateTime(now);
-				created.setIsDeleted(0);
-				return created;
-			});
-		inventory.setWarehouseQty(inventory.getWarehouseQty().add(actual));
-		inventory.setUpdateTime(now);
-		inventoryRepository.save(inventory);
+		// 汇总联动：调入店在架量增加、在途量相应减少（首次调入自动建档）
+		inventoryQtyAdjuster.adjust(sourceBatch.getSkuId(), order.getToStoreId(),
+				actual, BigDecimal.ZERO, actual.negate(), true);
 
 		writeLog(sourceBatch.getSkuId(), order.getToStoreId(), targetBatch.getId(), LOG_TRANSFER_IN,
 				targetBatch.getAvailableQty().subtract(actual), actual, targetBatch.getAvailableQty(), "TRANSFER",
@@ -288,10 +284,77 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 			// TRF_006：差异未处理或状态不允许
 			throw new BizException("TRF_006", "当前状态不允许差异处理：" + order.getStatus());
 		}
-		// TODO(employee 审批中心)：差异处置（1-报损 2-向承运索赔 3-调整入库 4-追查）超额度须审批
+		LocalDateTime now = LocalDateTime.now();
+		// order.diffQty = 应发 − 实收：>0 为短少（报损），<0 为盘盈（回补），=0 无差异
+		BigDecimal diff = order.getDiffQty() == null ? BigDecimal.ZERO : order.getDiffQty();
+		Long operator = OperatorContext.currentEmpId();
+		if (operator == null) {
+			operator = order.getApplyEmpId();
+		}
+		byte handle = handleType == null ? (byte) 1 : handleType;
+		Long toStoreId = order.getToStoreId();
+		List<TTransferItem> items = transferItemRepository.findByTransferOrder_Id(order.getId());
+		Long skuId = items.isEmpty() ? null : items.get(0).getSkuId();
+
+		if (diff.signum() > 0) {
+			// 短少：短少货物从未实物入库，记报损明细并冲销在途差额，实物汇总（shelf）保持不变
+			TBatch targetBatch = resolveTargetBatch(items, toStoreId);
+			writeDiffWaste(order, targetBatch, skuId, toStoreId, diff, operator, reason, now);
+			inventoryQtyAdjuster.adjust(skuId, toStoreId, BigDecimal.ZERO, BigDecimal.ZERO, diff.negate(), false);
+		}
+		else if (diff.signum() < 0) {
+			// 盘盈：多收货量回补在架库存
+			inventoryQtyAdjuster.adjust(skuId, toStoreId, diff.abs(), BigDecimal.ZERO, BigDecimal.ZERO, true);
+		}
+
+		// 回写差异原因与处理动作到明细，推进单据到终态
+		for (TTransferItem item : items) {
+			item.setHandleType(handle);
+			item.setDiffReason(reason);
+			item.setUpdateTime(now);
+			transferItemRepository.save(item);
+		}
 		order.setStatus(STATUS_CLOSED);
-		order.setUpdateTime(LocalDateTime.now());
+		order.setUpdateTime(now);
 		transferOrderRepository.save(order);
+	}
+
+	/** 定位调入店承接批次（同批次号跨店，BR-12）；缺失时退回调出批次。 */
+	private TBatch resolveTargetBatch(List<TTransferItem> items, Long toStoreId) {
+		if (items.isEmpty() || items.get(0).getBatch() == null) {
+			return null;
+		}
+		TBatch source = items.get(0).getBatch();
+		return batchRepository.findByBatchNoAndStoreId(source.getBatchNo(), toStoreId).orElse(source);
+	}
+
+	/** 短少差异登记报损明细（运损）；无批次可挂账时跳过实物登记，保留状态机推进。 */
+	private void writeDiffWaste(TTransferOrder order, TBatch batch, Long skuId, Long storeId, BigDecimal diffQty,
+			Long operatorEmpId, String reason, LocalDateTime now) {
+		if (batch == null || skuId == null) {
+			return;
+		}
+		TWasteRecord record = new TWasteRecord();
+		record.setWasteNo("WS" + LocalDate.now().format(TRANSFER_NO_FMT)
+				+ String.format("%04d", ThreadLocalRandom.current().nextInt(10000)));
+		record.setStoreId(storeId);
+		record.setSkuId(skuId);
+		record.setBatch(batch);
+		record.setWasteType(WASTE_TYPE_TRANSFER_LOSS);
+		record.setWasteQty(diffQty);
+		BigDecimal unitCost = batch.getCostPrice();
+		record.setUnitCost(unitCost);
+		record.setWasteAmount(unitCost == null ? BigDecimal.ZERO
+				: diffQty.multiply(unitCost).setScale(2, java.math.RoundingMode.HALF_UP));
+		record.setReasonCode(reason != null && reason.length() > 30 ? reason.substring(0, 30) : reason);
+		record.setApprovalId(order.getApprovalId() == null ? 0L : order.getApprovalId());
+		record.setOperatorEmpId(operatorEmpId);
+		record.setOccurTime(now);
+		record.setHandleStatus((byte) 1);
+		record.setCreateTime(now);
+		record.setUpdateTime(now);
+		record.setIsDeleted(0);
+		wasteRecordRepository.save(record);
 	}
 
 	private void requireStore(Long storeId) {

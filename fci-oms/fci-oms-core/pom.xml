@@ -22,6 +22,12 @@
             <artifactId>fci-oms-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 审批中心跨域 Feign 契约（BR-07 超标补偿审批校验） -->
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-employee-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- 交易主链跨域 Feign 契约（下单/支付/超时编排） -->
         <dependency>
             <groupId>com.fci</groupId>

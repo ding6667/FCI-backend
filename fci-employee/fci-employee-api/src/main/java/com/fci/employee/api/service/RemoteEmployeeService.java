@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 @FeignClient(contextId = "remoteEmployeeService", name = "fci-employee",
-        url = "${fci.employee.base-url}",
+        url = "${fci.employee.base-url:http://localhost:9100}",
         configuration = EmployeeFeignInnerConfig.class)
 public interface RemoteEmployeeService {
 

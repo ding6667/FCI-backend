@@ -8,9 +8,12 @@ import com.fci.art.repository.PricePlanRepository;
 import com.fci.art.repository.SkuRepository;
 import com.fci.art.security.OperatorContext;
 import com.fci.art.service.PricingService;
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,7 @@ import java.util.List;
  *
  * @author fci
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PricingServiceImpl implements PricingService {
@@ -43,6 +47,8 @@ public class PricingServiceImpl implements PricingService {
 	private final PricePlanRepository pricePlanRepository;
 
 	private final SkuRepository skuRepository;
+
+	private final RemoteEmployeeService remoteEmployeeService;
 
 	@Override
 	public BigDecimal roundAmount(BigDecimal raw, Integer weighType) {
@@ -72,9 +78,12 @@ public class PricingServiceImpl implements PricingService {
 			throw new BizException(ErrorCode.COMMON_400, "批次ID不能为空");
 		}
 		validateRate(rate);
-		// BR-07：改价需审批留痕。审批域不可达时降级为校验单号非空，具体额度由 ApprovalService 判定
+		// BR-07：改价需审批留痕。调用员工域校验审批单是否通过；跨域不可达/异常时降级为单号非空判断
 		if (approvalId == null) {
 			throw new BizException(ErrorCode.APR_001.getCode(), "临期改价需审批单号（BR-07）");
+		}
+		if (!isApprovalPassed(approvalId)) {
+			throw new BizException(ErrorCode.APR_001.getCode(), "审批未通过，临期改价被拒绝（BR-07）：" + approvalId);
 		}
 		List<TPricePlan> batchPlans = pricePlanRepository.findByBatchId(batchId);
 		if (batchPlans.isEmpty()) {
@@ -127,6 +136,20 @@ public class PricingServiceImpl implements PricingService {
 	private void validateRate(BigDecimal rate) {
 		if (rate == null || rate.compareTo(MIN_RATE) <= 0 || rate.compareTo(MAX_RATE) >= 0) {
 			throw new BizException(ErrorCode.COMMON_400, "折扣率必须大于0且小于1");
+		}
+	}
+
+	/**
+	 * 校验审批单是否通过。审批域不可达/调用异常时降级为“单号非空即放行”，仅显式 false 视为未通过。
+	 */
+	private boolean isApprovalPassed(Long approvalId) {
+		try {
+			ApiResult<Boolean> result = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+			return !(result != null && Boolean.FALSE.equals(result.getData()));
+		}
+		catch (Exception e) {
+			log.warn("员工域审批校验不可达，降级为非空判断放行，approvalId={}", approvalId, e);
+			return true;
 		}
 	}
 

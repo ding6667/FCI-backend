@@ -30,6 +30,11 @@
             <groupId>com.fci</groupId>
             <artifactId>fci-security</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-employee-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

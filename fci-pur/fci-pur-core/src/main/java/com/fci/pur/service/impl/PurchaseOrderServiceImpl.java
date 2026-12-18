@@ -7,6 +7,7 @@ import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.pur.constant.PurConstants;
 import com.fci.pur.dto.cmd.PoCreateCmd;
 import com.fci.pur.dto.cmd.PoItemCmd;
@@ -68,6 +69,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
 	private final RemoteArtService remoteArtService;
 
+	private final RemoteEmployeeService remoteEmployeeService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String create(PoCreateCmd cmd) {
@@ -101,8 +104,26 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 			}
 		}
 
-		// BR-07：金额超授权额度须先审批（PUR_002）。审批中心对接 employee 审批中心，TODO 占位：
-		//   审批额度查询与提交审批走 RemoteEmployeeService，接口就绪前以 approvalId 透传保存。
+		// BR-07：金额超授权额度须先审批（PUR_002）。订单携带超额审批单时，向员工域审批中心
+		// 校验结论：未通过则拒绝下单；跨域不可达时降级放行（仅告警，不阻断下单）。
+		Long approvalId = cmd.getApprovalId();
+		if (approvalId != null) {
+			try {
+				ApiResult<Boolean> approvalResp = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+				if (approvalResp != null && Boolean.FALSE.equals(approvalResp.getData())) {
+					throw new BizException(PurConstants.ERR_APPROVAL_REQUIRED, "审批未通过，禁止下单");
+				}
+				if (approvalResp == null || approvalResp.getData() == null) {
+					log.warn("下单审批校验：审批单 approvalId={} 无返回，降级继续", approvalId);
+				}
+			}
+			catch (BizException e) {
+				throw e;
+			}
+			catch (Exception e) {
+				log.warn("下单审批校验调用员工域失败 approvalId={}，降级继续：{}", approvalId, e.getMessage());
+			}
+		}
 		// R2：校验收货门店存在（PUR_004）
 		ApiResult<StoreBrief> storeResp = remoteStoreService.brief(cmd.getStoreId());
 		if (storeResp == null || storeResp.getData() == null) {

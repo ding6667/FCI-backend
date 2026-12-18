@@ -34,6 +34,8 @@ spring:
 fci:
   inner:
     secret: ${FCI_INNER_SECRET:fci-inner-secret-please-change}
+  employee:
+    base-url: ${EMPLOYEE_URL:http://localhost:9100}
 
 management:
   endpoints:

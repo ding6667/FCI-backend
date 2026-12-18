@@ -3,6 +3,7 @@ package com.fci.fin.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fci.common.api.PageResult;
+import com.fci.common.exception.BizException;
 import com.fci.fin.dto.BiDtos.BatchWasteUpsertCmd;
 import com.fci.fin.dto.BiDtos.DailySalesRow;
 import com.fci.fin.dto.BiDtos.DailySalesUpsertCmd;
@@ -43,6 +44,9 @@ import java.util.stream.Collectors;
 public class BiServiceImpl implements BiService {
 
 	private static final Integer METRIC_VERSION = 1;
+
+	/** 指标不存在（契约沿用 ART_003 参数校验语义）。 */
+	private static final String METRIC_NOT_FOUND = "ART_003";
 
 	private final BiMetricMapper biMetricMapper;
 
@@ -241,6 +245,266 @@ public class BiServiceImpl implements BiService {
 		else {
 			batchWasteMapper.updateById(row);
 		}
+	}
+
+	@Override
+	public Map<String, Object> queryMetric(String metricCode, Map<String, Object> params) {
+		BiMetric metric = requireMetric(metricCode);
+		LocalDate from = toLocalDate(params == null ? null : params.get("dateFrom"));
+		LocalDate to = toLocalDate(params == null ? null : params.get("dateTo"));
+		Long storeId = toLong(params == null ? null : params.get("storeId"));
+		Integer channel = toInteger(params == null ? null : params.get("channel"));
+		Map<String, Object> result = new LinkedHashMap<>();
+		result.put("metricCode", metric.getMetricCode());
+		result.put("metricName", metric.getMetricName());
+		result.put("metricType", metric.getMetricType());
+		result.put("unit", metric.getUnit());
+		result.put("value", computeMetricValue(metric, from, to, storeId, channel));
+		result.put("metricVersion", metric.getVersion());
+		result.put("dateFrom", from);
+		result.put("dateTo", to);
+		result.put("storeId", storeId);
+		result.put("channel", channel);
+		return result;
+	}
+
+	@Override
+	public List<Map<String, Object>> drillDown(String metricCode, String dimension, Map<String, Object> params) {
+		BiMetric metric = requireMetric(metricCode);
+		LocalDate from = toLocalDate(params == null ? null : params.get("dateFrom"));
+		LocalDate to = toLocalDate(params == null ? null : params.get("dateTo"));
+		Long storeId = toLong(params == null ? null : params.get("storeId"));
+		Integer channel = toInteger(params == null ? null : params.get("channel"));
+		boolean wasteTable = useWasteTable(metric);
+		String groupColumn = resolveDimensionColumn(dimension, wasteTable);
+		String valueExpr = wasteTable ? wasteValueExpr(metric) : dailyValueExpr(metric);
+		if (wasteTable) {
+			return batchWasteMapper.selectMaps(Wrappers.<RptBatchWaste>query()
+				.select(groupColumn + " AS dimKey", valueExpr + " AS value")
+				.ge(from != null, "stat_date", from)
+				.le(to != null, "stat_date", to)
+				.eq(storeId != null, "store_id", storeId)
+				.groupBy(groupColumn)
+				.orderByDesc("value")
+				.last("LIMIT 200"));
+		}
+		return dailySalesMapper.selectMaps(Wrappers.<RptDailySales>query()
+			.select(groupColumn + " AS dimKey", valueExpr + " AS value")
+			.ge(from != null, "stat_date", from)
+			.le(to != null, "stat_date", to)
+			.eq(storeId != null, "store_id", storeId)
+			.eq(channel != null, "channel", channel)
+			.groupBy(groupColumn)
+			.orderByDesc("value")
+			.last("LIMIT 200"));
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public int refreshEtl(LocalDate bizDate) {
+		LocalDate date = bizDate == null ? LocalDate.now() : bizDate;
+		LocalDateTime now = LocalDateTime.now();
+		int affected = 0;
+		List<RptDailySales> sales = dailySalesMapper.selectList(Wrappers.<RptDailySales>lambdaQuery()
+			.eq(RptDailySales::getStatDate, date));
+		for (RptDailySales row : sales) {
+			row.setGrossProfit(nvl(row.getSaleAmount()).subtract(nvl(row.getCostAmount())));
+			row.setEtlTime(now);
+			row.setMetricVersion(METRIC_VERSION);
+			dailySalesMapper.updateById(row);
+			affected++;
+		}
+		List<RptBatchWaste> wastes = batchWasteMapper.selectList(Wrappers.<RptBatchWaste>lambdaQuery()
+			.eq(RptBatchWaste::getStatDate, date));
+		for (RptBatchWaste row : wastes) {
+			row.setLossRatio(safeRatio(row.getWasteQty(), row.getInQty()));
+			row.setEtlTime(now);
+			row.setMetricVersion(METRIC_VERSION);
+			batchWasteMapper.updateById(row);
+			affected++;
+		}
+		return affected;
+	}
+
+	private BiMetric requireMetric(String metricCode) {
+		BiMetric metric = biMetricMapper.selectOne(Wrappers.<BiMetric>lambdaQuery()
+			.eq(BiMetric::getMetricCode, metricCode)
+			.eq(BiMetric::getStatus, 1)
+			.last("LIMIT 1"));
+		if (metric == null) {
+			throw new BizException(METRIC_NOT_FOUND, "指标不存在或已停用：" + metricCode);
+		}
+		return metric;
+	}
+
+	private BigDecimal computeMetricValue(BiMetric metric, LocalDate from, LocalDate to, Long storeId,
+			Integer channel) {
+		switch (metric.getMetricCode()) {
+			case "BI001":
+				return sumDaily(from, to, storeId, channel, "sale_amount");
+			case "BI002":
+				return wasteRate(from, to, storeId);
+			case "BI003":
+				return avgTurnover(from, to, storeId);
+			default:
+				return typeValue(metric, from, to, storeId, channel);
+		}
+	}
+
+	private BigDecimal typeValue(BiMetric metric, LocalDate from, LocalDate to, Long storeId, Integer channel) {
+		String type = metric.getMetricType();
+		if ("SALES".equals(type)) {
+			return sumDaily(from, to, storeId, channel, "sale_amount");
+		}
+		if ("PROFIT".equals(type)) {
+			return sumDaily(from, to, storeId, channel, "gross_profit");
+		}
+		if ("WASTE".equals(type)) {
+			return sumDaily(from, to, storeId, channel, "waste_amount");
+		}
+		if ("STOCK".equals(type)) {
+			return avgTurnover(from, to, storeId);
+		}
+		if ("MEMBER".equals(type)) {
+			return sumDaily(from, to, storeId, channel, "member_count");
+		}
+		return BigDecimal.ZERO;
+	}
+
+	private BigDecimal sumDaily(LocalDate from, LocalDate to, Long storeId, Integer channel, String column) {
+		List<Map<String, Object>> rows = dailySalesMapper.selectMaps(Wrappers.<RptDailySales>query()
+			.select("COALESCE(SUM(" + column + "), 0) AS v")
+			.ge(from != null, "stat_date", from)
+			.le(to != null, "stat_date", to)
+			.eq(storeId != null, "store_id", storeId)
+			.eq(channel != null, "channel", channel));
+		return firstDecimal(rows, "v");
+	}
+
+	private BigDecimal wasteRate(LocalDate from, LocalDate to, Long storeId) {
+		List<Map<String, Object>> rows = batchWasteMapper.selectMaps(Wrappers.<RptBatchWaste>query()
+			.select("COALESCE(SUM(waste_qty), 0) AS wq", "COALESCE(SUM(in_qty), 0) AS iq")
+			.ge(from != null, "stat_date", from)
+			.le(to != null, "stat_date", to)
+			.eq(storeId != null, "store_id", storeId));
+		if (rows.isEmpty()) {
+			return BigDecimal.ZERO;
+		}
+		BigDecimal wasteQty = toDecimal(rows.get(0).get("wq"));
+		BigDecimal inQty = toDecimal(rows.get(0).get("iq"));
+		if (inQty.signum() == 0) {
+			return BigDecimal.ZERO;
+		}
+		return wasteQty.multiply(BigDecimal.valueOf(100)).divide(inQty, 2, RoundingMode.HALF_UP);
+	}
+
+	private BigDecimal avgTurnover(LocalDate from, LocalDate to, Long storeId) {
+		List<Map<String, Object>> rows = batchWasteMapper.selectMaps(Wrappers.<RptBatchWaste>query()
+			.select("COALESCE(AVG(turnover_days), 0) AS v")
+			.ge(from != null, "stat_date", from)
+			.le(to != null, "stat_date", to)
+			.eq(storeId != null, "store_id", storeId));
+		return firstDecimal(rows, "v");
+	}
+
+	private boolean useWasteTable(BiMetric metric) {
+		String type = metric.getMetricType();
+		return "WASTE".equals(type) || "STOCK".equals(type);
+	}
+
+	private String resolveDimensionColumn(String dimension, boolean wasteTable) {
+		String dim = dimension == null ? "store" : dimension.trim().toLowerCase();
+		switch (dim) {
+			case "category":
+				return wasteTable ? "sku_id" : "category_id";
+			case "channel":
+				return wasteTable ? "store_id" : "channel";
+			case "time":
+			case "day":
+			case "date":
+				return "stat_date";
+			case "region":
+				return wasteTable ? "store_id" : "region";
+			case "sku":
+				return "sku_id";
+			case "supplier":
+				return wasteTable ? "supplier_id" : "store_id";
+			case "batch":
+				return wasteTable ? "batch_id" : "store_id";
+			case "store":
+			default:
+				return "store_id";
+		}
+	}
+
+	private String dailyValueExpr(BiMetric metric) {
+		String type = metric.getMetricType();
+		if ("MEMBER".equals(type)) {
+			return "SUM(member_count)";
+		}
+		if ("PROFIT".equals(type)) {
+			return "SUM(gross_profit)";
+		}
+		if ("STOCKOUT".equals(type)) {
+			return "SUM(order_count)";
+		}
+		return "SUM(sale_amount)";
+	}
+
+	private String wasteValueExpr(BiMetric metric) {
+		return "STOCK".equals(metric.getMetricType()) ? "AVG(turnover_days)" : "SUM(waste_amount)";
+	}
+
+	private BigDecimal firstDecimal(List<Map<String, Object>> rows, String key) {
+		if (rows == null || rows.isEmpty()) {
+			return BigDecimal.ZERO;
+		}
+		return toDecimal(rows.get(0).get(key));
+	}
+
+	private BigDecimal toDecimal(Object value) {
+		if (value == null) {
+			return BigDecimal.ZERO;
+		}
+		return new BigDecimal(value.toString());
+	}
+
+	private BigDecimal safeRatio(BigDecimal numerator, BigDecimal denominator) {
+		if (numerator == null || denominator == null || denominator.signum() == 0) {
+			return BigDecimal.ZERO;
+		}
+		return numerator.divide(denominator, 4, RoundingMode.HALF_UP);
+	}
+
+	private LocalDate toLocalDate(Object value) {
+		if (value == null) {
+			return null;
+		}
+		if (value instanceof LocalDate date) {
+			return date;
+		}
+		String text = value.toString().trim();
+		return text.isEmpty() ? null : LocalDate.parse(text);
+	}
+
+	private Long toLong(Object value) {
+		if (value == null || value.toString().isBlank()) {
+			return null;
+		}
+		if (value instanceof Number number) {
+			return number.longValue();
+		}
+		return Long.valueOf(value.toString().trim());
+	}
+
+	private Integer toInteger(Object value) {
+		if (value == null || value.toString().isBlank()) {
+			return null;
+		}
+		if (value instanceof Number number) {
+			return number.intValue();
+		}
+		return Integer.valueOf(value.toString().trim());
 	}
 
 	private List<RptDailySales> loadDailyRows(LocalDate from, LocalDate to, Long storeId, Integer channel) {

@@ -17,32 +17,34 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * BI 指标与经营报表接口（REQ-BI-001～007）。
+ * BI 指标与经营报表接口（REQ-BI-001～007）。指标口径查询/下钻/ETL 刷新对齐契约路径 /reports/**。
  */
 @RestController
-@RequestMapping("/bi")
 @RequiredArgsConstructor
 @Tag(name = "经营分析-BI 报表")
 public class BiController {
 
 	private final BiService biService;
 
-	@GetMapping("/metrics")
+	@GetMapping("/bi/metrics")
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "指标字典分页")
 	public ApiResult<PageResult<MetricVO>> metrics(MetricQuery query) {
 		return ApiResult.ok(biService.pageMetrics(query));
 	}
 
-	@GetMapping("/metrics/active")
+	@GetMapping("/bi/metrics/active")
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "启用指标清单")
 	public ApiResult<List<MetricVO>> activeMetrics(
@@ -51,21 +53,21 @@ public class BiController {
 		return ApiResult.ok(biService.listMetrics(metricType));
 	}
 
-	@GetMapping("/sales")
+	@GetMapping("/bi/sales")
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "日销售汇总（按日聚合）")
 	public ApiResult<List<DailySalesRow>> sales(SalesQuery query) {
 		return ApiResult.ok(biService.salesSummary(query));
 	}
 
-	@GetMapping("/wastage")
+	@GetMapping("/bi/wastage")
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "批次损耗排行")
 	public ApiResult<List<WastageRow>> wastage(WastageQuery query) {
 		return ApiResult.ok(biService.wastage(query));
 	}
 
-	@GetMapping("/dashboard")
+	@GetMapping("/bi/dashboard")
 	@PreAuthorize("hasAuthority('fin:bi:view')")
 	@Operation(summary = "经营看板（销售额/毛利/损耗/临期/热销）")
 	public ApiResult<DashboardVO> dashboard(
@@ -75,6 +77,56 @@ public class BiController {
 			@Parameter(description = "门店ID，空为全部", example = "1")
 			@RequestParam(required = false, defaultValue = "1") Long storeId) {
 		return ApiResult.ok(biService.dashboard(statDate, storeId));
+	}
+
+	@GetMapping("/reports/metrics/{metricCode}")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "按指标编码查询指标值（宽表/实时聚合）")
+	public ApiResult<Map<String, Object>> metric(
+			@Parameter(description = "指标编码，如 BI001", example = "BI001") @PathVariable String metricCode,
+			@Parameter(description = "开始营业日", example = "2026-12-01")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+			@Parameter(description = "结束营业日", example = "2026-12-01")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+			@Parameter(description = "门店ID，空为全部", example = "1") @RequestParam(required = false) Long storeId,
+			@Parameter(description = "渠道，空为全部", example = "1") @RequestParam(required = false) Integer channel) {
+		return ApiResult.ok(biService.queryMetric(metricCode,
+				buildParams(dateFrom, dateTo, storeId, channel)));
+	}
+
+	@GetMapping("/reports/metrics/{metricCode}:drill")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "按维度下钻指标（门店/品类/渠道/时段等）")
+	public ApiResult<List<Map<String, Object>>> drill(
+			@Parameter(description = "指标编码，如 BI001", example = "BI001") @PathVariable String metricCode,
+			@Parameter(description = "下钻维度：store/category/channel/time/sku/region/supplier/batch",
+					example = "store") @RequestParam(required = false, defaultValue = "store") String dimension,
+			@Parameter(description = "开始营业日", example = "2026-12-01")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+			@Parameter(description = "结束营业日", example = "2026-12-01")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+			@Parameter(description = "门店ID，空为全部", example = "1") @RequestParam(required = false) Long storeId,
+			@Parameter(description = "渠道，空为全部", example = "1") @RequestParam(required = false) Integer channel) {
+		return ApiResult.ok(biService.drillDown(metricCode, dimension,
+				buildParams(dateFrom, dateTo, storeId, channel)));
+	}
+
+	@PostMapping("/reports/refresh-etl")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "重算指定营业日经营宽表（幂等）")
+	public ApiResult<Integer> refreshEtl(
+			@Parameter(description = "营业日，空取当日", example = "2026-12-01")
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bizDate) {
+		return ApiResult.ok(biService.refreshEtl(bizDate));
+	}
+
+	private Map<String, Object> buildParams(LocalDate dateFrom, LocalDate dateTo, Long storeId, Integer channel) {
+		Map<String, Object> params = new HashMap<>();
+		params.put("dateFrom", dateFrom);
+		params.put("dateTo", dateTo);
+		params.put("storeId", storeId);
+		params.put("channel", channel);
+		return params;
 	}
 
 }

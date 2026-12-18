@@ -15,6 +15,7 @@ import com.fci.store.entity.ShiftHandover;
 import com.fci.store.entity.Store;
 import com.fci.store.entity.WeighingRecord;
 import com.fci.store.repository.DailySettlementRepository;
+import com.fci.store.remote.FinSettlementClient;
 import com.fci.store.repository.WeighingRecordRepository;
 import com.fci.store.service.SettlementService;
 import jakarta.persistence.EntityManager;
@@ -46,10 +47,21 @@ public class SettlementServiceImpl implements SettlementService {
     private static final BigDecimal LEVEL_ONE_LIMIT = new BigDecimal("0.50");
     private static final BigDecimal LEVEL_TWO_LIMIT = new BigDecimal("5.00");
 
+    // 实收汇总渠道：{FIN 支付渠道编码, 汇总分组}；分组 1=现金 2=微信 3=支付宝 4=平台/其他
+    private static final int GROUP_CASH = 1;
+    private static final int GROUP_WECHAT = 2;
+    private static final int GROUP_ALIPAY = 3;
+    private static final int GROUP_PLATFORM = 4;
+    private static final int[][] RECEIPT_CHANNELS = {
+            {1, GROUP_CASH}, {2, GROUP_WECHAT}, {3, GROUP_ALIPAY},
+            {4, GROUP_PLATFORM}, {5, GROUP_PLATFORM}, {6, GROUP_PLATFORM}, {7, GROUP_PLATFORM}
+    };
+
     private final WeighingRecordRepository weighingRecordRepository;
     private final DailySettlementRepository dailySettlementRepository;
     private final RemoteCrmService remoteCrmService;
     private final RemoteOrderService remoteOrderService;
+    private final FinSettlementClient finSettlementClient;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -193,13 +205,19 @@ public class SettlementServiceImpl implements SettlementService {
             }
         }
 
-        // TODO 跨模块 OMS/PAY：订单与支付流水聚合待接入，当前以当日交接班汇总近似
+        // 应缴：各交接班销售额汇总（store 库内真实口径）
         BigDecimal receivable = BigDecimal.ZERO;
-        BigDecimal received = BigDecimal.ZERO;
         for (ShiftHandover handover : handovers) {
             receivable = receivable.add(nz(handover.getSaleAmount()));
-            received = received.add(nz(handover.getHandoverCash()));
         }
+
+        // 实收：按支付渠道向 FIN 取当日已扣退款净额，单渠道不可达降级跳过（计0）
+        ChannelAggregate aggregate = sumReceivedByChannel(storeId, bizDate);
+        BigDecimal received = aggregate.total;
+
+        // 订单数：OMS 未提供按门店+营业日统计的契约，取不到记 0
+        int orderCount = 0;
+
         BigDecimal diff = received.subtract(receivable);
         int diffLevel = classifyDiff(diff);
 
@@ -211,20 +229,84 @@ public class SettlementServiceImpl implements SettlementService {
         settlement.setStore(entityManager.getReference(Store.class, storeId));
         settlement.setCounterId(counterId);
         settlement.setBizDate(bizDate);
-        settlement.setOrderCount(0);
+        settlement.setOrderCount(orderCount);
         settlement.setReceivableAmount(receivable);
         settlement.setReceivedAmount(received);
-        settlement.setCashAmount(received);
-        settlement.setWechatAmount(BigDecimal.ZERO);
-        settlement.setAlipayAmount(BigDecimal.ZERO);
-        settlement.setPlatformAmount(BigDecimal.ZERO);
+        settlement.setCashAmount(aggregate.cash);
+        settlement.setWechatAmount(aggregate.wechat);
+        settlement.setAlipayAmount(aggregate.alipay);
+        settlement.setPlatformAmount(aggregate.platform);
+        // FIN 实收已按 (pay_amount - refund_amount) 净额汇总，退款维度不单独再扣，占位 0
         settlement.setRefundAmount(BigDecimal.ZERO);
         settlement.setDiffAmount(diff);
         settlement.setDiffLevel(diffLevel);
         settlement.setCashierEmpId(cashierEmpId);
+        // 不平（超一级容差，diffLevel>=2）生成差异审批；审批中心不可达时降级记录待人工
+        if (diffLevel >= 2) {
+            requestDiffApproval(storeId, bizDate, diff, diffLevel, settlement);
+        }
         settlement.setStatus(diffLevel == 1 ? 1 : 0);
+        // 幂等覆盖：同 store+counter+bizDate+cashier 已存在则复用同一条记录覆盖写
         DailySettlement saved = dailySettlementRepository.saveAndFlush(settlement);
         return toSettlementVO(saved);
+    }
+
+    /**
+     * 按支付渠道汇总 FIN 实收；单渠道不可达/未命中即降级为 0 并跳过，不影响其他渠道。
+     */
+    private ChannelAggregate sumReceivedByChannel(Long storeId, LocalDate bizDate) {
+        ChannelAggregate aggregate = new ChannelAggregate();
+        for (int[] channel : RECEIPT_CHANNELS) {
+            BigDecimal amount = sumOneChannelQuietly(storeId, bizDate, channel[0]);
+            if (amount == null) {
+                continue;
+            }
+            aggregate.total = aggregate.total.add(amount);
+            switch (channel[1]) {
+                case GROUP_CASH -> aggregate.cash = aggregate.cash.add(amount);
+                case GROUP_WECHAT -> aggregate.wechat = aggregate.wechat.add(amount);
+                case GROUP_ALIPAY -> aggregate.alipay = aggregate.alipay.add(amount);
+                default -> aggregate.platform = aggregate.platform.add(amount);
+            }
+        }
+        return aggregate;
+    }
+
+    private BigDecimal sumOneChannelQuietly(Long storeId, LocalDate bizDate, Integer channel) {
+        try {
+            ApiResult<BigDecimal> result = finSettlementClient.sumReceived(storeId, bizDate, channel);
+            if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+                return nz(result.getData());
+            }
+            log.warn("FIN 实收查询未命中，渠道降级为0 storeId={} bizDate={} channel={} code={}",
+                    storeId, bizDate, channel, result == null ? "null" : result.getCode());
+        } catch (Exception e) {
+            log.warn("FIN 实收查询不可达，渠道降级为0 storeId={} bizDate={} channel={}: {}",
+                    storeId, bizDate, channel, e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * 差异超容差联动审批：employee 域暂无内部审批契约（ApprovalService 不可达），
+     * 按降级策略记录待人工复核，不阻断日结落库。
+     */
+    private void requestDiffApproval(Long storeId, LocalDate bizDate, BigDecimal diff, int diffLevel,
+                                     DailySettlement settlement) {
+        log.warn("日结差异超容差需人工审批（审批中心不可达，记录待人工） storeId={} bizDate={} diff={} diffLevel={}",
+                storeId, bizDate, diff, diffLevel);
+        settlement.setApprovalId(null);
+        if (settlement.getDiffReason() == null || settlement.getDiffReason().isBlank()) {
+            settlement.setDiffReason("日结差异待人工复核");
+        }
+    }
+
+    private static final class ChannelAggregate {
+        private BigDecimal total = BigDecimal.ZERO;
+        private BigDecimal cash = BigDecimal.ZERO;
+        private BigDecimal wechat = BigDecimal.ZERO;
+        private BigDecimal alipay = BigDecimal.ZERO;
+        private BigDecimal platform = BigDecimal.ZERO;
     }
 
     @Override

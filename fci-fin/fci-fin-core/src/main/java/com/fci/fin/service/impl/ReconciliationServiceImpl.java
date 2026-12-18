@@ -16,8 +16,10 @@ import com.fci.fin.dto.ReconDtos.ReconQuery;
 import com.fci.fin.dto.ReconDtos.ReconVO;
 import com.fci.fin.entity.Payment;
 import com.fci.fin.entity.Reconciliation;
+import com.fci.fin.entity.RefundLog;
 import com.fci.fin.mapper.PaymentMapper;
 import com.fci.fin.mapper.ReconciliationMapper;
+import com.fci.fin.mapper.RefundLogMapper;
 import com.fci.fin.service.ReconciliationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,6 +46,8 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 	private final ReconciliationMapper reconciliationMapper;
 
 	private final PaymentMapper paymentMapper;
+
+	private final RefundLogMapper refundLogMapper;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -190,24 +194,139 @@ public class ReconciliationServiceImpl implements ReconciliationService {
 	}
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public ReconVO markDiff(Long reconId, MarkDiffCmd cmd, Long handlerEmpId) {
 		Reconciliation recon = reconciliationMapper.selectById(reconId);
 		if (recon == null) {
 			throw new BizException(FinErrors.REC_002, FinErrors.REC_UNMATCHED);
 		}
 		if (recon.getMatchStatus() == null || recon.getMatchStatus() < FinConstants.MATCH_PLATFORM_ONLY
-				|| recon.getMatchStatus() > FinConstants.MATCH_AMOUNT_DIFF) {
-			throw new BizException(FinErrors.REC_002, "仅单边/金额不符的差异行可处置");
+				|| recon.getMatchStatus() > FinConstants.MATCH_CREDIT) {
+			throw new BizException(FinErrors.REC_002, "仅单边/金额不符/挂账的差异行可处置");
 		}
-		// TODO(跨模块): diffType=2/3 需补账时调 PaymentService 幂等补记流水并置 idempotent_flag=1
+		// 补账：平台单边补记收款流水、系统单边/金额不符补记退款流水，幂等键防重复补记
+		postAdjustment(recon, cmd.getDiffType(), cmd.getRemark(), handlerEmpId);
+		LocalDateTime now = LocalDateTime.now();
 		reconciliationMapper.update(null, Wrappers.<Reconciliation>lambdaUpdate()
 			.eq(Reconciliation::getId, reconId)
 			.set(Reconciliation::getMatchStatus, cmd.getDiffType())
-			.set(Reconciliation::getResolveTime, LocalDateTime.now())
+			.set(Reconciliation::getIdempotentFlag, 1)
+			.set(Reconciliation::getResolveTime, now)
 			.set(Reconciliation::getHandlerEmpId, handlerEmpId)
 			.set(Reconciliation::getRemark, cmd.getRemark()));
 		return toVO(reconciliationMapper.selectById(reconId));
 	}
+
+	/**
+	 * 按差异类型补记对应流水（补记的流水即补账凭证），以 recon_no 派生幂等键保证重复执行不重复记账。
+	 */
+	private void postAdjustment(Reconciliation recon, Integer diffType, String remark, Long handlerEmpId) {
+		if (diffType == null) {
+			return;
+		}
+		if (diffType == FinConstants.MATCH_PLATFORM_ONLY) {
+			BigDecimal amount = nvl(recon.getPlatformAmount());
+			if (amount.signum() > 0) {
+				supplementPayment(recon, amount, remark, handlerEmpId);
+			}
+		}
+		else if (diffType == FinConstants.MATCH_SYSTEM_ONLY) {
+			BigDecimal amount = recon.getSystemAmount() != null && recon.getSystemAmount().signum() > 0
+					? recon.getSystemAmount() : nvl(recon.getPlatformAmount());
+			if (amount.signum() > 0) {
+				supplementRefund(recon, amount, remark);
+			}
+		}
+		else if (diffType == FinConstants.MATCH_AMOUNT_DIFF) {
+			BigDecimal diff = recon.getDiffAmount() != null ? recon.getDiffAmount()
+					: nvl(recon.getPlatformAmount()).subtract(nvl(recon.getSystemAmount()));
+			if (diff.signum() > 0) {
+				supplementPayment(recon, diff, remark, handlerEmpId);
+			}
+			else if (diff.signum() < 0) {
+				supplementRefund(recon, diff.abs(), remark);
+			}
+		}
+		// 挂账（5）仅置处理标记，不补记流水
+	}
+
+	private void supplementPayment(Reconciliation recon, BigDecimal amount, String remark, Long handlerEmpId) {
+		String idempotentKey = "RECON:" + recon.getReconNo() + ":PAY";
+		Long exists = paymentMapper.selectCount(Wrappers.<Payment>lambdaQuery()
+			.eq(Payment::getIdempotentKey, idempotentKey));
+		if (exists != null && exists > 0) {
+			return;
+		}
+		BigDecimal fee = nvl(recon.getPlatformFee());
+		LocalDateTime tradeTime = recon.getTradeTime() == null ? LocalDateTime.now() : recon.getTradeTime();
+		Payment payment = new Payment();
+		payment.setPayNo("RP" + recon.getReconNo());
+		payment.setOrderId(recon.getOrderId() == null ? 0L : recon.getOrderId());
+		payment.setStoreId(recon.getStoreId() == null ? 0L : recon.getStoreId());
+		payment.setMemberId(0L);
+		payment.setPayChannel(mapChannel(recon.getChannel()));
+		payment.setPayAmount(amount);
+		payment.setFeeAmount(fee);
+		payment.setNetAmount(amount.subtract(fee));
+		payment.setRefundAmount(BigDecimal.ZERO);
+		payment.setPayStatus(FinConstants.PAY_SUCCESS);
+		payment.setIdempotentKey(idempotentKey);
+		payment.setRequestTime(tradeTime);
+		payment.setCallbackTime(tradeTime);
+		payment.setReconStatus(FinConstants.RECON_STATUS_FLAT);
+		payment.setOperatorEmpId(handlerEmpId);
+		String platformTradeNo = recon.getPlatformTradeNo();
+		if (StringUtils.hasText(platformTradeNo)) {
+			Long tradeNoExists = paymentMapper.selectCount(Wrappers.<Payment>lambdaQuery()
+				.eq(Payment::getPlatformTradeNo, platformTradeNo));
+			if (tradeNoExists == null || tradeNoExists == 0) {
+				payment.setPlatformTradeNo(platformTradeNo);
+			}
+		}
+		paymentMapper.insert(payment);
+	}
+
+	private void supplementRefund(Reconciliation recon, BigDecimal amount, String remark) {
+		String idempotentKey = "RECON:" + recon.getReconNo() + ":REFUND";
+		Long exists = refundLogMapper.selectCount(Wrappers.<RefundLog>lambdaQuery()
+			.eq(RefundLog::getIdempotentKey, idempotentKey));
+		if (exists != null && exists > 0) {
+			return;
+		}
+		Payment origin = findPayment(recon);
+		RefundLog refund = new RefundLog();
+		refund.setPayId(origin == null ? 0L : origin.getId());
+		refund.setPayNo(origin == null ? "RECON-" + recon.getReconNo() : origin.getPayNo());
+		refund.setRefundNo("RR" + recon.getReconNo());
+		refund.setRefundAmount(amount);
+		refund.setIdempotentKey(idempotentKey);
+		refund.setReason(remark);
+		refund.setRefundStatus(1);
+		refundLogMapper.insert(refund);
+	}
+
+	private int mapChannel(String channel) {
+		if (!StringUtils.hasText(channel)) {
+			return FinConstants.CHANNEL_PLATFORM;
+		}
+		switch (channel.toUpperCase()) {
+			case "CASH":
+				return FinConstants.CHANNEL_CASH;
+			case "WECHAT":
+				return FinConstants.CHANNEL_WECHAT;
+			case "ALIPAY":
+				return FinConstants.CHANNEL_ALIPAY;
+			case "UNIONPAY":
+				return FinConstants.CHANNEL_UNIONPAY;
+			default:
+				return FinConstants.CHANNEL_PLATFORM;
+		}
+	}
+
+	private BigDecimal nvl(BigDecimal value) {
+		return value == null ? BigDecimal.ZERO : value;
+	}
+
 
 	@Override
 	public CreditUsedVO creditLimitUsed(String channel) {

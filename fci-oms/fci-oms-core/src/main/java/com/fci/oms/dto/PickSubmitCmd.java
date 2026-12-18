@@ -28,6 +28,9 @@ public class PickSubmitCmd implements Serializable {
 	@Schema(description = "复核员员工ID", example = "1")
 	private Long checkerEmpId;
 
+	@Schema(description = "人工改重审批编号（复秤偏差超阈值时必填，用于校验改单授权）", example = "1")
+	private Long approvalId;
+
 	@Valid
 	@NotEmpty(message = "拣货明细不能为空")
 	@Schema(description = "逐行拣货结果")

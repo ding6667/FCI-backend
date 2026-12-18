@@ -13,6 +13,7 @@ import com.fci.fin.dto.BiDtos.WastageRow;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * BI 与报表服务（REQ-BI-001～007；宽表由 ETL 推送，本服务负责口径查询与看板聚合）。
@@ -32,5 +33,14 @@ public interface BiService {
 	void upsertDailySales(DailySalesUpsertCmd cmd);
 
 	void upsertBatchWaste(BatchWasteUpsertCmd cmd);
+
+	/** 按指标编码从聚合宽表/实时聚合返回指标值（含口径版本、单位与维度条件）。 */
+	Map<String, Object> queryMetric(String metricCode, Map<String, Object> params);
+
+	/** 按门店/品类/时段等维度下钻，返回分组后的指标明细。 */
+	List<Map<String, Object>> drillDown(String metricCode, String dimension, Map<String, Object> params);
+
+	/** 重算指定营业日的经营宽表（幂等，重复执行结果一致）。 */
+	int refreshEtl(LocalDate bizDate);
 
 }

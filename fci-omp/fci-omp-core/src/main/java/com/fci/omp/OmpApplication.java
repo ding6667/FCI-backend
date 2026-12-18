@@ -13,7 +13,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.omp")
-@EnableFeignClients(basePackages = "com.fci.store.api")
+@EnableFeignClients(basePackages = { "com.fci.store.api", "com.fci.art.api" })
 public class OmpApplication {
 
 	public static void main(String[] args) {

@@ -43,10 +43,19 @@ public class SkuController {
 
 	@GetMapping
 	@PreAuthorize("hasAuthority('art:sku:view')")
-	@Operation(summary = "按商品列 SKU")
+	@Operation(summary = "按商品列 SKU / 按分类分页（storeId+categoryId 对齐线上目录）")
 	public ApiResult<List<SkuVO>> listByProduct(
-			@Parameter(description = "商品ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long productId) {
-		return ApiResult.ok(skuService.listByProduct(productId));
+			@Parameter(description = "商品ID", example = "1") @RequestParam(required = false) Long productId,
+			@Parameter(description = "门店ID（门店上下文，可空）", example = "1") @RequestParam(required = false) Long storeId,
+			@Parameter(description = "分类ID，空则按商品", example = "1") @RequestParam(required = false) Long categoryId,
+			@Parameter(description = "页码，从1开始", example = "1") @RequestParam(required = false,
+					defaultValue = "1") Integer pageNo,
+			@Parameter(description = "每页条数", example = "20") @RequestParam(required = false,
+					defaultValue = "20") Integer pageSize) {
+		if (categoryId != null) {
+			return ApiResult.ok(skuService.listByCategory(storeId, categoryId, pageNo, pageSize));
+		}
+		return ApiResult.ok(skuService.listByProduct(productId == null ? 1L : productId));
 	}
 
 	@PostMapping("/{id}/on-shelf")

@@ -6,6 +6,7 @@ import com.fci.employee.dto.vo.InnerUserVO;
 import com.fci.employee.dto.vo.LoginResult;
 import com.fci.employee.entity.Employee;
 import com.fci.employee.repository.EmployeeRepository;
+import com.fci.employee.service.ApprovalService;
 import com.fci.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -39,6 +40,8 @@ public class InnerEmployeeController {
 	private final EmployeeRepository employeeRepository;
 
 	private final EmployeeService employeeService;
+
+	private final ApprovalService approvalService;
 
 	/**
 	 * 装载员工身份
@@ -99,6 +102,18 @@ public class InnerEmployeeController {
 		BigDecimal limit = (employee == null || employee.getApprovalLimit() == null) ? BigDecimal.ZERO
 				: employee.getApprovalLimit();
 		return ApiResult.ok(limit);
+	}
+
+	/**
+	 * 校验审批单是否已审批通过，供各业务域横切接入。
+	 * @param approvalNo 审批单号
+	 * @return 是否已通过；单号不存在或未通过返回 false
+	 */
+	@GetMapping("/approval/check")
+	@Operation(summary = "校验审批单是否通过")
+	public ApiResult<Boolean> checkApproved(
+			@Parameter(description = "审批单号", example = "AP20260101000001") @RequestParam("approvalNo") String approvalNo) {
+		return ApiResult.ok(approvalService.checkApprovedByNo(approvalNo));
 	}
 
 	private Employee findEmployee(String account) {

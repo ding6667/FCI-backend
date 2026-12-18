@@ -20,4 +20,8 @@ public interface ProductRepository extends JpaRepository<TProduct, Long> {
 
 	List<TProduct> findByCategoryId(Long categoryId);
 
+	List<TProduct> findByStatusAndIsDeleted(Byte status, Byte isDeleted);
+
+	List<TProduct> findByCategoryIdAndStatusAndIsDeleted(Long categoryId, Byte status, Byte isDeleted);
+
 }

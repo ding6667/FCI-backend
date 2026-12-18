@@ -22,4 +22,7 @@ public interface RemoteEmployeeService {
     @GetMapping("/inner/employee/brief")
     ApiResult<List<EmployeeBrief>> briefs(@RequestParam("ids") List<Long> ids);
 
+    @GetMapping("/inner/employee/approval/check")
+    ApiResult<Boolean> checkApproved(@RequestParam("approvalNo") String approvalNo);
+
 }

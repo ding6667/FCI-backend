@@ -38,6 +38,13 @@ public interface ApprovalService {
 	boolean checkApproved(String bizType, Long bizId);
 
 	/**
+	 * 只读校验：指定审批单号是否已审批通过。供跨模块按单号横切接入校验。
+	 * @param approvalNo 审批单号
+	 * @return 是否已通过；单号不存在或未通过返回 false
+	 */
+	boolean checkApprovedByNo(String approvalNo);
+
+	/**
 	 * 审批单分页查询
 	 * @param query 查询条件
 	 * @return 分页结果

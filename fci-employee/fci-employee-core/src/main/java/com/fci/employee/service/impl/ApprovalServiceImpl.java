@@ -254,6 +254,13 @@ public class ApprovalServiceImpl implements ApprovalService {
 	}
 
 	@Override
+	public boolean checkApprovedByNo(String approvalNo) {
+		return approvalRecordRepository.findFirstByApprovalNo(approvalNo)
+			.map(record -> Integer.valueOf(ApprovalResult.PASS.getValue()).equals(record.getApproveResult()))
+			.orElse(false);
+	}
+
+	@Override
 	public PageResult<ApprovalVO> pageApprovals(ApprovalQuery query) {
 		Pageable base = query.toPageable();
 		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),

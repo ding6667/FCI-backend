@@ -9,6 +9,7 @@ import com.fci.art.repository.CategoryRepository;
 import com.fci.art.repository.ProductRepository;
 import com.fci.art.repository.SkuRepository;
 import com.fci.art.service.PricePlanService;
+import com.fci.art.service.SkuService;
 import com.fci.common.api.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,6 +47,8 @@ public class InnerArtController {
 	private final CategoryRepository categoryRepository;
 
 	private final PricePlanService pricePlanService;
+
+	private final SkuService skuService;
 
 	@GetMapping({"/sku/{skuId}", "/skus/{skuId}"})
 	@Operation(summary = "SKU 摘要（STORE/OMP 价差判定、PUR/STK 批次校验）")
@@ -116,6 +119,19 @@ public class InnerArtController {
 			@Parameter(description = "会员ID，空按散客计", example = "1") @RequestParam(value = "memberId",
 					required = false, defaultValue = "1") Long memberId) {
 		return ApiResult.ok(pricePlanService.calcPrice(skuId, storeId, qty, memberId));
+	}
+
+	@GetMapping("/skus/sellable")
+	@Operation(summary = "线上可售 SKU 目录（OMP 引用，按门店/分类分页，仅销售中且线上可见）")
+	public ApiResult<List<SkuInfoVO>> listSellable(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false) Long storeId,
+			@Parameter(description = "分类ID，空则全量", example = "1") @RequestParam(value = "categoryId",
+					required = false) Long categoryId,
+			@Parameter(description = "页码，从1开始", example = "1") @RequestParam(value = "pageNo", required = false,
+					defaultValue = "1") Integer pageNo,
+			@Parameter(description = "每页条数", example = "20") @RequestParam(value = "pageSize", required = false,
+					defaultValue = "20") Integer pageSize) {
+		return ApiResult.ok(skuService.listSellable(storeId, categoryId, pageNo, pageSize));
 	}
 
 }

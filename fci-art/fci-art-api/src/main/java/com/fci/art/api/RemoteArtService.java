@@ -51,4 +51,13 @@ public interface RemoteArtService {
 			@RequestParam(value = "qty", required = false) BigDecimal qty,
 			@RequestParam(value = "memberId", required = false) Long memberId);
 
+	/**
+	 * 线上可售 SKU 目录（OMP 线上下单/陈列引用）：按门店+分类过滤，仅销售中且线上可见的 SKU，分页返回。
+	 */
+	@GetMapping("/inner/art/skus/sellable")
+	ApiResult<java.util.List<SkuInfoVO>> listSellable(@RequestParam("storeId") Long storeId,
+			@RequestParam(value = "categoryId", required = false) Long categoryId,
+			@RequestParam(value = "pageNo", required = false, defaultValue = "1") Integer pageNo,
+			@RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize);
+
 }

@@ -1,5 +1,6 @@
 package com.fci.art.service;
 
+import com.fci.art.api.SkuInfoVO;
 import com.fci.art.dto.SkuSaveCmd;
 import com.fci.art.dto.SkuVO;
 
@@ -17,6 +18,16 @@ public interface SkuService {
 	SkuVO getById(Long id);
 
 	List<SkuVO> listByProduct(Long productId);
+
+	/**
+	 * 按分类分页列 SKU（管理端全状态视图）。
+	 */
+	List<SkuVO> listByCategory(Long storeId, Long categoryId, Integer pageNo, Integer pageSize);
+
+	/**
+	 * 线上可售目录：按门店+分类过滤，仅销售中且线上可见（online_flag=1）的 SKU，分页返回。
+	 */
+	List<SkuInfoVO> listSellable(Long storeId, Long categoryId, Integer pageNo, Integer pageSize);
 
 	boolean isSellable(Long skuId);
 

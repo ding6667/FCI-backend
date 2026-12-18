@@ -1,6 +1,7 @@
 package com.fci.art.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.art.api.SkuInfoVO;
 import com.fci.art.constant.ArtConstants;
 import com.fci.art.dto.SkuSaveCmd;
 import com.fci.art.dto.SkuVO;
@@ -14,12 +15,17 @@ import com.fci.art.service.SkuService;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * SKU 实现（REQ-PROD-001/004/005，BR-02 皮重规则、BR-08 定级、BR-14 成本保护线）。
@@ -114,6 +120,69 @@ public class SkuServiceImpl implements SkuService {
 	@Override
 	public List<SkuVO> listByProduct(Long productId) {
 		return skuRepository.findByProductId(productId).stream().map(this::toVO).toList();
+	}
+
+	@Override
+	public List<SkuVO> listByCategory(Long storeId, Long categoryId, Integer pageNo, Integer pageSize) {
+		// storeId 为门店上下文入参，SKU 目录为总部级共享档案，当前不参与分类过滤
+		int page = normalizePage(pageNo);
+		int size = normalizeSize(pageSize);
+		List<Long> productIds = productRepository.findByCategoryId(categoryId).stream()
+			.map(TProduct::getId)
+			.toList();
+		if (productIds.isEmpty()) {
+			return List.of();
+		}
+		Page<TSku> skuPage = skuRepository.findByProductIdIn(productIds,
+				PageRequest.of(page - 1, size, Sort.by(Sort.Direction.ASC, "id")));
+		return skuPage.getContent().stream().map(this::toVO).toList();
+	}
+
+	@Override
+	public List<SkuInfoVO> listSellable(Long storeId, Long categoryId, Integer pageNo, Integer pageSize) {
+		// storeId 为门店上下文入参；线上可售目录按总部级 SKU 共享口径过滤（销售中且线上可见）
+		int page = normalizePage(pageNo);
+		int size = normalizeSize(pageSize);
+		List<TProduct> products = categoryId == null
+				? productRepository.findByStatusAndIsDeleted(ArtConstants.STATUS_ON_SALE, (byte) 0)
+				: productRepository.findByCategoryIdAndStatusAndIsDeleted(categoryId, ArtConstants.STATUS_ON_SALE,
+						(byte) 0);
+		if (products.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, TProduct> productMap = products.stream()
+			.collect(Collectors.toMap(TProduct::getId, p -> p, (a, b) -> a));
+		Page<TSku> skuPage = skuRepository.findByProductIdInAndStatusAndOnlineFlagAndIsDeleted(
+				productMap.keySet().stream().toList(), ArtConstants.STATUS_ON_SALE, (byte) 1, (byte) 0,
+				PageRequest.of(page - 1, size, Sort.by(Sort.Direction.ASC, "id")));
+		return skuPage.getContent().stream()
+			.map(sku -> toSkuInfo(sku, productMap.get(sku.getProductId())))
+			.toList();
+	}
+
+	private int normalizePage(Integer pageNo) {
+		return pageNo == null || pageNo < 1 ? 1 : pageNo;
+	}
+
+	private int normalizeSize(Integer pageSize) {
+		if (pageSize == null || pageSize < 1) {
+			return 20;
+		}
+		return Math.min(pageSize, 200);
+	}
+
+	private SkuInfoVO toSkuInfo(TSku sku, TProduct product) {
+		SkuInfoVO vo = new SkuInfoVO();
+		vo.setSkuId(sku.getId());
+		vo.setSkuName(product == null ? sku.getSkuCode() : product.getProductName() + " " + sku.getSkuCode());
+		vo.setUnitPrice(sku.getPrice());
+		vo.setSpec(sku.getSpecJson());
+		vo.setStatus(sku.getStatus());
+		vo.setWeighType(sku.getWeighType());
+		vo.setShelfLifeDays(sku.getShelfLifeDays() != null ? sku.getShelfLifeDays()
+				: (product == null ? null : product.getShelfLifeDays()));
+		vo.setTempZone(product == null ? null : product.getStorageCondition());
+		return vo;
 	}
 
 	@Override

@@ -21,6 +21,7 @@ import com.fci.store.service.CounterShiftService;
 import com.fci.store.service.ShiftHandoverService;
 import com.fci.store.service.ShiftService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ShiftServiceImpl implements ShiftService {
@@ -142,8 +144,37 @@ public class ShiftServiceImpl implements ShiftService {
     public void changeShift(Long shiftId, Long newEmpId, String reason, Long approvalId) {
         counterShiftRepository.findById(shiftId)
                 .orElseThrow(() -> new BizException("COMMON_404", "排班不存在"));
+        Boolean approved = queryApprovalPassed(approvalId);
+        if (Boolean.FALSE.equals(approved)) {
+            throw new BizException("STR_003", "换班审批未通过");
+        }
+        if (approved == null) {
+            log.warn("审批单校验不可达，换班降级放行 shiftId={} approvalId={}", shiftId, approvalId);
+        }
         CounterShiftSaveCmd cmd = new CounterShiftSaveCmd();
         cmd.setCashierEmpId(newEmpId);
         counterShiftService.changeShift(shiftId, cmd);
+    }
+
+    /**
+     * 依据审批单号向 employee 域查询是否审批通过。
+     * 返回 TRUE=已通过、FALSE=未通过/单号为空、null=跨域不可达（由调用方降级处理）。
+     */
+    private Boolean queryApprovalPassed(Long approvalId) {
+        if (approvalId == null) {
+            return Boolean.FALSE;
+        }
+        try {
+            ApiResult<Boolean> result = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+            if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+                return Boolean.TRUE.equals(result.getData());
+            }
+            log.warn("审批单校验未命中，降级本地判断 approvalId={} code={}",
+                    approvalId, result == null ? "null" : result.getCode());
+            return null;
+        } catch (Exception e) {
+            log.warn("审批单校验不可达，降级本地判断 approvalId={}: {}", approvalId, e.getMessage());
+            return null;
+        }
     }
 }

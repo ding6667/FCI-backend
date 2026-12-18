@@ -3,6 +3,7 @@ package com.fci.stk.service.contract;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
 import com.fci.stk.dto.cmd.TransferApplyCmd;
@@ -18,6 +19,7 @@ import com.fci.stk.repository.TransferOrderRepository;
 import com.fci.stk.repository.WasteRecordRepository;
 import com.fci.stk.security.OperatorContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +41,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * @author fci
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 
@@ -79,6 +82,8 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 	private final InventoryQtyAdjuster inventoryQtyAdjuster;
 
 	private final RemoteStoreService remoteStoreService;
+
+	private final RemoteEmployeeService remoteEmployeeService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -157,11 +162,42 @@ public class TransferWorkflowServiceImpl implements TransferWorkflowService {
 		if (approverEmpId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "审批人不能为空");
 		}
-		// TRF_003 额度校验：员工可自批额度接口（RemoteEmployeeService 未暴露 approvalLimit）当前不可达，
-		// 按契约降级为仅状态机；取得额度时应校验 totalApplyQty ≤ 额度，超额拒绝。
+		if (pass) {
+			// TRF_003：审批通过前向 employee 审批中心核验审批单；不可达时降级为仅状态机
+			Boolean approved = queryApprovalPassed(order.getApprovalId());
+			if (Boolean.FALSE.equals(approved)) {
+				throw new BizException("TRF_003", "调拨审批未通过");
+			}
+			if (approved == null) {
+				log.warn("调拨审批校验不可达或无审批单号，降级仅状态机 transferNo={}", transferNo);
+			}
+		}
 		order.setStatus(pass ? STATUS_WAIT_OUT : STATUS_REJECTED);
 		order.setUpdateTime(LocalDateTime.now());
 		transferOrderRepository.save(order);
+	}
+
+	/**
+	 * 依据审批单号向 employee 域查询是否审批通过。
+	 * 返回 TRUE=已通过、FALSE=未通过、null=无审批单号或跨域不可达（由调用方降级为仅状态机）。
+	 */
+	private Boolean queryApprovalPassed(Long approvalId) {
+		if (approvalId == null) {
+			return null;
+		}
+		try {
+			ApiResult<Boolean> result = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+			if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+				return Boolean.TRUE.equals(result.getData());
+			}
+			log.warn("调拨审批校验未命中，降级仅状态机 approvalId={} code={}", approvalId,
+					result == null ? "null" : result.getCode());
+			return null;
+		}
+		catch (RuntimeException e) {
+			log.warn("调拨审批校验不可达，降级仅状态机 approvalId={}", approvalId, e);
+			return null;
+		}
 	}
 
 	@Override

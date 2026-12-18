@@ -1,6 +1,7 @@
 package com.fci.crm.api;
 
 import com.fci.common.api.ApiResult;
+import com.fci.crm.dto.CouponDtos.CouponIssueCmd;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
@@ -48,6 +49,12 @@ public interface RemoteCrmService {
 	 */
 	@PostMapping("/inner/crm/members/{id}/points")
 	ApiResult<PointsRecordVO> addPoints(@PathVariable("id") Long memberId, @RequestBody PointsChangeCmd cmd);
+
+	/**
+	 * 发券（营销批量发券）：按 couponId + memberIds 发放，返回首个持券实例。
+	 */
+	@PostMapping("/inner/crm/coupons/issue")
+	ApiResult<MemberCouponVO> issueCoupon(@RequestBody CouponIssueCmd cmd);
 
 	/**
 	 * 券核销校验：0→1 锁定并返回抵扣额与应付金额。

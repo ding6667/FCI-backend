@@ -353,4 +353,82 @@ public final class MarketingDtos {
 
 	}
 
+	@Data
+	@Schema(description = "人群圈选入参（等级/积分区间/标签/门店）")
+	public static class CrowdBuildCmd implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "会员等级编码，空表示不限", example = "GOLD")
+		private String levelCode;
+
+		@Schema(description = "积分余额下限（含），空表示不限", example = "500")
+		private Integer pointsMin;
+
+		@Schema(description = "积分余额上限（含），空表示不限", example = "5000")
+		private Integer pointsMax;
+
+		@Schema(description = "标签ID，按该标签最新计算日期快照圈选", example = "1")
+		private Long tagId;
+
+		@Schema(description = "注册门店ID，空表示不限", example = "1001")
+		private Long storeId;
+
+		@Schema(description = "会员状态：0-冻结 1-正常 2-已注销，默认 1-正常", example = "1", defaultValue = "1")
+		private Integer status = 1;
+
+		@Schema(description = "返回会员ID数量上限（默认 1000，最大 5000）", example = "1000", defaultValue = "1000")
+		private Integer limit = 1000;
+
+		@Schema(description = "仅统计数量，不返回会员ID列表", example = "false", defaultValue = "false")
+		private Boolean countOnly = Boolean.FALSE;
+
+	}
+
+	@Data
+	@Schema(description = "人群圈选结果")
+	public static class CrowdBuildVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "符合条件会员总数", example = "320")
+		private long total;
+
+		@Schema(description = "会员ID列表（受 limit 上限约束）", example = "[1,2,3]")
+		private List<Long> memberIds;
+
+		@Schema(description = "是否因上限截断", example = "false")
+		private boolean truncated;
+
+	}
+
+	@Data
+	@Schema(description = "标签刷新入参")
+	public static class TagRefreshCmd implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "会员ID；为空表示全量刷新", example = "1")
+		private Long memberId;
+
+	}
+
+	@Data
+	@Schema(description = "标签刷新结果")
+	public static class TagRefreshVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "参与计算的会员数", example = "1000")
+		private int memberCount;
+
+		@Schema(description = "写入的标签记录数", example = "3000")
+		private int tagCount;
+
+	}
+
 }

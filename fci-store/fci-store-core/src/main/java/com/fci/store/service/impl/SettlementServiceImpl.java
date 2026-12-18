@@ -4,6 +4,7 @@ import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.crm.api.RemoteCrmService;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.oms.api.OrderBriefVO;
 import com.fci.oms.api.RemoteOrderService;
 import com.fci.store.dto.vo.DailySettlementVO;
@@ -61,6 +62,7 @@ public class SettlementServiceImpl implements SettlementService {
     private final DailySettlementRepository dailySettlementRepository;
     private final RemoteCrmService remoteCrmService;
     private final RemoteOrderService remoteOrderService;
+    private final RemoteEmployeeService remoteEmployeeService;
     private final FinSettlementClient finSettlementClient;
 
     @PersistenceContext
@@ -87,6 +89,28 @@ public class SettlementServiceImpl implements SettlementService {
             log.warn("CRM 会员识别调用失败，按散客降级: {}", e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * 依据审批单号向 employee 域查询是否审批通过。
+     * 返回 TRUE=已通过、FALSE=未通过/单号为空、null=跨域不可达（由调用方降级处理）。
+     */
+    private Boolean queryApprovalPassed(Long approvalId) {
+        if (approvalId == null) {
+            return Boolean.FALSE;
+        }
+        try {
+            ApiResult<Boolean> result = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+            if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+                return Boolean.TRUE.equals(result.getData());
+            }
+            log.warn("审批单校验未命中，降级本地判断 approvalId={} code={}",
+                    approvalId, result == null ? "null" : result.getCode());
+            return null;
+        } catch (Exception e) {
+            log.warn("审批单校验不可达，降级本地判断 approvalId={}: {}", approvalId, e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -158,6 +182,9 @@ public class SettlementServiceImpl implements SettlementService {
     public BigDecimal manualReweigh(Long weighId, BigDecimal netWeight, Long approvalId) {
         if (approvalId == null) {
             throw new BizException("STR_003", "手工改重未审批");
+        }
+        if (Boolean.FALSE.equals(queryApprovalPassed(approvalId))) {
+            throw new BizException("STR_003", "手工改重审批未通过");
         }
         WeighingRecord origin = weighingRecordRepository.findById(weighId)
                 .orElseThrow(() -> new BizException("COMMON_400", "原称重记录不存在"));

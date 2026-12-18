@@ -255,6 +255,17 @@ public class ApprovalServiceImpl implements ApprovalService {
 
 	@Override
 	public boolean checkApprovedByNo(String approvalNo) {
+		if (approvalNo == null || approvalNo.isBlank()) {
+			return false;
+		}
+		String trimmed = approvalNo.trim();
+		// 兼容：业务域通常携带 approvalId（approval_record 主键 Long）；若为纯数字优先按主键校验，否则回退按单号
+		if (trimmed.matches("\\d+")) {
+			java.util.Optional<ApprovalRecord> byId = approvalRecordRepository.findById(Long.valueOf(trimmed));
+			if (byId.isPresent()) {
+				return Integer.valueOf(ApprovalResult.PASS.getValue()).equals(byId.get().getApproveResult());
+			}
+		}
 		return approvalRecordRepository.findFirstByApprovalNo(approvalNo)
 			.map(record -> Integer.valueOf(ApprovalResult.PASS.getValue()).equals(record.getApproveResult()))
 			.orElse(false);

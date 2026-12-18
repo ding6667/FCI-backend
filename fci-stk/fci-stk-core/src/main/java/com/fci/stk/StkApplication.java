@@ -16,7 +16,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.stk")
-@EnableFeignClients(basePackages = "com.fci")
+@EnableFeignClients(basePackages = { "com.fci", "com.fci.employee.api" })
 @EntityScan(basePackages = "com.fci.stk.entity")
 
 public class StkApplication {

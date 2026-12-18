@@ -1,6 +1,7 @@
 package com.fci.crm.controller;
 
 import com.fci.common.api.ApiResult;
+import com.fci.crm.dto.CouponDtos.CouponIssueCmd;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * CRM 内部接口，仅服务间调用；由 fci-security 的 InnerAuthFilter 校验签名与 nonce。
@@ -64,6 +67,13 @@ public class InnerCrmController {
 			@Parameter(description = "会员ID", example = "1") @PathVariable Long id,
 			@Valid @RequestBody PointsChangeCmd cmd) {
 		return ApiResult.ok(memberService.changePoints(id, cmd));
+	}
+
+	@PostMapping("/coupons/issue")
+	@Operation(summary = "发券（营销批量发券）")
+	public ApiResult<MemberCouponVO> issue(@Valid @RequestBody CouponIssueCmd cmd) {
+		List<MemberCouponVO> issued = couponService.issue(cmd);
+		return ApiResult.ok(issued.isEmpty() ? null : issued.get(0));
 	}
 
 	@PostMapping("/coupons/verify")

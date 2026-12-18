@@ -2,6 +2,8 @@ package com.fci.crm.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildCmd;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildVO;
 import com.fci.crm.dto.MarketingDtos.CrowdPreviewCmd;
 import com.fci.crm.dto.MarketingDtos.OutreachStatsVO;
 import com.fci.crm.dto.MarketingDtos.OutreachTaskCreateCmd;
@@ -9,6 +11,8 @@ import com.fci.crm.dto.MarketingDtos.OutreachTaskQuery;
 import com.fci.crm.dto.MarketingDtos.OutreachTaskVO;
 import com.fci.crm.dto.MarketingDtos.TagAssignCmd;
 import com.fci.crm.dto.MarketingDtos.TagCreateCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshVO;
 import com.fci.crm.dto.MarketingDtos.TagVO;
 import com.fci.crm.service.MarketingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -65,6 +69,20 @@ public class MarketingController {
 	@Operation(summary = "人群规模预览")
 	public ApiResult<Long> preview(@RequestBody CrowdPreviewCmd cmd) {
 		return ApiResult.ok(marketingService.previewCrowd(cmd));
+	}
+
+	@PostMapping("/marketing/crowds:build")
+	@PreAuthorize("hasAuthority('marketing:view')")
+	@Operation(summary = "人群圈选（等级/积分区间/标签/门店）")
+	public ApiResult<CrowdBuildVO> buildCrowd(@Valid @RequestBody CrowdBuildCmd cmd) {
+		return ApiResult.ok(marketingService.buildCrowd(cmd));
+	}
+
+	@PostMapping("/marketing/tags:refresh")
+	@PreAuthorize("hasAuthority('marketing:manage')")
+	@Operation(summary = "刷新会员 RFM 标签（单会员或全量）")
+	public ApiResult<TagRefreshVO> refreshTags(@Valid @RequestBody TagRefreshCmd cmd) {
+		return ApiResult.ok(marketingService.refreshTags(cmd));
 	}
 
 	@PostMapping("/outreach-tasks")

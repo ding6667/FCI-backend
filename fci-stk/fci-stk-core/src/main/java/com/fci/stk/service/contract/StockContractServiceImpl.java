@@ -5,6 +5,7 @@ import com.fci.art.api.SkuInfoVO;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.fin.api.RemoteFinService;
 import com.fci.fin.dto.BiDtos.BatchWasteUpsertCmd;
 import com.fci.fin.dto.CostDtos.SkuCostVO;
@@ -96,6 +97,8 @@ public class StockContractServiceImpl implements StockContractService {
 	private final RemoteArtService remoteArtService;
 
 	private final RemoteFinService remoteFinService;
+
+	private final RemoteEmployeeService remoteEmployeeService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -250,9 +253,16 @@ public class StockContractServiceImpl implements StockContractService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public Long recordWaste(WasteRecordSaveCmd cmd) {
-		// STK_001：报损须先审批（审批中心对接 employee 审批中心，TODO 占位，当前校验 approvalId 非空）
+		// STK_001：报损须先审批；审批单号非空后再向 employee 审批中心核验是否通过
 		if (cmd.getApprovalId() == null) {
 			throw new BizException("STK_001", "报损未经审批，不得入账");
+		}
+		Boolean approved = queryApprovalPassed(cmd.getApprovalId());
+		if (Boolean.FALSE.equals(approved)) {
+			throw new BizException("INV_006", "报损审批未通过");
+		}
+		if (approved == null) {
+			log.warn("报损审批校验不可达，降级按审批单非空放行 approvalId={}", cmd.getApprovalId());
 		}
 		if (cmd.getBatchId() == null) {
 			throw new BizException(ErrorCode.COMMON_400, "报损必须关联批次");
@@ -334,6 +344,29 @@ public class StockContractServiceImpl implements StockContractService {
 		}
 		catch (RuntimeException e) {
 			log.warn("校验 SKU 存在/在售失败，降级继续锁定，skuId={}", skuId, e);
+		}
+	}
+
+	/**
+	 * 依据审批单号向 employee 域查询是否审批通过。
+	 * 返回 TRUE=已通过、FALSE=未通过、null=跨域不可达/未命中（由调用方降级为原“非空”判断）。
+	 */
+	private Boolean queryApprovalPassed(Long approvalId) {
+		if (approvalId == null) {
+			return Boolean.FALSE;
+		}
+		try {
+			ApiResult<Boolean> result = remoteEmployeeService.checkApproved(String.valueOf(approvalId));
+			if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+				return Boolean.TRUE.equals(result.getData());
+			}
+			log.warn("报损审批校验未命中，降级按审批单非空放行 approvalId={} code={}", approvalId,
+					result == null ? "null" : result.getCode());
+			return null;
+		}
+		catch (RuntimeException e) {
+			log.warn("报损审批校验不可达，降级按审批单非空放行 approvalId={}", approvalId, e);
+			return null;
 		}
 	}
 

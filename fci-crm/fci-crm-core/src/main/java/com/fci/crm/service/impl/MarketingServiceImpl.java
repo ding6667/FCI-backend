@@ -1,5 +1,6 @@
 package com.fci.crm.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -9,6 +10,8 @@ import com.fci.common.exception.BizException;
 import com.fci.crm.constant.CrmConstants;
 import com.fci.crm.constant.CrmErrors;
 import com.fci.crm.dto.CouponDtos.CouponIssueCmd;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildCmd;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildVO;
 import com.fci.crm.dto.MarketingDtos.CrowdPreviewCmd;
 import com.fci.crm.dto.MarketingDtos.OutreachStatsVO;
 import com.fci.crm.dto.MarketingDtos.OutreachTaskCreateCmd;
@@ -17,11 +20,15 @@ import com.fci.crm.dto.MarketingDtos.OutreachTaskVO;
 import com.fci.crm.dto.MarketingDtos.ReceiptReportCmd;
 import com.fci.crm.dto.MarketingDtos.TagAssignCmd;
 import com.fci.crm.dto.MarketingDtos.TagCreateCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshVO;
 import com.fci.crm.dto.MarketingDtos.TagVO;
+import com.fci.crm.entity.Member;
 import com.fci.crm.entity.MemberTag;
 import com.fci.crm.entity.OutreachReceipt;
 import com.fci.crm.entity.OutreachTask;
 import com.fci.crm.entity.Tag;
+import com.fci.crm.mapper.MemberMapper;
 import com.fci.crm.mapper.MemberTagMapper;
 import com.fci.crm.mapper.OutreachReceiptMapper;
 import com.fci.crm.mapper.OutreachTaskMapper;
@@ -38,6 +45,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -53,7 +61,26 @@ public class MarketingServiceImpl implements MarketingService {
 
 	private static final DateTimeFormatter TASK_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+	/** RFM 标签编码（R 最近消费 / F 消费频次 / M 消费金额）。 */
+	private static final String TAG_CODE_RECENCY = "RFM_RECENCY";
+
+	private static final String TAG_CODE_FREQUENCY = "RFM_FREQUENCY";
+
+	private static final String TAG_CODE_MONETARY = "RFM_MONETARY";
+
+	/** 人群圈选返回会员ID数量上限。 */
+	private static final int CROWD_LIMIT_DEFAULT = 1000;
+
+	private static final int CROWD_LIMIT_MAX = 5000;
+
+	/** 全量刷新标签时单次扫描的最大会员数，避免一次性承载过大。 */
+	private static final int TAG_REFRESH_MAX_MEMBERS = 20000;
+
+	private static final int TAG_REFRESH_BATCH = 500;
+
 	private final TagMapper tagMapper;
+
+	private final MemberMapper memberMapper;
 
 	private final MemberTagMapper memberTagMapper;
 
@@ -133,6 +160,221 @@ public class MarketingServiceImpl implements MarketingService {
 	@Override
 	public long previewCrowd(CrowdPreviewCmd cmd) {
 		return resolveCrowdMemberIds(cmd.getCrowdType(), cmd.getTagId(), cmd.getCrowdJson()).size();
+	}
+
+	/**
+	 * 按等级/积分区间/标签/门店圈选会员，返回符合条件的会员ID（受 limit 上限保护）与总数。
+	 */
+	@Override
+	public CrowdBuildVO buildCrowd(CrowdBuildCmd cmd) {
+		CrowdBuildVO vo = new CrowdBuildVO();
+		vo.setMemberIds(List.of());
+		int limit = cmd.getLimit() == null ? CROWD_LIMIT_DEFAULT
+				: Math.min(Math.max(cmd.getLimit(), 1), CROWD_LIMIT_MAX);
+		List<Long> taggedMemberIds = cmd.getTagId() == null ? null
+				: resolveCrowdMemberIds("TAG", cmd.getTagId(), null);
+		if (taggedMemberIds != null && taggedMemberIds.isEmpty()) {
+			return vo;
+		}
+		Long total = memberMapper.selectCount(crowdWrapper(cmd, taggedMemberIds));
+		vo.setTotal(total == null ? 0 : total);
+		if (Boolean.TRUE.equals(cmd.getCountOnly())) {
+			return vo;
+		}
+		List<Member> rows = memberMapper.selectList(crowdWrapper(cmd, taggedMemberIds)
+			.select(Member::getId)
+			.orderByDesc(Member::getId)
+			.last("LIMIT " + limit));
+		List<Long> ids = rows.stream().map(Member::getId).toList();
+		vo.setMemberIds(ids);
+		vo.setTruncated(vo.getTotal() > ids.size());
+		return vo;
+	}
+
+	/**
+	 * 重算会员 RFM 标签（R 最近消费 / F 消费频次 / M 消费金额），按 (member_id,tag_id,calc_date)
+	 * 幂等 upsert；memberId 为空时全量刷新并按上限保护。
+	 */
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public TagRefreshVO refreshTags(TagRefreshCmd cmd) {
+		Long recencyTagId = ensureTag(TAG_CODE_RECENCY, "RFM-最近消费");
+		Long frequencyTagId = ensureTag(TAG_CODE_FREQUENCY, "RFM-消费频次");
+		Long monetaryTagId = ensureTag(TAG_CODE_MONETARY, "RFM-消费金额");
+		LocalDate today = LocalDate.now();
+		TagRefreshVO result = new TagRefreshVO();
+		int memberCount = 0;
+		int tagCount = 0;
+		if (cmd.getMemberId() != null) {
+			Member member = memberMapper.selectById(cmd.getMemberId());
+			if (member != null) {
+				tagCount += refreshMemberTags(member, recencyTagId, frequencyTagId, monetaryTagId, today);
+				memberCount = 1;
+			}
+		}
+		else {
+			long current = 1;
+			while (memberCount < TAG_REFRESH_MAX_MEMBERS) {
+				Page<Member> page = memberMapper.selectPage(new Page<>(current, TAG_REFRESH_BATCH),
+						Wrappers.<Member>lambdaQuery()
+							.eq(Member::getStatus, CrmConstants.MEMBER_ACTIVE)
+							.orderByAsc(Member::getId));
+				if (page.getRecords().isEmpty()) {
+					break;
+				}
+				for (Member member : page.getRecords()) {
+					tagCount += refreshMemberTags(member, recencyTagId, frequencyTagId, monetaryTagId, today);
+					memberCount++;
+					if (memberCount >= TAG_REFRESH_MAX_MEMBERS) {
+						break;
+					}
+				}
+				if (page.getRecords().size() < TAG_REFRESH_BATCH) {
+					break;
+				}
+				current++;
+			}
+		}
+		result.setMemberCount(memberCount);
+		result.setTagCount(tagCount);
+		return result;
+	}
+
+	private LambdaQueryWrapper<Member> crowdWrapper(CrowdBuildCmd cmd, List<Long> taggedMemberIds) {
+		LambdaQueryWrapper<Member> wrapper = Wrappers.<Member>lambdaQuery()
+			.eq(cmd.getStatus() != null, Member::getStatus, cmd.getStatus())
+			.eq(StringUtils.hasText(cmd.getLevelCode()), Member::getLevelCode, cmd.getLevelCode())
+			.ge(cmd.getPointsMin() != null, Member::getPointsBalance, cmd.getPointsMin())
+			.le(cmd.getPointsMax() != null, Member::getPointsBalance, cmd.getPointsMax())
+			.eq(cmd.getStoreId() != null, Member::getRegisterStoreId, cmd.getStoreId());
+		if (taggedMemberIds != null) {
+			wrapper.in(Member::getId, taggedMemberIds);
+		}
+		return wrapper;
+	}
+
+	private int refreshMemberTags(Member member, Long recencyTagId, Long frequencyTagId, Long monetaryTagId,
+			LocalDate today) {
+		int recency = scoreRecency(member.getLastOrderTime());
+		int frequency = scoreFrequency(member.getOrderCount());
+		int monetary = scoreMonetary(member.getTotalAmount());
+		upsertMemberTag(member.getId(), recencyTagId, bandOf(recency), recency, today);
+		upsertMemberTag(member.getId(), frequencyTagId, bandOf(frequency), frequency, today);
+		upsertMemberTag(member.getId(), monetaryTagId, bandOf(monetary), monetary, today);
+		return 3;
+	}
+
+	private Long ensureTag(String tagCode, String tagName) {
+		Tag existing = tagMapper.selectOne(Wrappers.<Tag>lambdaQuery()
+			.eq(Tag::getTagCode, tagCode)
+			.last("LIMIT 1"));
+		if (existing != null) {
+			return existing.getId();
+		}
+		Tag tag = new Tag();
+		tag.setTagCode(tagCode);
+		tag.setTagName(tagName);
+		tag.setTagType("RFM");
+		tag.setRefreshFreq("DAILY");
+		tag.setSource("ORDER");
+		tag.setStatus(1);
+		tagMapper.insert(tag);
+		return tag.getId();
+	}
+
+	private void upsertMemberTag(Long memberId, Long tagId, String tagValue, int score, LocalDate today) {
+		MemberTag existing = memberTagMapper.selectOne(Wrappers.<MemberTag>lambdaQuery()
+			.eq(MemberTag::getMemberId, memberId)
+			.eq(MemberTag::getTagId, tagId)
+			.eq(MemberTag::getCalcDate, today)
+			.last("LIMIT 1"));
+		if (existing != null) {
+			MemberTag update = new MemberTag();
+			update.setId(existing.getId());
+			update.setTagValue(tagValue);
+			update.setScore(BigDecimal.valueOf(score));
+			update.setSource("RFM");
+			memberTagMapper.updateById(update);
+			return;
+		}
+		MemberTag row = new MemberTag();
+		row.setMemberId(memberId);
+		row.setTagId(tagId);
+		row.setTagValue(tagValue);
+		row.setScore(BigDecimal.valueOf(score));
+		row.setCalcDate(today);
+		row.setSource("RFM");
+		memberTagMapper.insert(row);
+	}
+
+	private int scoreRecency(LocalDateTime lastOrderTime) {
+		if (lastOrderTime == null) {
+			return 1;
+		}
+		long days = ChronoUnit.DAYS.between(lastOrderTime.toLocalDate(), LocalDate.now());
+		if (days <= 30) {
+			return 5;
+		}
+		if (days <= 60) {
+			return 4;
+		}
+		if (days <= 90) {
+			return 3;
+		}
+		if (days <= 180) {
+			return 2;
+		}
+		return 1;
+	}
+
+	private int scoreFrequency(Integer orderCount) {
+		int count = orderCount == null ? 0 : orderCount;
+		if (count >= 20) {
+			return 5;
+		}
+		if (count >= 10) {
+			return 4;
+		}
+		if (count >= 5) {
+			return 3;
+		}
+		if (count >= 2) {
+			return 2;
+		}
+		if (count >= 1) {
+			return 1;
+		}
+		return 0;
+	}
+
+	private int scoreMonetary(BigDecimal totalAmount) {
+		BigDecimal amount = totalAmount == null ? BigDecimal.ZERO : totalAmount;
+		if (amount.compareTo(new BigDecimal("5000")) >= 0) {
+			return 5;
+		}
+		if (amount.compareTo(new BigDecimal("2000")) >= 0) {
+			return 4;
+		}
+		if (amount.compareTo(new BigDecimal("1000")) >= 0) {
+			return 3;
+		}
+		if (amount.compareTo(new BigDecimal("500")) >= 0) {
+			return 2;
+		}
+		if (amount.compareTo(new BigDecimal("100")) >= 0) {
+			return 1;
+		}
+		return 0;
+	}
+
+	private String bandOf(int score) {
+		if (score >= 4) {
+			return "HIGH";
+		}
+		if (score >= 2) {
+			return "MEDIUM";
+		}
+		return "LOW";
 	}
 
 	@Override

@@ -1,6 +1,8 @@
 package com.fci.crm.service;
 
 import com.fci.common.api.PageResult;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildCmd;
+import com.fci.crm.dto.MarketingDtos.CrowdBuildVO;
 import com.fci.crm.dto.MarketingDtos.CrowdPreviewCmd;
 import com.fci.crm.dto.MarketingDtos.OutreachStatsVO;
 import com.fci.crm.dto.MarketingDtos.OutreachTaskCreateCmd;
@@ -9,6 +11,8 @@ import com.fci.crm.dto.MarketingDtos.OutreachTaskVO;
 import com.fci.crm.dto.MarketingDtos.ReceiptReportCmd;
 import com.fci.crm.dto.MarketingDtos.TagAssignCmd;
 import com.fci.crm.dto.MarketingDtos.TagCreateCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshCmd;
+import com.fci.crm.dto.MarketingDtos.TagRefreshVO;
 import com.fci.crm.dto.MarketingDtos.TagVO;
 
 /**
@@ -23,6 +27,10 @@ public interface MarketingService {
 	int assignTags(TagAssignCmd cmd);
 
 	long previewCrowd(CrowdPreviewCmd cmd);
+
+	CrowdBuildVO buildCrowd(CrowdBuildCmd cmd);
+
+	TagRefreshVO refreshTags(TagRefreshCmd cmd);
 
 	OutreachTaskVO createTask(OutreachTaskCreateCmd cmd);
 

@@ -7,6 +7,7 @@ import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponTemplateCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
 import com.fci.crm.dto.CouponDtos.CouponVO;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
@@ -33,6 +34,8 @@ public interface CouponService {
 	PageResult<MemberCouponVO> pageMemberCoupons(Long memberId, Integer status, long current, long size);
 
 	CouponVerifyVO verify(CouponVerifyCmd cmd);
+
+	CouponVerifyVO verifyByInstance(CouponVerifyByInstanceCmd cmd);
 
 	MemberCouponVO confirmUse(CouponUseCmd cmd);
 

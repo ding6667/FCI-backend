@@ -3,6 +3,7 @@ package com.fci.crm.api;
 import com.fci.common.api.ApiResult;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
@@ -53,6 +54,12 @@ public interface RemoteCrmService {
 	 */
 	@PostMapping("/inner/crm/coupons/verify")
 	ApiResult<CouponVerifyVO> verifyCoupon(@RequestBody CouponVerifyCmd cmd);
+
+	/**
+	 * 按券实例核销校验：无券码时以 memberCouponId 定位持券实例，0→1 锁定。
+	 */
+	@PostMapping("/inner/crm/coupons/verify-by-instance")
+	ApiResult<CouponVerifyVO> verifyCouponByInstance(@RequestBody CouponVerifyByInstanceCmd cmd);
 
 	/**
 	 * 券核销确认：1→2 已使用，重复调用幂等。

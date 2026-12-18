@@ -16,6 +16,8 @@ public interface OrderRepository extends JpaRepository<TOrder, Long> {
 
 	Optional<TOrder> findByOrderNo(String orderNo);
 
+	Optional<TOrder> findByIdempotencyKey(String idempotencyKey);
+
 	Page<TOrder> findByMemberId(Long memberId, Pageable pageable);
 
 	Page<TOrder> findByStoreId(Long storeId, Pageable pageable);

@@ -8,6 +8,8 @@ import com.fci.common.trade.TradeEvent;
 import com.fci.common.trade.TradeEventLine;
 import com.fci.common.trade.TradeEventType;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
+import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.fin.dto.PaymentDtos.FinRefundCmd;
 import com.fci.fin.dto.PaymentDtos.PayCreateCmd;
@@ -117,7 +119,14 @@ public class OrderServiceImpl implements OrderService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String create(OrderCreateCmd cmd) {
-		String idempotencyKey = currentIdempotencyKey();
+		String idempotencyKey = resolveIdempotencyKey(cmd);
+		if (StrUtil.isNotBlank(idempotencyKey)) {
+			TOrder existing = orderRepository.findByIdempotencyKey(idempotencyKey).orElse(null);
+			if (existing != null) {
+				log.info("幂等键 {} 已存在订单 {}，直接返回原订单", idempotencyKey, existing.getOrderNo());
+				return existing.getOrderNo();
+			}
+		}
 		String redisKey = StrUtil.isBlank(idempotencyKey) ? null : IDEMPOTENCY_PREFIX + idempotencyKey;
 		boolean redisClaimed = false;
 		if (redisKey != null) {
@@ -148,6 +157,10 @@ public class OrderServiceImpl implements OrderService {
 			if (store == null) {
 				throw new BizException("ORD_001", "门店不存在或不可用：" + cmd.getStoreId());
 			}
+			// 门店营业状态校验：status 枚举 0-停业 1-营业 2-筹备中，仅营业态可受理下单（BR 门店可用性）
+			if (store.status() != null && !Integer.valueOf(1).equals(store.status())) {
+				throw new BizException("ORD_001", "门店非营业状态，暂不可下单：" + cmd.getStoreId());
+			}
 			for (OrderItemCmd item : cmd.getItems()) {
 				PriceCalcResultVO price = artRemoteClient.calcPrice(item.getSkuId(), cmd.getStoreId(), item.getQty(),
 						memberId);
@@ -175,13 +188,28 @@ public class OrderServiceImpl implements OrderService {
 				stkLocked = true;
 			}
 
-			// 入参仅携带会员券实例ID，无券码（CouponVerifyCmd 需 couponCode），暂不做同步验券。
+			// 入参携带会员券实例ID时，按券实例（memberCouponId）校验并锁定占用，异常降级不阻断下单。
 			if (cmd.getMemberCouponId() != null && cmd.getMemberCouponId() > 0) {
-				log.warn("订单 {} 使用会员券 memberCouponId={}，下单入参未携带券码，跳过同步验券", orderNo,
-						cmd.getMemberCouponId());
+				try {
+					CouponVerifyByInstanceCmd verifyCmd = new CouponVerifyByInstanceCmd();
+					verifyCmd.setMemberCouponId(cmd.getMemberCouponId());
+					verifyCmd.setMemberId(memberId);
+					verifyCmd.setOrderAmount(calcReceivable(cmd));
+					verifyCmd.setChannel(resolveChannelCode(cmd.getChannel()));
+					CouponVerifyVO verifyVO = crmRemoteClient.verifyCouponByInstance(verifyCmd);
+					if (verifyVO != null) {
+						couponVerified = true;
+						couponCode = verifyVO.getCouponCode();
+						log.info("订单 {} 券实例核销锁定成功 memberCouponId={} 抵扣={}", orderNo, cmd.getMemberCouponId(),
+								verifyVO.getDiscountAmount());
+					}
+				}
+				catch (Exception ex) {
+					log.warn("订单 {} 券实例核销校验失败，降级跳过 memberCouponId={}", orderNo, cmd.getMemberCouponId(), ex);
+				}
 			}
 
-			TOrder order = persistOrder(cmd, orderNo, memberId);
+			TOrder order = persistOrder(cmd, orderNo, memberId, idempotencyKey);
 			createdOrderId = order.getId();
 
 			PayCreateCmd payCmd = new PayCreateCmd();
@@ -387,7 +415,7 @@ public class OrderServiceImpl implements OrderService {
 			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + orderId));
 	}
 
-	private TOrder persistOrder(OrderCreateCmd cmd, String orderNo, Long memberId) {
+	private TOrder persistOrder(OrderCreateCmd cmd, String orderNo, Long memberId, String idempotencyKey) {
 		Instant now = Instant.now();
 		BigDecimal goodsAmount = BigDecimal.ZERO;
 		BigDecimal discountAmount = BigDecimal.ZERO;
@@ -428,6 +456,7 @@ public class OrderServiceImpl implements OrderService {
 		order.setReceiverAddress(cmd.getReceiverAddress());
 		order.setDeliveryDistanceKm(cmd.getDeliveryDistanceKm());
 		order.setRemark(cmd.getRemark());
+		order.setIdempotencyKey(StrUtil.blankToDefault(idempotencyKey, null));
 		order.setInvoiceStatus((byte) 0);
 		order.setVersion(0);
 		order.setCreateTime(now);
@@ -687,6 +716,13 @@ public class OrderServiceImpl implements OrderService {
 			case 3, 4, 5 -> 5;
 			default -> 2;
 		};
+	}
+
+	private String resolveIdempotencyKey(OrderCreateCmd cmd) {
+		if (cmd != null && StrUtil.isNotBlank(cmd.getIdempotencyKey())) {
+			return cmd.getIdempotencyKey();
+		}
+		return currentIdempotencyKey();
 	}
 
 	private String currentIdempotencyKey() {

@@ -281,6 +281,38 @@ public final class CouponDtos {
 	}
 
 	@Data
+	@Schema(description = "按券实例核销校验入参（订单域仅有 memberCouponId，无券码）")
+	public static class CouponVerifyByInstanceCmd implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@NotNull(message = "会员券实例ID不能为空")
+		@Schema(description = "会员券实例ID（crm_member_coupon.id）", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
+		private Long memberCouponId;
+
+		@Schema(description = "订单号", example = "1202612181200001234")
+		private String orderNo;
+
+		@Schema(description = "订单ID", example = "90001")
+		private Long orderId;
+
+		@Schema(description = "会员ID，用于归属校验", example = "1")
+		private Long memberId;
+
+		@NotNull(message = "订单金额不能为空")
+		@Schema(description = "订单金额（用于门槛与折扣计算）", example = "128.00", requiredMode = Schema.RequiredMode.REQUIRED)
+		private BigDecimal orderAmount;
+
+		@Schema(description = "使用渠道", example = "POS", defaultValue = "POS")
+		private String channel = "POS";
+
+		@Schema(description = "订单是否已参与活动（券不可叠加时拒绝）", example = "false", defaultValue = "false")
+		private Boolean promoApplied = Boolean.FALSE;
+
+	}
+
+	@Data
 	@Schema(description = "券核销校验结果")
 	public static class CouponVerifyVO implements Serializable {
 

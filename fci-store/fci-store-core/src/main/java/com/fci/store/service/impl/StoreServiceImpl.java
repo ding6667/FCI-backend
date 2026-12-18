@@ -111,7 +111,7 @@ public class StoreServiceImpl implements StoreService {
     }
 
     private static StoreBrief toBrief(Store store) {
-        return new StoreBrief(store.getId(), store.getStoreCode(), store.getStoreName());
+        return new StoreBrief(store.getId(), store.getStoreCode(), store.getStoreName(), store.getStatus());
     }
 
     private static StoreDelivery toDelivery(Store store) {

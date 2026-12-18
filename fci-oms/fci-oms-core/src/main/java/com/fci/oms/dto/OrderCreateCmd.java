@@ -71,4 +71,7 @@ public class OrderCreateCmd implements Serializable {
 	@Schema(description = "顾客备注", example = "无")
 	private String remark;
 
+	@Schema(description = "下单幂等键，为空时取请求头 Idempotency-Key", example = "pos-20261218-0001")
+	private String idempotencyKey;
+
 }

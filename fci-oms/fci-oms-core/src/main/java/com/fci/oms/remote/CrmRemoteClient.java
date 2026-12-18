@@ -2,6 +2,7 @@ package com.fci.oms.remote;
 
 import com.fci.crm.api.RemoteCrmService;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
@@ -21,6 +22,10 @@ public class CrmRemoteClient {
 
 	public CouponVerifyVO verifyCoupon(CouponVerifyCmd cmd) {
 		return RemoteCallSupport.unwrap(remoteCrmService.verifyCoupon(cmd), "券核销校验");
+	}
+
+	public CouponVerifyVO verifyCouponByInstance(CouponVerifyByInstanceCmd cmd) {
+		return RemoteCallSupport.unwrap(remoteCrmService.verifyCouponByInstance(cmd), "券实例核销校验");
 	}
 
 	public void rollbackCoupon(CouponRollbackCmd cmd) {

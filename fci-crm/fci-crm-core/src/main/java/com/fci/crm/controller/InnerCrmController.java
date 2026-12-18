@@ -3,6 +3,7 @@ package com.fci.crm.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
@@ -69,6 +70,12 @@ public class InnerCrmController {
 	@Operation(summary = "券核销校验")
 	public ApiResult<CouponVerifyVO> verify(@Valid @RequestBody CouponVerifyCmd cmd) {
 		return ApiResult.ok(couponService.verify(cmd));
+	}
+
+	@PostMapping("/coupons/verify-by-instance")
+	@Operation(summary = "按券实例核销校验")
+	public ApiResult<CouponVerifyVO> verifyByInstance(@Valid @RequestBody CouponVerifyByInstanceCmd cmd) {
+		return ApiResult.ok(couponService.verifyByInstance(cmd));
 	}
 
 	@PostMapping("/coupons/confirm")

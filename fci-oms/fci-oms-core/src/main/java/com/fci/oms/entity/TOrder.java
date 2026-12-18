@@ -140,6 +140,10 @@ public class TOrder {
     @Column(name = "remark")
     private String remark;
 
+    @Size(max = 64)
+    @Column(name = "idempotency_key", length = 64)
+    private String idempotencyKey;
+
     @NotNull
     @ColumnDefault("0")
     @Column(name = "version", nullable = false)

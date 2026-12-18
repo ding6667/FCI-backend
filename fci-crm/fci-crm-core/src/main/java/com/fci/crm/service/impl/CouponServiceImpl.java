@@ -12,6 +12,7 @@ import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponTemplateCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
 import com.fci.crm.dto.CouponDtos.CouponVO;
+import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
@@ -173,6 +174,21 @@ public class CouponServiceImpl implements CouponService {
 	@Override
 	public CouponVerifyVO verify(CouponVerifyCmd cmd) {
 		MemberCoupon mc = requireMemberCoupon(cmd.getCouponCode());
+		return doVerify(mc, cmd.getOrderId(), cmd.getOrderAmount(), cmd.getChannel(), cmd.getPromoApplied());
+	}
+
+	@Override
+	public CouponVerifyVO verifyByInstance(CouponVerifyByInstanceCmd cmd) {
+		MemberCoupon mc = requireMemberCouponById(cmd.getMemberCouponId());
+		if (cmd.getMemberId() != null && cmd.getMemberId() > 0 && mc.getMemberId() != null
+				&& !cmd.getMemberId().equals(mc.getMemberId())) {
+			throw new BizException(CrmErrors.MKT_006, CrmErrors.COUPON_STATE_ERROR);
+		}
+		return doVerify(mc, cmd.getOrderId(), cmd.getOrderAmount(), cmd.getChannel(), cmd.getPromoApplied());
+	}
+
+	private CouponVerifyVO doVerify(MemberCoupon mc, Long orderId, BigDecimal orderAmount, String channel,
+			Boolean promoApplied) {
 		LocalDateTime now = LocalDateTime.now();
 		if (mc.getStatus() == CrmConstants.COUPON_UNUSED && mc.getValidTo() != null && mc.getValidTo().isBefore(now)) {
 			memberCouponMapper.update(null, Wrappers.<MemberCoupon>lambdaUpdate()
@@ -189,27 +205,27 @@ public class CouponServiceImpl implements CouponService {
 			throw new BizException(CrmErrors.MKT_006, CrmErrors.COUPON_STATE_ERROR);
 		}
 		Coupon coupon = requireCoupon(mc.getCouponId());
-		if (coupon.getThresholdAmount() != null && cmd.getOrderAmount().compareTo(coupon.getThresholdAmount()) < 0) {
+		if (coupon.getThresholdAmount() != null && orderAmount.compareTo(coupon.getThresholdAmount()) < 0) {
 			throw new BizException(CrmErrors.MKT_003, CrmErrors.COUPON_THRESHOLD_NOT_MET);
 		}
-		if (StringUtils.hasText(coupon.getChannelLimit()) && StringUtils.hasText(cmd.getChannel())) {
+		if (StringUtils.hasText(coupon.getChannelLimit()) && StringUtils.hasText(channel)) {
 			boolean channelOk = List.of(coupon.getChannelLimit().split(",")).stream()
 				.map(String::trim)
-				.anyMatch(c -> c.equalsIgnoreCase(cmd.getChannel()));
+				.anyMatch(c -> c.equalsIgnoreCase(channel));
 			if (!channelOk) {
 				throw new BizException(CrmErrors.MKT_005, CrmErrors.COUPON_CHANNEL_MISMATCH);
 			}
 		}
-		if (coupon.getStackable() != null && coupon.getStackable() == 0 && Boolean.TRUE.equals(cmd.getPromoApplied())) {
+		if (coupon.getStackable() != null && coupon.getStackable() == 0 && Boolean.TRUE.equals(promoApplied)) {
 			throw new BizException(CrmErrors.MKT_004, CrmErrors.COUPON_NOT_STACKABLE);
 		}
-		BigDecimal discount = calcDiscount(coupon, cmd.getOrderAmount());
+		BigDecimal discount = calcDiscount(coupon, orderAmount);
 		int rows = memberCouponMapper.update(null, Wrappers.<MemberCoupon>lambdaUpdate()
 			.eq(MemberCoupon::getId, mc.getId())
 			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
 			.set(MemberCoupon::getStatus, CrmConstants.COUPON_IN_USE)
 			.set(MemberCoupon::getDiscountAmount, discount)
-			.set(cmd.getOrderId() != null, MemberCoupon::getOrderId, cmd.getOrderId()));
+			.set(orderId != null, MemberCoupon::getOrderId, orderId));
 		if (rows == 0) {
 			throw new BizException(CrmErrors.MKT_006, CrmErrors.COUPON_STATE_ERROR);
 		}
@@ -217,7 +233,7 @@ public class CouponServiceImpl implements CouponService {
 		vo.setCouponCode(mc.getCouponCode());
 		vo.setMemberId(mc.getMemberId());
 		vo.setDiscountAmount(discount);
-		vo.setPayableAmount(cmd.getOrderAmount().subtract(discount).max(BigDecimal.ZERO));
+		vo.setPayableAmount(orderAmount.subtract(discount).max(BigDecimal.ZERO));
 		return vo;
 	}
 
@@ -337,6 +353,14 @@ public class CouponServiceImpl implements CouponService {
 					.eq(MemberCoupon::getCouponCode, couponCode)
 					.last("LIMIT 1"))
 				: null;
+		if (mc == null) {
+			throw new BizException(CrmErrors.MKT_001, CrmErrors.COUPON_NOT_FOUND);
+		}
+		return mc;
+	}
+
+	private MemberCoupon requireMemberCouponById(Long memberCouponId) {
+		MemberCoupon mc = memberCouponId == null ? null : memberCouponMapper.selectById(memberCouponId);
 		if (mc == null) {
 			throw new BizException(CrmErrors.MKT_001, CrmErrors.COUPON_NOT_FOUND);
 		}

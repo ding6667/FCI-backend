@@ -1,6 +1,11 @@
 package com.fci.store.service.impl;
 
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
+import com.fci.crm.api.RemoteCrmService;
+import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
+import com.fci.oms.api.OrderBriefVO;
+import com.fci.oms.api.RemoteOrderService;
 import com.fci.store.dto.vo.DailySettlementVO;
 import com.fci.store.dto.cmd.WeighCmd;
 import com.fci.store.dto.vo.WeighingVO;
@@ -15,6 +20,7 @@ import com.fci.store.service.SettlementService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -28,6 +34,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SettlementServiceImpl implements SettlementService {
@@ -39,12 +46,56 @@ public class SettlementServiceImpl implements SettlementService {
 
     private final WeighingRecordRepository weighingRecordRepository;
     private final DailySettlementRepository dailySettlementRepository;
+    private final RemoteCrmService remoteCrmService;
+    private final RemoteOrderService remoteOrderService;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     @Value("${fci.store.weigh-diff-threshold:5.00}")
     private BigDecimal diffThreshold;
+
+    /**
+     * 收银台按会员手机号识别会员，供结算前置展示等级折扣/积分。
+     * CRM 不可用或未识别时降级为散客（返回 null），不阻断主流程。
+     */
+    public MemberSnapshotVO identifyMember(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        try {
+            ApiResult<MemberSnapshotVO> result = remoteCrmService.snapshotByPhone(phone);
+            if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+                return result.getData();
+            }
+            log.warn("CRM 会员识别未命中，按散客处理 code={}", result == null ? "null" : result.getCode());
+        } catch (Exception e) {
+            log.warn("CRM 会员识别调用失败，按散客降级: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * 称重前依据订单摘要做非阻断校验；OMS 不可用时仅告警跳过。
+     */
+    private void verifyOrderBrief(Long orderId) {
+        if (orderId == null || orderId <= 0) {
+            return;
+        }
+        try {
+            ApiResult<OrderBriefVO> result = remoteOrderService.getOrderBrief(orderId);
+            if (result == null || !ApiResult.SUCCESS_CODE.equals(result.getCode()) || result.getData() == null) {
+                log.warn("OMS 订单摘要不可用，跳过称重订单校验 orderId={}", orderId);
+                return;
+            }
+            OrderBriefVO brief = result.getData();
+            if (brief.getStatus() != null && brief.getStatus().intValue() == 7) {
+                log.warn("称重关联订单已取消，仍按流水记录 orderId={}", orderId);
+            }
+        } catch (Exception e) {
+            log.warn("OMS 订单摘要调用失败，跳过称重订单校验 orderId={}: {}", orderId, e.getMessage());
+        }
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +108,8 @@ public class SettlementServiceImpl implements SettlementService {
         BigDecimal net = gross.subtract(tare);
         BigDecimal calcAmount = net.multiply(TWO).multiply(nz(cmd.getUnitPrice()))
                 .setScale(2, RoundingMode.HALF_UP);
+
+        verifyOrderBrief(cmd.getOrderId());
 
         WeighingRecord record = new WeighingRecord();
         record.setWeighNo(nextWeighNo());

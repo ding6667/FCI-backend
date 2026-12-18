@@ -4,6 +4,7 @@ import com.fci.crm.api.RemoteCrmService;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
+import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,10 @@ public class CrmRemoteClient {
 
 	public void rollbackCoupon(CouponRollbackCmd cmd) {
 		RemoteCallSupport.unwrap(remoteCrmService.rollbackCoupon(cmd), "退券");
+	}
+
+	public MemberSnapshotVO snapshot(Long memberId) {
+		return RemoteCallSupport.unwrap(remoteCrmService.snapshot(memberId), "会员快照");
 	}
 
 }

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 
 @FeignClient(contextId = "remoteOmpService", name = "fci-omp",
-		url = "${fci.omp.base-url}")
+		url = "${fci.omp.base-url:http://localhost:9400}")
 public interface RemoteOmpService {
 
 	@GetMapping("/inner/omp/sellable")

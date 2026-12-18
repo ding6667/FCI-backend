@@ -8,8 +8,11 @@ import com.fci.common.trade.TradeEvent;
 import com.fci.common.trade.TradeEventLine;
 import com.fci.common.trade.TradeEventType;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
+import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
+import com.fci.fin.dto.PaymentDtos.FinRefundCmd;
 import com.fci.fin.dto.PaymentDtos.PayCreateCmd;
 import com.fci.fin.dto.PaymentDtos.PaymentVO;
+import com.fci.fin.dto.ReconDtos.CreditUsedVO;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.OrderCreateCmd;
 import com.fci.oms.dto.OrderItemCmd;
@@ -25,8 +28,11 @@ import com.fci.oms.mq.TradeEventPublisher;
 import com.fci.oms.remote.ArtRemoteClient;
 import com.fci.oms.remote.CrmRemoteClient;
 import com.fci.oms.remote.FinRemoteClient;
+import com.fci.oms.remote.OmpRemoteClient;
 import com.fci.oms.remote.StkRemoteClient;
 import com.fci.oms.remote.StoreRemoteClient;
+import com.fci.omp.api.dto.MappingResult;
+import com.fci.omp.api.dto.PlatformResolveCmd;
 import com.fci.oms.repository.OrderDiscountRepository;
 import com.fci.oms.repository.OrderItemRepository;
 import com.fci.oms.repository.OrderRepository;
@@ -51,6 +57,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -100,6 +107,8 @@ public class OrderServiceImpl implements OrderService {
 	private final CrmRemoteClient crmRemoteClient;
 
 	private final FinRemoteClient finRemoteClient;
+
+	private final OmpRemoteClient ompRemoteClient;
 
 	private final TradeEventPublisher tradeEventPublisher;
 
@@ -153,6 +162,9 @@ public class OrderServiceImpl implements OrderService {
 			}
 
 			orderNo = nextOrderNo(cmd.getChannel());
+			checkMemberDiscount(memberId, cmd);
+			checkChannelCredit(cmd);
+			resolvePlatformMapping(cmd);
 			for (OrderItemCmd item : cmd.getItems()) {
 				StkLockCmd lockCmd = new StkLockCmd();
 				lockCmd.setSkuId(item.getSkuId());
@@ -269,6 +281,7 @@ public class OrderServiceImpl implements OrderService {
 		appendLog(order, OmsConstants.ORDER_UNPAID, OmsConstants.ORDER_CANCELLED, "CANCEL", (byte) 1,
 				OperatorContext.currentEmpId(), reason);
 		publishCancelledEvent(order, reason);
+		refundIfNeeded(order, reason);
 	}
 
 	@Override
@@ -293,6 +306,7 @@ public class OrderServiceImpl implements OrderService {
 			appendLog(order, OmsConstants.ORDER_UNPAID, OmsConstants.ORDER_CANCELLED, "TIMEOUT_CLOSE", (byte) 3, null,
 					null);
 			publishCancelledEvent(order, reason);
+			refundIfNeeded(order, reason);
 			closed++;
 		}
 		if (closed > 0) {
@@ -323,12 +337,16 @@ public class OrderServiceImpl implements OrderService {
 
 	@Override
 	public OrderVO getByOrderNo(String orderNo) {
-		return toVO(requirePo(orderNo));
+		OrderVO vo = toVO(requirePo(orderNo));
+		aggregatePayment(vo);
+		return vo;
 	}
 
 	@Override
 	public OrderVO getById(Long orderId) {
-		return toVO(requireOrder(orderId));
+		OrderVO vo = toVO(requireOrder(orderId));
+		aggregatePayment(vo);
+		return vo;
 	}
 
 	@Override
@@ -470,6 +488,130 @@ public class OrderServiceImpl implements OrderService {
 			row.setUpdateTime(now);
 			row.setIsDeleted((byte) 0);
 			orderDiscountRepository.save(row);
+		}
+	}
+
+	private void checkMemberDiscount(Long memberId, OrderCreateCmd cmd) {
+		if (memberId == null || memberId <= 0 || cmd.getItems() == null) {
+			return;
+		}
+		try {
+			MemberSnapshotVO snapshot = crmRemoteClient.snapshot(memberId);
+			if (snapshot == null || snapshot.getDiscountRate() == null) {
+				return;
+			}
+			BigDecimal rate = snapshot.getDiscountRate();
+			for (OrderItemCmd item : cmd.getItems()) {
+				if (item.getOriginPrice() != null && item.getUnitPrice() != null
+						&& item.getOriginPrice().compareTo(BigDecimal.ZERO) > 0) {
+					BigDecimal expected = item.getOriginPrice()
+						.multiply(rate)
+						.setScale(2, RoundingMode.HALF_UP);
+					if (item.getUnitPrice().compareTo(expected) > 0) {
+						log.warn("订单计价复核：会员 {} 等级折扣率 {}，SKU {} 成交单价 {} 高于应享折后价 {}", memberId,
+								rate, item.getSkuId(), item.getUnitPrice(), expected);
+					}
+				}
+			}
+		}
+		catch (Exception ex) {
+			log.warn("会员快照获取失败，跳过会员折扣复核 memberId={}", memberId, ex);
+		}
+	}
+
+	private void checkChannelCredit(OrderCreateCmd cmd) {
+		try {
+			String channelCode = resolveChannelCode(cmd.getChannel());
+			CreditUsedVO credit = finRemoteClient.creditUsed(channelCode);
+			if (credit != null) {
+				log.info("渠道 {} 挂账额度已用 {}，统计窗口 {} 天", channelCode, credit.getUsedAmount(),
+						credit.getWindowDays());
+			}
+		}
+		catch (Exception ex) {
+			log.warn("渠道挂账额度查询失败，跳过信用额度校验 channel={}", cmd.getChannel(), ex);
+		}
+	}
+
+	private String resolveChannelCode(Integer channel) {
+		if (channel == null) {
+			return "POS";
+		}
+		return switch (channel.intValue()) {
+			case OmsConstants.CHANNEL_MINI -> "MINI";
+			case 3 -> "MEITUAN";
+			case 4 -> "ELEME";
+			case 5 -> "DOUYIN";
+			default -> "POS";
+		};
+	}
+
+	private void resolvePlatformMapping(OrderCreateCmd cmd) {
+		Integer channel = cmd.getChannel();
+		if (cmd.getPlatformId() == null || cmd.getPlatformId() <= 0 || channel == null || channel < 3
+				|| cmd.getItems() == null || cmd.getItems().isEmpty()) {
+			return;
+		}
+		try {
+			OrderItemCmd first = cmd.getItems().get(0);
+			PlatformResolveCmd resolveCmd = new PlatformResolveCmd();
+			resolveCmd.setPlatformId(cmd.getPlatformId());
+			resolveCmd.setPlatformSkuId(first.getSkuCodeSnap());
+			resolveCmd.setStoreId(cmd.getStoreId());
+			resolveCmd.setPlatformPrice(first.getUnitPrice());
+			MappingResult result = ompRemoteClient.resolve(resolveCmd);
+			if (result != null) {
+				log.info("平台来单映射：platformSkuId={} → skuId={}，价差={}，映射状态={}", resolveCmd.getPlatformSkuId(),
+						result.getSkuId(), result.getDiffAmount(), result.getMappingStatus());
+			}
+		}
+		catch (Exception ex) {
+			log.warn("平台来单映射解析失败（OMP 可能不在线），跳过映射 platformId={}", cmd.getPlatformId(), ex);
+		}
+	}
+
+	private void refundIfNeeded(TOrder order, String reason) {
+		if (order == null || StrUtil.isBlank(order.getOrderNo())) {
+			return;
+		}
+		try {
+			PaymentVO payment = finRemoteClient.getPayment(order.getOrderNo());
+			if (payment == null) {
+				log.info("订单 {} 无支付流水，跳过退款", order.getOrderNo());
+				return;
+			}
+			BigDecimal payAmount = payment.getPayAmount() == null ? BigDecimal.ZERO : payment.getPayAmount();
+			BigDecimal refunded = payment.getRefundAmount() == null ? BigDecimal.ZERO : payment.getRefundAmount();
+			BigDecimal refundable = payAmount.subtract(refunded);
+			if (refundable.compareTo(BigDecimal.ZERO) <= 0) {
+				log.info("订单 {} 无可退金额（已收 {}，已退 {}），跳过退款", order.getOrderNo(), payAmount, refunded);
+				return;
+			}
+			FinRefundCmd refundCmd = new FinRefundCmd();
+			refundCmd.setPayNo(payment.getPayNo());
+			refundCmd.setAmount(refundable);
+			refundCmd.setIdempotentKey("CLOSE-" + order.getOrderNo());
+			String refundNo = finRemoteClient.refund(refundCmd);
+			log.info("订单 {} 关单退款成功 refundNo={}，金额={}", order.getOrderNo(), refundNo, refundable);
+		}
+		catch (Exception ex) {
+			log.warn("订单 {} 关单退款失败，降级跳过：{}", order.getOrderNo(), reason, ex);
+		}
+	}
+
+	private void aggregatePayment(OrderVO vo) {
+		if (vo == null || StrUtil.isBlank(vo.getOrderNo())) {
+			return;
+		}
+		try {
+			PaymentVO payment = finRemoteClient.getPayment(vo.getOrderNo());
+			if (payment != null) {
+				log.info("订单 {} 聚合支付信息：payNo={}，payStatus={}，已收={}，已退={}", vo.getOrderNo(),
+						payment.getPayNo(), payment.getPayStatus(), payment.getPayAmount(), payment.getRefundAmount());
+			}
+		}
+		catch (Exception ex) {
+			log.warn("订单 {} 聚合支付信息失败，降级返回订单本地信息", vo.getOrderNo(), ex);
 		}
 	}
 

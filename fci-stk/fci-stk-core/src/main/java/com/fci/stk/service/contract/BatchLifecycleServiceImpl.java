@@ -1,6 +1,9 @@
 package com.fci.stk.service.contract;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.art.api.RemoteArtService;
+import com.fci.art.api.SkuInfoVO;
+import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
 import com.fci.stk.api.BatchSummaryVO;
@@ -27,6 +30,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +65,8 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 
 	private final RemoteOmpService remoteOmpService;
 
+	private final RemoteArtService remoteArtService;
+
 	@Override
 	public List<BatchSummaryVO> listByExpiry(Long skuId, Long storeId) {
 		return batchRepository.findBySkuIdAndStoreIdOrderByExpireDateAsc(skuId, storeId)
@@ -72,13 +78,39 @@ public class BatchLifecycleServiceImpl implements BatchLifecycleService {
 
 	@Override
 	public List<BatchSummaryVO> scanNearExpiry(Long storeId) {
-		// TODO(ART 商品域)：临期阈值按品类配置（REQ-PROD-002 分类属性），当前统一 3 天
-		return batchRepository
-			.findByStoreIdAndRemainingDaysLessThanEqualOrderByExpireDateAsc(storeId, DEFAULT_NEAR_EXPIRY_DAYS)
-			.stream()
-			.filter(batch -> batch.getStatus() == STATUS_IN_STOCK || batch.getStatus() == STATUS_NEAR_EXPIRY)
-			.map(this::toSummary)
-			.toList();
+		// BR-13：临期阈值按 ART 品类配置动态获取，逐批次判定（失败回退默认 3 天）
+		List<BatchSummaryVO> result = new ArrayList<>();
+		for (TBatch batch : batchRepository.findByStoreIdOrderByExpireDateAsc(storeId)) {
+			if (batch.getStatus() != STATUS_IN_STOCK && batch.getStatus() != STATUS_NEAR_EXPIRY) {
+				continue;
+			}
+			int threshold = resolveNearExpiryDays(batch.getSkuId());
+			if (batch.getRemainingDays() != null && batch.getRemainingDays() <= threshold) {
+				result.add(toSummary(batch));
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * 取品类临期阈值（BR-13）。STK 批次未持久化 categoryId，暂以 SKU 维度向 ART 兜底查询，
+	 * 查不到或跨域异常时回退默认 3 天，避免阻断扫描。
+	 */
+	private int resolveNearExpiryDays(Long skuId) {
+		try {
+			ApiResult<SkuInfoVO> skuResult = remoteArtService.getSku(skuId);
+			SkuInfoVO sku = skuResult == null ? null : skuResult.getData();
+			if (sku == null) {
+				return DEFAULT_NEAR_EXPIRY_DAYS;
+			}
+			ApiResult<Integer> daysResult = remoteArtService.getNearExpiryDays(skuId);
+			Integer days = daysResult == null ? null : daysResult.getData();
+			return days == null || days <= 0 ? DEFAULT_NEAR_EXPIRY_DAYS : days;
+		}
+		catch (RuntimeException e) {
+			log.warn("获取品类临期阈值失败，回退默认 {} 天，skuId={}", DEFAULT_NEAR_EXPIRY_DAYS, skuId, e);
+			return DEFAULT_NEAR_EXPIRY_DAYS;
+		}
 	}
 
 	@Override

@@ -13,7 +13,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * </p>
  */
 @SpringBootApplication(scanBasePackages = "com.fci.store")
-@EnableFeignClients(basePackages = "com.fci.employee.api")
+@EnableFeignClients(basePackages = {"com.fci.employee.api", "com.fci.crm.api", "com.fci.oms.api"})
 public class StoreApplication {
 
     public static void main(String[] args) {

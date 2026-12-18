@@ -1,6 +1,8 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.art.api.RemoteArtService;
+import com.fci.art.api.SkuInfoVO;
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
@@ -25,6 +27,7 @@ import com.fci.stk.api.RemoteStkBatchService;
 import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -44,6 +47,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * @author fci
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PurchaseOrderServiceImpl implements PurchaseOrderService {
@@ -61,6 +65,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 	private final RemoteStoreService remoteStoreService;
 
 	private final RemoteStkBatchService remoteStkBatchService;
+
+	private final RemoteArtService remoteArtService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -82,7 +88,8 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		BigDecimal totalAmount = BigDecimal.ZERO;
 		BigDecimal taxAmount = BigDecimal.ZERO;
 		for (PoItemCmd item : cmd.getItems()) {
-			// TODO(ART 商品域)：校验 skuId 存在且在售，等级要求须命中分级标准（REQ-PROD-003）
+			// 跨域（ART）：校验 skuId 存在且在售，失败降级不阻断下单
+			checkSku(item.getSkuId());
 			BigDecimal amount = item.getAmount();
 			if (amount == null) {
 				amount = item.getPurchaseQty().multiply(item.getTaxPrice());
@@ -247,6 +254,22 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 		}
 		return purchaseOrderRepository.findByPoNo(poNo)
 			.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "采购单不存在：" + poNo));
+	}
+
+	private void checkSku(Long skuId) {
+		try {
+			ApiResult<SkuInfoVO> resp = remoteArtService.getSku(skuId);
+			SkuInfoVO sku = resp == null ? null : resp.getData();
+			if (sku == null) {
+				log.warn("下单 SKU 校验：商品域未找到 skuId={}，降级继续", skuId);
+			}
+			else if (sku.getStatus() != null && sku.getStatus() != 1 && sku.getStatus() != 2) {
+				log.warn("下单 SKU 校验：skuId={} 状态={} 非在库/在售，降级继续", skuId, sku.getStatus());
+			}
+		}
+		catch (Exception e) {
+			log.warn("下单 SKU 校验调用商品域失败 skuId={}，降级继续：{}", skuId, e.getMessage());
+		}
 	}
 
 	private Long poIdOf(TPurchaseOrder order) {

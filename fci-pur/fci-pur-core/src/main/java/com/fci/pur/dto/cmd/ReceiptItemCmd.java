@@ -22,8 +22,11 @@ public class ReceiptItemCmd implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	@NotNull(message = "SKU ID不能为空")
-	@Schema(description = "SKU ID（商品域，分级标准引用为 TODO 占位）", example = "1")
+	@Schema(description = "SKU ID（商品域，校验存在/在售）", example = "1")
 	private Long skuId;
+
+	@Schema(description = "SKU 所属分类ID（可选，用于按品类分级标准校验实测定级）", example = "12")
+	private Long categoryId;
 
 	@NotBlank(message = "实测定级不能为空")
 	@Schema(description = "实测定级：A/B/C/等外（BR-08）", example = "A")

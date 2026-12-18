@@ -1,6 +1,9 @@
 package com.fci.pur.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.fci.art.api.GradeStandardVO;
+import com.fci.art.api.RemoteArtService;
+import com.fci.art.api.SkuInfoVO;
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
@@ -27,6 +30,7 @@ import com.fci.stk.api.BatchSummaryVO;
 import com.fci.stk.api.RemoteStkBatchService;
 import com.fci.stk.api.StockAdjustCmd;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -52,6 +56,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * @author fci
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GoodsReceiptServiceImpl implements GoodsReceiptService {
@@ -71,6 +76,8 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 	private final SupplierService supplierService;
 
 	private final RemoteStkBatchService remoteStkBatchService;
+
+	private final RemoteArtService remoteArtService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -124,7 +131,9 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 		List<TReceiptItem> items = new ArrayList<>();
 		List<BatchCreateCmd> batchCmds = new ArrayList<>();
 		for (ReceiptItemCmd itemCmd : cmd.getItems()) {
-			// TODO(ART 商品域)：按 REQ-PROD-003 分级标准自动判定等级，当前以人工定级为准
+			// 跨域（ART）：校验 SKU 存在/在售，并按品类分级标准校验实测定级；均失败降级不阻断验收
+			checkSku(itemCmd.getSkuId());
+			checkGradeAgainstStandards(itemCmd);
 			BigDecimal gross = itemCmd.getGrossWeight();
 			BigDecimal tare = itemCmd.getTareWeight() == null ? BigDecimal.ZERO : itemCmd.getTareWeight();
 			BigDecimal deduct = itemCmd.getDeductionWeight() == null ? BigDecimal.ZERO : itemCmd.getDeductionWeight();
@@ -320,6 +329,45 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
 
 	private int acceptLines(int acceptedLines) {
 		return acceptedLines;
+	}
+
+	private void checkSku(Long skuId) {
+		try {
+			ApiResult<SkuInfoVO> resp = remoteArtService.getSku(skuId);
+			SkuInfoVO sku = resp == null ? null : resp.getData();
+			if (sku == null) {
+				log.warn("验收 SKU 校验：商品域未找到 skuId={}，降级继续", skuId);
+			}
+			else if (sku.getStatus() != null && sku.getStatus() != 1 && sku.getStatus() != 2) {
+				log.warn("验收 SKU 校验：skuId={} 状态={} 非在库/在售，降级继续", skuId, sku.getStatus());
+			}
+		}
+		catch (Exception e) {
+			log.warn("验收 SKU 校验调用商品域失败 skuId={}，降级继续：{}", skuId, e.getMessage());
+		}
+	}
+
+	private void checkGradeAgainstStandards(ReceiptItemCmd itemCmd) {
+		Long categoryId = itemCmd.getCategoryId();
+		if (categoryId == null) {
+			return;
+		}
+		try {
+			ApiResult<List<GradeStandardVO>> resp = remoteArtService.listGradeStandards(categoryId);
+			List<GradeStandardVO> standards = resp == null ? null : resp.getData();
+			if (standards == null || standards.isEmpty()) {
+				return;
+			}
+			boolean matched = standards.stream()
+				.anyMatch(s -> s.getGrade() != null && s.getGrade().equals(itemCmd.getGrade()));
+			if (!matched) {
+				log.warn("验收定级 {} 未命中品类 {} 分级标准 {}", itemCmd.getGrade(), categoryId,
+						standards.stream().map(GradeStandardVO::getGrade).toList());
+			}
+		}
+		catch (Exception e) {
+			log.warn("验收定级调用商品域分级标准失败 categoryId={}，降级按人工定级：{}", categoryId, e.getMessage());
+		}
 	}
 
 	private String nextReceiptNo() {

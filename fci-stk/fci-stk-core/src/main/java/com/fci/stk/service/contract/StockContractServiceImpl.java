@@ -1,8 +1,13 @@
 package com.fci.stk.service.contract;
 
+import com.fci.art.api.RemoteArtService;
+import com.fci.art.api.SkuInfoVO;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.fin.api.RemoteFinService;
+import com.fci.fin.dto.BiDtos.BatchWasteUpsertCmd;
+import com.fci.fin.dto.CostDtos.SkuCostVO;
 import com.fci.omp.api.service.RemoteOmpService;
 import com.fci.stk.dto.vo.LockResult;
 import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
@@ -17,6 +22,7 @@ import com.fci.stk.repository.InventoryLogRepository;
 import com.fci.stk.repository.InventoryRepository;
 import com.fci.stk.repository.WasteRecordRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +47,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * @author fci
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class StockContractServiceImpl implements StockContractService {
 
@@ -84,6 +91,10 @@ public class StockContractServiceImpl implements StockContractService {
 
 	private final RemoteOmpService remoteOmpService;
 
+	private final RemoteArtService remoteArtService;
+
+	private final RemoteFinService remoteFinService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public List<LockResult> lockInventory(Long skuId, Long storeId, BigDecimal quantity, Long orderId,
@@ -91,6 +102,7 @@ public class StockContractServiceImpl implements StockContractService {
 		if (skuId == null || storeId == null || quantity == null || quantity.signum() <= 0 || orderId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "锁定参数不完整");
 		}
+		validateSkuOnSale(skuId);
 		List<TBatch> batches = batchRepository
 			.findBySkuIdAndStoreIdAndStatusOrderByRemainingDaysAsc(skuId, storeId, BATCH_STATUS_IN_STOCK);
 		// BR-11：临期与折价中批次同样可参与分摊，按剩余效期升序合并
@@ -264,7 +276,10 @@ public class StockContractServiceImpl implements StockContractService {
 		record.setWasteQty(cmd.getWasteQty());
 		record.setNetWeight(cmd.getNetWeight());
 		if (batch != null) {
-			record.setUnitCost(batch.getCostPrice());
+			// 成本补齐：优先取批次快照成本，缺失时跨域取 FIN 最新成本（失败降级为 null）
+			BigDecimal unitCost = batch.getCostPrice() != null ? batch.getCostPrice()
+					: fetchLatestCost(cmd.getSkuId(), cmd.getStoreId());
+			record.setUnitCost(unitCost);
 			batch.setAvailableQty(batch.getAvailableQty().subtract(cmd.getWasteQty()));
 			batch.setWasteQty(batch.getWasteQty().add(cmd.getWasteQty()));
 			batch.setUpdateTime(now);
@@ -291,8 +306,72 @@ public class StockContractServiceImpl implements StockContractService {
 					batch.getAvailableQty().add(cmd.getWasteQty()), cmd.getWasteQty().negate(),
 					batch.getAvailableQty(), "WASTE", record.getWasteNo(), cmd.getOperatorEmpId(),
 					"报损 " + record.getWasteNo());
+			// 上报批次损耗 BI 宽表（失败仅告警，不阻断报损入账）
+			reportBatchWaste(batch, record, cmd);
 		}
 		return record.getId();
+	}
+
+	/**
+	 * 锁定前校验 SKU 存在且在售：远程异常降级放行（不阻断主流程），
+	 * 服务可达但 SKU 不存在/已下架则按 INV_002 拦截。
+	 */
+	private void validateSkuOnSale(Long skuId) {
+		try {
+			ApiResult<SkuInfoVO> skuResult = remoteArtService.getSku(skuId);
+			SkuInfoVO sku = skuResult == null ? null : skuResult.getData();
+			if (sku == null) {
+				throw new BizException("INV_002", "SKU 不存在或不可售：" + skuId);
+			}
+			if (sku.getStatus() != null && sku.getStatus() == 3) {
+				throw new BizException("INV_002", "SKU 已下架，禁止锁定：" + skuId);
+			}
+		}
+		catch (BizException e) {
+			throw e;
+		}
+		catch (RuntimeException e) {
+			log.warn("校验 SKU 存在/在售失败，降级继续锁定，skuId={}", skuId, e);
+		}
+	}
+
+	/**
+	 * 取 FIN 最新成本用于成本补齐，远程异常降级返回 null。
+	 */
+	private BigDecimal fetchLatestCost(Long skuId, Long storeId) {
+		try {
+			ApiResult<SkuCostVO> costResult = remoteFinService.latestCost(skuId, storeId);
+			SkuCostVO cost = costResult == null ? null : costResult.getData();
+			return cost == null ? null : cost.getCostPrice();
+		}
+		catch (RuntimeException e) {
+			log.warn("获取 SKU 最新成本失败，成本按空值降级，skuId={}, storeId={}", skuId, storeId, e);
+			return null;
+		}
+	}
+
+	/**
+	 * 上报批次损耗 BI 宽表，任何跨域异常仅告警，不影响报损主流程。
+	 */
+	private void reportBatchWaste(TBatch batch, TWasteRecord record, WasteRecordSaveCmd cmd) {
+		try {
+			BatchWasteUpsertCmd biCmd = new BatchWasteUpsertCmd();
+			biCmd.setStatDate(record.getOccurTime() != null ? record.getOccurTime().toLocalDate() : LocalDate.now());
+			biCmd.setStoreId(cmd.getStoreId());
+			biCmd.setBatchId(batch.getId());
+			biCmd.setSkuId(cmd.getSkuId());
+			biCmd.setSupplierId(batch.getSupplierId());
+			biCmd.setInQty(batch.getInQty());
+			biCmd.setSoldQty(batch.getSoldQty());
+			biCmd.setWasteQty(cmd.getWasteQty());
+			biCmd.setStockQty(batch.getAvailableQty());
+			biCmd.setWasteAmount(record.getWasteAmount());
+			biCmd.setRemainingDays(batch.getRemainingDays());
+			remoteFinService.upsertBatchWaste(biCmd);
+		}
+		catch (RuntimeException e) {
+			log.warn("上报批次损耗 BI 失败，wasteNo={}", record.getWasteNo(), e);
+		}
 	}
 
 	private void writeLog(Long skuId, Long storeId, Long batchId, byte changeType, BigDecimal before,

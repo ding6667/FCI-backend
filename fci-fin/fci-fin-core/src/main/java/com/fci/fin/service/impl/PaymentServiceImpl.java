@@ -15,6 +15,7 @@ import com.fci.fin.entity.RefundLog;
 import com.fci.fin.mapper.PaymentMapper;
 import com.fci.fin.mapper.RefundLogMapper;
 import com.fci.fin.remote.RemoteOrderServiceClient;
+import com.fci.oms.api.OrderPayInfoVO;
 import com.fci.fin.security.OperatorContext;
 import com.fci.fin.service.PaymentService;
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,8 @@ public class PaymentServiceImpl implements PaymentService {
 		if (storeId == null) {
 			throw new BizException(FinErrors.PAY_001, "收款门店不能为空");
 		}
-		// TODO(跨模块): 调 fci-order 校验订单状态=待支付且 receivable_amount 与 payAmount 一致（BR-01）
+		// BR-01：支付前调 OMS 校验订单存在且应收金额一致；OMS 不可用时降级为仅本地校验，不阻断收款
+		verifyOrderBeforePay(cmd);
 		Payment duplicated = paymentMapper.selectOne(Wrappers.<Payment>lambdaQuery()
 			.eq(Payment::getOrderId, cmd.getOrderId())
 			.eq(Payment::getPayChannel, cmd.getPayChannel())
@@ -94,6 +96,29 @@ public class PaymentServiceImpl implements PaymentService {
 		String params = offlineImmediate ? null
 				: "{\"demo\":true,\"payNo\":\"" + payment.getPayNo() + "\",\"channel\":" + cmd.getPayChannel() + "}";
 		return toCreateVO(payment, params);
+	}
+
+	/**
+	 * 支付前校验订单应收金额。跨域调用失败或订单信息缺失时降级为仅本地校验，不阻断主流程；
+	 * 但拿到订单且金额不一致属于业务违规，按 BR-01 拒绝。
+	 */
+	private void verifyOrderBeforePay(PayCreateCmd cmd) {
+		OrderPayInfoVO info;
+		try {
+			info = remoteOrderServiceClient.payInfo(cmd.getOrderId());
+		}
+		catch (Exception ex) {
+			log.warn("OMS.payInfo 调用失败，降级为仅本地校验，orderId={}", cmd.getOrderId(), ex);
+			return;
+		}
+		if (info == null) {
+			log.warn("OMS.payInfo 未返回订单信息，降级为仅本地校验，orderId={}", cmd.getOrderId());
+			return;
+		}
+		if (info.getReceivableAmount() != null && cmd.getPayAmount() != null
+				&& info.getReceivableAmount().compareTo(cmd.getPayAmount()) != 0) {
+			throw new BizException(FinErrors.PAY_001, FinErrors.PAY_AMOUNT_MISMATCH);
+		}
 	}
 
 	@Override

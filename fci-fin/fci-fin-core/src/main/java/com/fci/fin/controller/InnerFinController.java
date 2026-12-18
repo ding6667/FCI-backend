@@ -55,6 +55,19 @@ public class InnerFinController {
 		return ApiResult.ok(paymentService.getByPayNo(payNo));
 	}
 
+	@GetMapping("/payments/received")
+	@Operation(summary = "日结：按门店+营业日+渠道汇总实收")
+	public ApiResult<java.math.BigDecimal> sumReceived(
+			@RequestParam("storeId") Long storeId,
+			@RequestParam("bizDate") @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bizDate,
+			@RequestParam(value = "channel", required = false) Integer channel) {
+		com.fci.fin.dto.PaymentDtos.SumQuery q = new com.fci.fin.dto.PaymentDtos.SumQuery();
+		q.setStoreId(storeId);
+		q.setBizDate(bizDate);
+		q.setChannel(channel);
+		return ApiResult.ok(paymentService.sumReceived(q));
+	}
+
 	@PostMapping("/payments")
 	@Operation(summary = "发起支付（OMS 下单同步建支付单）")
 	public ApiResult<PaymentVO> createPayment(@Valid @RequestBody PayCreateCmd cmd) {

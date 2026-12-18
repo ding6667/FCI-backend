@@ -61,4 +61,10 @@ public interface RemoteFinService {
 	@PostMapping("/inner/fin/refunds")
 	ApiResult<String> refund(@RequestBody FinRefundCmd cmd);
 
+	/** 日结：按门店+营业日+渠道汇总实收（已退冲减）；对应 GET /inner/fin/payments/received。 */
+	@GetMapping("/inner/fin/payments/received")
+	ApiResult<java.math.BigDecimal> sumReceived(@RequestParam("storeId") Long storeId,
+			@RequestParam("bizDate") java.time.LocalDate bizDate,
+			@RequestParam(value = "channel", required = false) Integer channel);
+
 }

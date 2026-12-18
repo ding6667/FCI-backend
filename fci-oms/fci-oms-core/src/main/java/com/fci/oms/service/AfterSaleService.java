@@ -3,6 +3,8 @@ package com.fci.oms.service;
 import com.fci.oms.dto.AfterSaleCreateCmd;
 import com.fci.oms.dto.AfterSaleHandleCmd;
 import com.fci.oms.dto.AfterSaleTicketVO;
+import com.fci.oms.dto.AssessCmd;
+import com.fci.oms.dto.AssessResult;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -20,6 +22,18 @@ public interface AfterSaleService {
 	String create(AfterSaleCreateCmd cmd);
 
 	AfterSaleTicketVO handle(String ticketNo, AfterSaleHandleCmd cmd);
+
+	/**
+	 * 核定责任与赔付标准额：按订单/商品占比或品类标准算标准应赔，校验时限与信用分快照，
+	 * 判定快赔（BR-24/25/12），回写 approved_amount、责任批次并推进状态（待受理→处理中/已核定）。
+	 */
+	AssessResult assess(Long ticketId, AssessCmd cmd);
+
+	/**
+	 * 工单闭环：回填处理结果与责任归属（SUPPLIER/STORE/LOGISTICS/CUSTOMER/FORCE），
+	 * 无其他未完结工单则订单 8-售后中 回到 6-已完成（BR-12/BR-17）。
+	 */
+	void closeTicket(Long ticketId, String result, String responsibility);
 
 	AfterSaleTicketVO getByTicketNo(String ticketNo);
 

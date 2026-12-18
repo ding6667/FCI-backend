@@ -322,4 +322,43 @@ public final class MemberDtos {
 
 	}
 
+	@Data
+	@Schema(description = "会员资产聚合视图（可用券数 / 积分 / 信用分 / 等级）")
+	public static class MemberAssetVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "会员ID", example = "1")
+		private Long memberId;
+
+		@Schema(description = "等级编码", example = "GOLD")
+		private String levelCode;
+
+		@Schema(description = "等级名称", example = "黄金会员")
+		private String levelName;
+
+		@Schema(description = "会员折扣率", example = "0.9000")
+		private BigDecimal discountRate;
+
+		@Schema(description = "积分倍率", example = "1.20")
+		private BigDecimal pointsRate;
+
+		@Schema(description = "可用积分", example = "620")
+		private Integer pointsBalance;
+
+		@Schema(description = "临期将过期积分（30 天内）", example = "120")
+		private Integer pointsExpiring;
+
+		@Schema(description = "信用分", example = "80")
+		private Integer creditScore;
+
+		@Schema(description = "可用券数量", example = "3")
+		private Integer usableCouponCount;
+
+		@Schema(description = "入会时间", example = "2026-03-01 10:20:30")
+		private LocalDateTime memberSince;
+
+	}
+
 }

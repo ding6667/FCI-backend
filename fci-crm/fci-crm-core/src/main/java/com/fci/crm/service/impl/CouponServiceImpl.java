@@ -158,6 +158,38 @@ public class CouponServiceImpl implements CouponService {
 	}
 
 	@Override
+	public List<MemberCouponVO> listUsable(Long memberId, Long storeId, BigDecimal orderAmount) {
+		if (memberId == null) {
+			return List.of();
+		}
+		BigDecimal base = orderAmount == null ? BigDecimal.ZERO : orderAmount;
+		List<MemberCoupon> rows = memberCouponMapper.selectList(Wrappers.<MemberCoupon>lambdaQuery()
+			.eq(MemberCoupon::getMemberId, memberId)
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
+			.ge(MemberCoupon::getValidTo, LocalDateTime.now()));
+		if (rows.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, Coupon> coupons = loadCoupons(rows);
+		List<MemberCouponVO> usable = new ArrayList<>();
+		for (MemberCoupon mc : rows) {
+			Coupon coupon = coupons.get(mc.getCouponId());
+			if (coupon == null) {
+				continue;
+			}
+			if (orderAmount != null && coupon.getThresholdAmount() != null
+					&& orderAmount.compareTo(coupon.getThresholdAmount()) < 0) {
+				continue;
+			}
+			MemberCouponVO vo = toVO(mc, coupon);
+			vo.setDiscountAmount(calcDiscount(coupon, base));
+			usable.add(vo);
+		}
+		usable.sort((a, b) -> b.getDiscountAmount().compareTo(a.getDiscountAmount()));
+		return usable;
+	}
+
+	@Override
 	public PageResult<MemberCouponVO> pageMemberCoupons(Long memberId, Integer status, long current, long size) {
 		Page<MemberCoupon> page = memberCouponMapper.selectPage(new Page<>(current, size),
 				Wrappers.<MemberCoupon>lambdaQuery()

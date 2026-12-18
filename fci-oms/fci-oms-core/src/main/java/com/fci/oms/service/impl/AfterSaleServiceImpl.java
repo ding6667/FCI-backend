@@ -3,14 +3,20 @@ package com.fci.oms.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.AfterSaleCreateCmd;
 import com.fci.oms.dto.AfterSaleHandleCmd;
 import com.fci.oms.dto.AfterSaleTicketVO;
+import com.fci.oms.dto.AssessCmd;
+import com.fci.oms.dto.AssessResult;
 import com.fci.oms.entity.TAfterSaleTicket;
 import com.fci.oms.entity.TOrder;
+import com.fci.oms.entity.TOrderItem;
 import com.fci.oms.entity.TOrderStatusLog;
+import com.fci.oms.remote.CrmRemoteClient;
 import com.fci.oms.repository.AfterSaleTicketRepository;
+import com.fci.oms.repository.OrderItemRepository;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.repository.OrderStatusLogRepository;
 import com.fci.oms.security.OperatorContext;
@@ -35,7 +41,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * BR-24 坏果占比核算、BR-25 快赔免凭证）。
  *
  * <p>
- * 定责批次/供应商追溯依赖 STK 批次与 PUR 采购域接口，超额赔付审批走 employee 审批中心，均 TODO 占位。
+ * assess 依据订单/明细行占比核算标准应赔与快赔判据，信用分快照取 CRM（不可达则降级为非快赔）；
+ * 责任批次本地回填明细行批次，供应商定责依赖 STK/PUR 域降级留空。closeTicket 无其他未完结工单时
+ * 将订单 8-售后中 回退 6-已完成。
  * </p>
  *
  * @author fci
@@ -44,11 +52,21 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class AfterSaleServiceImpl implements AfterSaleService {
 
+	/** BR-25：高信用会员快赔的最低信用分。 */
+	private static final int FAST_TRACK_CREDIT_MIN = 80;
+
+	/** BR-25：快赔免凭证的标准额上限（元），与契约一致。 */
+	private static final BigDecimal FAST_TRACK_STANDARD_MAX = new BigDecimal("15.00");
+
 	private final AfterSaleTicketRepository afterSaleTicketRepository;
 
 	private final OrderRepository orderRepository;
 
 	private final OrderStatusLogRepository orderStatusLogRepository;
+
+	private final OrderItemRepository orderItemRepository;
+
+	private final CrmRemoteClient crmRemoteClient;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -215,6 +233,166 @@ public class AfterSaleServiceImpl implements AfterSaleService {
 			return List.of();
 		}
 		return afterSaleTicketRepository.listByBatchNo(batchNo).stream().map(this::toVO).toList();
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public AssessResult assess(Long ticketId, AssessCmd cmd) {
+		TAfterSaleTicket ticket = resolveTicket(ticketId, cmd == null ? null : cmd.getOrderNo());
+		if (ticket.getStatus() != OmsConstants.TICKET_WAIT_ACCEPT
+				&& ticket.getStatus() != OmsConstants.TICKET_PROCESSING) {
+			throw new BizException(OmsConstants.ERR_TICKET_STATUS_INVALID, "仅待受理/处理中工单可核定：" + ticket.getStatus());
+		}
+		// BR-23：售后时限校验
+		if (ticket.getDeadline() != null && Instant.now().isAfter(ticket.getDeadline())) {
+			throw new BizException("AFT_001", "已超过售后处理时限：" + ticket.getDeadline());
+		}
+		TOrder order = orderRepository.findById(ticket.getOrderId())
+			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + ticket.getOrderId()));
+
+		BigDecimal ratio = cmd == null || cmd.getIssueRatio() == null ? ticket.getIssueRatio() : cmd.getIssueRatio();
+		List<String> evidence = cmd == null ? null : cmd.getEvidence();
+
+		// BR-25：受理时点信用分快照，会员域不可达则降级为非快赔
+		Integer creditScore = snapshotCredit(ticket.getMemberId());
+		ticket.setMemberCreditScore(creditScore);
+
+		BigDecimal standard = computeStandard(ticket, baseAmount(ticket, order), ratio);
+		BigDecimal received = order.getReceivedAmount() == null ? BigDecimal.ZERO : order.getReceivedAmount();
+		if (standard.compareTo(received) > 0) {
+			throw new BizException("AFT_003", "核定金额超订单实付：标准=" + standard + "，实付=" + received);
+		}
+
+		boolean fastTrack = creditScore != null && creditScore >= FAST_TRACK_CREDIT_MIN
+				&& standard.compareTo(FAST_TRACK_STANDARD_MAX) <= 0;
+		// AFT_002：非快赔必须有凭证
+		if (!fastTrack && isEvidenceEmpty(evidence, ticket)) {
+			throw new BizException("AFT_002", "凭证不足，无法核定");
+		}
+
+		// BR-12：批次可本地回填（明细行批次），供应商依赖 STK/PUR 域，降级留空
+		if (ticket.getOrderItemId() != null) {
+			orderItemRepository.findById(ticket.getOrderItemId()).ifPresent(item -> ticket.setBatchId(item.getBatchId()));
+		}
+
+		ticket.setIssueRatio(ratio);
+		ticket.setApprovedAmount(standard);
+		ticket.setFastTrackFlag((byte) (fastTrack ? 1 : 0));
+		if (ticket.getStatus() == OmsConstants.TICKET_WAIT_ACCEPT) {
+			ticket.setStatus(OmsConstants.TICKET_PROCESSING);
+		}
+		ticket.setUpdateTime(Instant.now());
+		afterSaleTicketRepository.save(ticket);
+
+		AssessResult result = new AssessResult();
+		result.setTicketId(ticket.getId());
+		result.setTicketNo(ticket.getTicketNo());
+		result.setStandardAmount(standard);
+		result.setApprovedAmount(standard);
+		result.setFastTrack(fastTrack);
+		result.setNeedApproval(false);
+		result.setResponsibility(ticket.getResponsibility());
+		result.setStatus(ticket.getStatus());
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void closeTicket(Long ticketId, String result, String responsibility) {
+		if (StrUtil.isBlank(responsibility)) {
+			throw new BizException(OmsConstants.ERR_TICKET_STATUS_INVALID, "定责结论不能为空，未定责工单不可完结");
+		}
+		TAfterSaleTicket ticket = afterSaleTicketRepository.findById(ticketId)
+			.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "售后工单不存在：" + ticketId));
+		if (ticket.getStatus() == OmsConstants.TICKET_FINISHED || ticket.getStatus() == OmsConstants.TICKET_CLOSED) {
+			throw new BizException(OmsConstants.ERR_TICKET_STATUS_INVALID, "工单已完结/已关闭：" + ticket.getStatus());
+		}
+		Instant now = Instant.now();
+		ticket.setStatus(OmsConstants.TICKET_FINISHED);
+		ticket.setVisitResult(result);
+		ticket.setResponsibility(responsibility);
+		ticket.setUpdateTime(now);
+		afterSaleTicketRepository.save(ticket);
+
+		// BR-17：无其他未完结工单则订单 8-售后中 回到 6-已完成
+		boolean hasOpenTicket = afterSaleTicketRepository.findByOrderId(ticket.getOrderId()).stream()
+			.anyMatch(t -> !t.getId().equals(ticket.getId())
+					&& t.getStatus() != OmsConstants.TICKET_FINISHED
+					&& t.getStatus() != OmsConstants.TICKET_CLOSED
+					&& t.getStatus() != OmsConstants.TICKET_REJECTED);
+		if (!hasOpenTicket) {
+			orderRepository.findById(ticket.getOrderId()).ifPresent(order -> {
+				if (order.getStatus() == OmsConstants.ORDER_AFTER_SALE) {
+					byte from = order.getStatus();
+					order.setStatus(OmsConstants.ORDER_FINISHED);
+					order.setUpdateTime(now);
+					orderRepository.save(order);
+					appendLog(order, from, OmsConstants.ORDER_FINISHED, "AFTER_SALE_CLOSE", (byte) 1,
+							OperatorContext.currentEmpId(), ticket.getTicketNo());
+				}
+			});
+		}
+	}
+
+	private TAfterSaleTicket resolveTicket(Long ticketId, String orderNo) {
+		if (ticketId != null) {
+			return afterSaleTicketRepository.findById(ticketId)
+				.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "售后工单不存在：" + ticketId));
+		}
+		if (StrUtil.isNotBlank(orderNo)) {
+			TOrder order = orderRepository.findByOrderNo(orderNo)
+				.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + orderNo));
+			return afterSaleTicketRepository.findByOrderId(order.getId()).stream()
+				.filter(t -> t.getStatus() == OmsConstants.TICKET_WAIT_ACCEPT
+						|| t.getStatus() == OmsConstants.TICKET_PROCESSING)
+				.findFirst()
+				.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "订单无待核定售后工单：" + orderNo));
+		}
+		throw new BizException(ErrorCode.COMMON_400, "工单ID与订单号不能同时为空");
+	}
+
+	private Integer snapshotCredit(Long memberId) {
+		if (memberId == null || memberId == 0L) {
+			return null;
+		}
+		try {
+			MemberSnapshotVO snapshot = crmRemoteClient.snapshot(memberId);
+			return snapshot == null ? null : snapshot.getCreditScore();
+		}
+		catch (RuntimeException ex) {
+			return null;
+		}
+	}
+
+	private BigDecimal baseAmount(TAfterSaleTicket ticket, TOrder order) {
+		if (ticket.getOrderItemId() != null) {
+			return orderItemRepository.findById(ticket.getOrderItemId())
+				.map(TOrderItem::getPayAmount)
+				.orElse(order.getGoodsAmount());
+		}
+		return order.getGoodsAmount();
+	}
+
+	private BigDecimal computeStandard(TAfterSaleTicket ticket, BigDecimal base, BigDecimal ratio) {
+		BigDecimal b = base == null ? BigDecimal.ZERO : base;
+		BigDecimal standard;
+		if (ratio != null) {
+			standard = b.multiply(ratio);
+		}
+		else if (ticket.getType() == OmsConstants.TICKET_SHORT_WEIGHT) {
+			// 缺重退差：无复秤占比时以顾客期望额兜底
+			standard = ticket.getExpectAmount() == null ? BigDecimal.ZERO : ticket.getExpectAmount();
+		}
+		else {
+			// 退货/仅退款整单：按基准全额
+			standard = b;
+		}
+		return standard.setScale(2, java.math.RoundingMode.HALF_UP);
+	}
+
+	private boolean isEvidenceEmpty(List<String> evidence, TAfterSaleTicket ticket) {
+		boolean empty = evidence == null || evidence.isEmpty();
+		return empty && StrUtil.isBlank(ticket.getEvidenceJson());
 	}
 
 	private TAfterSaleTicket requireTicket(String ticketNo) {

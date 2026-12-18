@@ -5,6 +5,8 @@ import com.fci.common.api.PageResult;
 import com.fci.oms.dto.AfterSaleCreateCmd;
 import com.fci.oms.dto.AfterSaleHandleCmd;
 import com.fci.oms.dto.AfterSaleTicketVO;
+import com.fci.oms.dto.AssessCmd;
+import com.fci.oms.dto.AssessResult;
 import com.fci.oms.dto.CompensationCreateCmd;
 import com.fci.oms.dto.CompensationVO;
 import com.fci.oms.dto.RefundApplyCmd;
@@ -75,6 +77,27 @@ public class AfterSaleController {
 			@Parameter(description = "售后工单号", example = "AS20261201001") @PathVariable String ticketNo,
 			@Valid @RequestBody AfterSaleHandleCmd cmd) {
 		return ApiResult.ok(afterSaleService.handle(ticketNo, cmd));
+	}
+
+	@PostMapping("/after-sales/{ticketId}/assess")
+	@PreAuthorize("hasAuthority('oms:after-sale:manage')")
+	@Operation(summary = "核定责任与赔付标准额（BR-24 占比、BR-25 快赔、BR-12 定责）")
+	public ApiResult<AssessResult> assessTicket(
+			@Parameter(description = "售后工单ID", example = "1") @PathVariable Long ticketId,
+			@RequestBody(required = false) AssessCmd cmd) {
+		return ApiResult.ok(afterSaleService.assess(ticketId, cmd));
+	}
+
+	@PostMapping("/after-sales/{ticketId}/close")
+	@PreAuthorize("hasAuthority('oms:after-sale:manage')")
+	@Operation(summary = "工单闭环与定责回写（无未完结工单则订单 8→6）")
+	public ApiResult<Void> closeTicket(
+			@Parameter(description = "售后工单ID", example = "1") @PathVariable Long ticketId,
+			@Parameter(description = "处理结论", example = "顾客接受赔付") @RequestParam String result,
+			@Parameter(description = "定责：SUPPLIER/STORE/LOGISTICS/CUSTOMER/FORCE", example = "SUPPLIER")
+			@RequestParam String responsibility) {
+		afterSaleService.closeTicket(ticketId, result, responsibility);
+		return ApiResult.ok();
 	}
 
 	@PostMapping("/refunds")

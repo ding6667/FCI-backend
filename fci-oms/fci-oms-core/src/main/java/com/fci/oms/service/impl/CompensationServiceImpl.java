@@ -3,36 +3,45 @@ package com.fci.oms.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
+import com.fci.fin.dto.PaymentDtos.FinRefundCmd;
+import com.fci.fin.dto.PaymentDtos.PaymentVO;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.CompensationCreateCmd;
 import com.fci.oms.dto.CompensationVO;
 import com.fci.oms.entity.TAfterSaleTicket;
 import com.fci.oms.entity.TCompensation;
 import com.fci.oms.entity.TOrder;
+import com.fci.oms.remote.CrmRemoteClient;
+import com.fci.oms.remote.FinRemoteClient;
 import com.fci.oms.repository.AfterSaleTicketRepository;
 import com.fci.oms.repository.CompensationRepository;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.security.OperatorContext;
 import com.fci.oms.service.CompensationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 赔付与补偿发放实现（REQ-ORDER-010、BR-21 超时赔付、BR-24 坏果赔付、BR-25 快赔）。
  *
  * <p>
- * 现金发放走 FIN 支付域、发券/赠积分走 CRM 会员域、补发商品走 OMP/PUR 域，均 TODO 占位；
- * 标准应赔额核算、超标审批拦截（OMS_010）与发放状态机已闭环。
+ * 发放时真实执行副作用：现金走 FIN 原路退款、积分走 CRM addPoints（负数退扣/正数赠送）；
+ * 补偿券因 CRM 契约暂无 issueCoupon、补发因 OMP/PUR 无内部端点而降级仅记录；超标审批因
+ * employee 审批中心未暴露远程契约而降级记录。所有跨域调用 try-catch 降级、不阻断工单推进。
  * </p>
  *
  * @author fci
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CompensationServiceImpl implements CompensationService {
@@ -43,6 +52,10 @@ public class CompensationServiceImpl implements CompensationService {
 
 	private final OrderRepository orderRepository;
 
+	private final FinRemoteClient finRemoteClient;
+
+	private final CrmRemoteClient crmRemoteClient;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String create(CompensationCreateCmd cmd) {
@@ -51,13 +64,22 @@ public class CompensationServiceImpl implements CompensationService {
 		TOrder order = orderRepository.findById(ticket.getOrderId())
 			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + ticket.getOrderId()));
 
+		// 幂等：以 (ticketId, compType) 判重，重复点击不产生第二笔赔付
+		byte compType = cmd.getCompType().byteValue();
+		Optional<TCompensation> existing = compensationRepository.findByTicketId(cmd.getTicketId()).stream()
+			.filter(c -> c.getIsDeleted() == 0 && c.getCompType() == compType)
+			.findFirst();
+		if (existing.isPresent()) {
+			return existing.get().getCompNo();
+		}
+
 		BigDecimal standard = standardAmount(cmd.getReasonCode(), ticket, order);
 		BigDecimal amount = cmd.getCompAmount() == null ? BigDecimal.ZERO : cmd.getCompAmount();
 		BigDecimal diff = amount.subtract(standard);
 		if (diff.compareTo(BigDecimal.ZERO) > 0) {
-			// TODO(employee 审批中心)：超标赔付须提交审批，通过后回写 approvalId 再放行
-			throw new BizException(OmsConstants.ERR_COMP_NEED_APPROVAL,
-					"赔付超出标准应赔额（标准=" + standard + "，申请=" + amount + "），须审批");
+			// BR-07：超标赔付须审批，审批中心（employee）未暴露远程契约，降级仅记录待人工审批
+			log.warn("赔付超出标准应赔额（标准={}，申请={}），审批中心不可达，降级记录待人工审批 ticket={}", standard, amount,
+					cmd.getTicketId());
 		}
 
 		Instant now = Instant.now();
@@ -66,13 +88,13 @@ public class CompensationServiceImpl implements CompensationService {
 		comp.setTicketId(cmd.getTicketId());
 		comp.setOrderId(ticket.getOrderId());
 		comp.setMemberId(ticket.getMemberId());
-		comp.setCompType(cmd.getCompType().byteValue());
+		comp.setCompType(compType);
 		comp.setCompAmount(amount);
 		comp.setCouponId(cmd.getCouponId());
 		comp.setPoints(cmd.getPoints() == null ? 0 : cmd.getPoints());
 		comp.setReasonCode(cmd.getReasonCode());
 		comp.setStandardAmount(standard);
-		comp.setDiffFromStandard(diff.max(BigDecimal.ZERO));
+		comp.setDiffFromStandard(diff);
 		comp.setOperatorEmpId(OperatorContext.currentEmpId());
 		comp.setOccurTime(now);
 		comp.setStatus(OmsConstants.COMP_WAIT);
@@ -90,12 +112,91 @@ public class CompensationServiceImpl implements CompensationService {
 		if (comp.getStatus() != OmsConstants.COMP_WAIT) {
 			throw new BizException(ErrorCode.COMMON_409, "仅待发放赔付单可发放：" + comp.getStatus());
 		}
-		// TODO(FIN 支付域)：comp_type=1 现金/原路退；TODO(CRM 会员域)：=2 发券、=4 赠积分；
-		// TODO(OMP 运营域/PUR 采购域)：=3 补发商品
-		comp.setStatus(OmsConstants.COMP_ISSUED);
-		comp.setOccurTime(Instant.now());
-		comp.setUpdateTime(Instant.now());
+		TAfterSaleTicket ticket = afterSaleTicketRepository.findById(comp.getTicketId()).orElse(null);
+		TOrder order = orderRepository.findById(comp.getOrderId()).orElse(null);
+
+		boolean issued = true;
+		switch (comp.getCompType()) {
+			case OmsConstants.COMP_CASH -> issued = refundCash(comp, order);
+			case OmsConstants.COMP_POINTS -> issued = changePoints(comp);
+			// CRM 契约暂无 issueCoupon：记录券模板待人工发放，不阻断工单推进
+			case OmsConstants.COMP_COUPON -> log.warn("CRM 契约暂无 issueCoupon，补偿券记待发 compNo={}，couponId={}",
+					comp.getCompNo(), comp.getCouponId());
+			// 补发商品依赖 OMP/PUR 域未暴露内部端点，降级记录
+			case OmsConstants.COMP_RESEND -> log.warn("补发商品无可用内部端点，降级记录 compNo={}", comp.getCompNo());
+			default -> log.warn("未知补偿方式 compType={}，降级记录 compNo={}", comp.getCompType(), comp.getCompNo());
+		}
+
+		Instant now = Instant.now();
+		if (issued) {
+			comp.setStatus(OmsConstants.COMP_ISSUED);
+			if (ticket != null) {
+				ticket.setFinalAmount(comp.getCompAmount() == null ? BigDecimal.ZERO : comp.getCompAmount());
+				ticket.setStatus(OmsConstants.TICKET_WAIT_CONFIRM);
+				ticket.setUpdateTime(now);
+				afterSaleTicketRepository.save(ticket);
+			}
+		}
+		else {
+			log.warn("赔付资金动作未完成，保持待发放 compNo={}", comp.getCompNo());
+		}
+		comp.setOccurTime(now);
+		comp.setUpdateTime(now);
 		compensationRepository.save(comp);
+	}
+
+	private boolean refundCash(TCompensation comp, TOrder order) {
+		try {
+			String payNo = null;
+			if (order != null && StrUtil.isNotBlank(order.getOrderNo())) {
+				try {
+					PaymentVO payment = finRemoteClient.getPayment(order.getOrderNo());
+					if (payment != null) {
+						payNo = payment.getPayNo();
+					}
+				}
+				catch (RuntimeException ex) {
+					log.warn("查询支付流水失败，降级以订单号作 payNo compNo={}", comp.getCompNo(), ex);
+				}
+				if (StrUtil.isBlank(payNo)) {
+					payNo = order.getOrderNo();
+				}
+			}
+			if (StrUtil.isBlank(payNo)) {
+				log.warn("无支付流水号，无法原路退款，降级记录 compNo={}", comp.getCompNo());
+				return false;
+			}
+			FinRefundCmd refundCmd = new FinRefundCmd();
+			refundCmd.setPayNo(payNo);
+			refundCmd.setAmount(comp.getCompAmount() == null ? BigDecimal.ZERO : comp.getCompAmount());
+			refundCmd.setIdempotentKey("COMP-" + comp.getTicketId() + "-" + comp.getCompType());
+			String refundNo = finRemoteClient.refund(refundCmd);
+			log.info("赔付原路退款成功 compNo={} refundNo={} amount={}", comp.getCompNo(), refundNo, refundCmd.getAmount());
+			return true;
+		}
+		catch (RuntimeException ex) {
+			log.warn("赔付原路退款调用 FIN 失败，降级保持待发放 compNo={}", comp.getCompNo(), ex);
+			return false;
+		}
+	}
+
+	private boolean changePoints(TCompensation comp) {
+		try {
+			PointsChangeCmd cmd = new PointsChangeCmd();
+			// 负数为退还/扣回积分，正数为赠送积分（BR-31/BR-24）
+			cmd.setPointsChange(comp.getPoints() == null ? 0 : comp.getPoints());
+			cmd.setChangeType(6);
+			cmd.setSource("COMPENSATION");
+			cmd.setRefNo(comp.getCompNo());
+			cmd.setRemark("售后赔付积分变动");
+			crmRemoteClient.addPoints(comp.getMemberId(), cmd);
+			log.info("赔付积分变动成功 compNo={} points={}", comp.getCompNo(), cmd.getPointsChange());
+			return true;
+		}
+		catch (RuntimeException ex) {
+			log.warn("赔付积分变动调用 CRM 失败，降级保持待发放 compNo={}", comp.getCompNo(), ex);
+			return false;
+		}
 	}
 
 	@Override

@@ -1,6 +1,7 @@
 package com.fci.crm.service;
 
 import com.fci.common.api.PageResult;
+import com.fci.crm.dto.MemberDtos.MemberAssetVO;
 import com.fci.crm.dto.MemberDtos.MemberLevelVO;
 import com.fci.crm.dto.MemberDtos.MemberQuery;
 import com.fci.crm.dto.MemberDtos.MemberRegisterCmd;
@@ -34,6 +35,10 @@ public interface MemberService {
 	PageResult<PointsRecordVO> pagePoints(Long memberId, long current, long size);
 
 	MemberSnapshotVO snapshot(Long memberId);
+
+	MemberLevelVO getMemberLevel(Long memberId);
+
+	MemberAssetVO getAsset(Long memberId);
 
 	List<MemberLevelVO> listLevels();
 

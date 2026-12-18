@@ -2,6 +2,7 @@ package com.fci.crm.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
+import com.fci.crm.dto.MemberDtos.MemberAssetVO;
 import com.fci.crm.dto.MemberDtos.MemberLevelVO;
 import com.fci.crm.dto.MemberDtos.MemberQuery;
 import com.fci.crm.dto.MemberDtos.MemberRegisterCmd;
@@ -109,6 +110,22 @@ public class MemberController {
 	public ApiResult<MemberSnapshotVO> snapshot(
 			@Parameter(description = "会员ID", example = "1") @PathVariable Long id) {
 		return ApiResult.ok(memberService.snapshot(id));
+	}
+
+	@GetMapping("/{id}/level")
+	@PreAuthorize("hasAuthority('member:view')")
+	@Operation(summary = "会员当前等级（等级码/名称、折扣率、积分倍率）")
+	public ApiResult<MemberLevelVO> level(
+			@Parameter(description = "会员ID", example = "1") @PathVariable Long id) {
+		return ApiResult.ok(memberService.getMemberLevel(id));
+	}
+
+	@GetMapping("/{id}:asset")
+	@PreAuthorize("hasAuthority('member:view')")
+	@Operation(summary = "会员资产聚合（可用券数/积分/信用分/等级）")
+	public ApiResult<MemberAssetVO> asset(
+			@Parameter(description = "会员ID", example = "1") @PathVariable Long id) {
+		return ApiResult.ok(memberService.getAsset(id));
 	}
 
 	@GetMapping("/levels")

@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -94,6 +95,16 @@ public class CouponController {
 			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") long current,
 			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") long size) {
 		return ApiResult.ok(couponService.pageMemberCoupons(memberId, status, current, size));
+	}
+
+	@GetMapping(":usable")
+	@PreAuthorize("hasAuthority('coupon:view')")
+	@Operation(summary = "会员当前可用券（未过期/门槛满足/未使用）")
+	public ApiResult<List<MemberCouponVO>> usable(
+			@Parameter(description = "会员ID", example = "1") @RequestParam Long memberId,
+			@Parameter(description = "门店ID", example = "1001") @RequestParam(required = false) Long storeId,
+			@Parameter(description = "订单金额（用于门槛过滤与抵扣额排序）", example = "128.00") @RequestParam(required = false) BigDecimal orderAmount) {
+		return ApiResult.ok(couponService.listUsable(memberId, storeId, orderAmount));
 	}
 
 	@PostMapping("/verify")

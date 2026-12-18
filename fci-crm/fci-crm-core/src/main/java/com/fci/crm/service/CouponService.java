@@ -12,6 +12,7 @@ import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -40,5 +41,7 @@ public interface CouponService {
 	MemberCouponVO confirmUse(CouponUseCmd cmd);
 
 	MemberCouponVO rollback(CouponRollbackCmd cmd);
+
+	List<MemberCouponVO> listUsable(Long memberId, Long storeId, BigDecimal orderAmount);
 
 }

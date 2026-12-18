@@ -6,6 +6,7 @@ import com.fci.common.api.PageResult;
 import com.fci.common.exception.BizException;
 import com.fci.crm.constant.CrmConstants;
 import com.fci.crm.constant.CrmErrors;
+import com.fci.crm.dto.MemberDtos.MemberAssetVO;
 import com.fci.crm.dto.MemberDtos.MemberLevelVO;
 import com.fci.crm.dto.MemberDtos.MemberQuery;
 import com.fci.crm.dto.MemberDtos.MemberRegisterCmd;
@@ -270,6 +271,76 @@ public class MemberServiceImpl implements MemberService {
 		vo.setCreditScore(member.getCreditScore());
 		vo.setStatus(member.getStatus());
 		return vo;
+	}
+
+	@Override
+	public MemberLevelVO getMemberLevel(Long memberId) {
+		String levelCode = CrmConstants.LEVEL_NORMAL;
+		if (memberId != null && memberId != CrmConstants.GUEST_MEMBER_ID) {
+			Member member = memberMapper.selectById(memberId);
+			if (member != null && StringUtils.hasText(member.getLevelCode())) {
+				levelCode = member.getLevelCode();
+			}
+		}
+		MemberLevelConfig level = levelConfigMapper.selectOne(Wrappers.<MemberLevelConfig>lambdaQuery()
+			.eq(MemberLevelConfig::getLevelCode, levelCode)
+			.eq(MemberLevelConfig::getStatus, 1)
+			.last("LIMIT 1"));
+		MemberLevelVO vo = new MemberLevelVO();
+		if (level == null) {
+			vo.setLevelCode(levelCode);
+			vo.setLevelName(levelCode);
+			vo.setDiscountRate(BigDecimal.ONE);
+			vo.setPointsRate(BigDecimal.ONE);
+			return vo;
+		}
+		vo.setLevelCode(level.getLevelCode());
+		vo.setLevelName(level.getLevelName());
+		vo.setDiscountRate(level.getDiscountRate());
+		vo.setThresholdGrowth(level.getThresholdGrowth());
+		vo.setPointsRate(level.getPointsRate());
+		vo.setFreeFreightThreshold(level.getFreeFreightThreshold());
+		vo.setStatus(level.getStatus());
+		return vo;
+	}
+
+	@Override
+	public MemberAssetVO getAsset(Long memberId) {
+		Member member = requireMember(memberId);
+		MemberLevelConfig level = levelConfigMapper.selectOne(Wrappers.<MemberLevelConfig>lambdaQuery()
+			.eq(MemberLevelConfig::getLevelCode, member.getLevelCode())
+			.eq(MemberLevelConfig::getStatus, 1)
+			.last("LIMIT 1"));
+		Long usableCoupons = memberCouponMapper.selectCount(Wrappers.<MemberCoupon>lambdaQuery()
+			.eq(MemberCoupon::getMemberId, memberId)
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
+			.ge(MemberCoupon::getValidTo, LocalDateTime.now()));
+		MemberAssetVO vo = new MemberAssetVO();
+		vo.setMemberId(member.getId());
+		vo.setLevelCode(member.getLevelCode());
+		vo.setLevelName(level == null ? member.getLevelCode() : level.getLevelName());
+		vo.setDiscountRate(level == null || level.getDiscountRate() == null ? BigDecimal.ONE : level.getDiscountRate());
+		vo.setPointsRate(level == null || level.getPointsRate() == null ? BigDecimal.ONE : level.getPointsRate());
+		vo.setPointsBalance(member.getPointsBalance() == null ? 0 : member.getPointsBalance());
+		vo.setPointsExpiring(sumExpiringPoints(memberId));
+		vo.setCreditScore(member.getCreditScore() == null ? CrmConstants.DEFAULT_CREDIT_SCORE : member.getCreditScore());
+		vo.setUsableCouponCount(usableCoupons == null ? 0 : usableCoupons.intValue());
+		vo.setMemberSince(member.getRegisterTime());
+		return vo;
+	}
+
+	/**
+	 * 临期积分：30 天内到期且尚未过期的获积流水之和，作为提醒口径。
+	 */
+	private int sumExpiringPoints(Long memberId) {
+		LocalDate today = LocalDate.now();
+		List<PointsRecord> records = pointsRecordMapper.selectList(Wrappers.<PointsRecord>lambdaQuery()
+			.eq(PointsRecord::getMemberId, memberId)
+			.eq(PointsRecord::getChangeType, CrmConstants.POINTS_EARN)
+			.gt(PointsRecord::getPointsChange, 0)
+			.ge(PointsRecord::getExpireDate, today)
+			.le(PointsRecord::getExpireDate, today.plusDays(30)));
+		return records.stream().mapToInt(r -> r.getPointsChange() == null ? 0 : r.getPointsChange()).sum();
 	}
 
 	@Override

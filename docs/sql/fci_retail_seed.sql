@@ -1450,3 +1450,18 @@ REPLACE INTO fin_refund_log
 VALUES
   (1, 2, 'P20261201002', 'R20261201001', 5.00, 'R2-1-1', '部分退货', 1, '2026-12-01 13:00:00'),
   (2, 2, 'P20261201002', 'R20261201002', 3.00, 'R2-1-2', '质量问题', 1, '2026-12-01 14:00:00');
+-- ============================================================
+-- 追加（2026-12-18）：员工1001（陈店长，employee_id=1）授予全权限，允许一切操作
+-- 新增专属角色 SUPER_ALL_1001(data_scope=ALL)，授予全部权限点并绑定员工1001；保留原 STORE_MANAGER。
+-- 幂等：REPLACE 角色；角色权限与员工绑定采用固定 id、先删后插，可重复执行。
+-- ============================================================
+REPLACE INTO `employee_role` (`id`, `role_code`, `role_name`, `data_scope`, `is_builtin`, `remark`, `status`, `create_time`, `update_time`, `is_deleted`)
+VALUES (12, 'SUPER_ALL_1001', 'ALL-PERMS-1001', 'ALL', 0, 'grant all perms per user request', 1, '2026-12-18 14:50:00', '2026-12-18 14:50:00', 0);
+
+DELETE FROM `employee_role_permission` WHERE `role_id` = 12;
+INSERT INTO `employee_role_permission` (`id`, `role_id`, `perm_id`, `create_time`, `update_time`, `is_deleted`)
+SELECT 9000 + p.`id`, 12, p.`id`, '2026-12-18 14:50:00', '2026-12-18 14:50:00', 0 FROM `employee_permission` p;
+
+DELETE FROM `employee_employee_role` WHERE `employee_id` = 1 AND `role_id` = 12;
+INSERT INTO `employee_employee_role` (`id`, `employee_id`, `role_id`, `grant_by`, `grant_time`, `create_time`, `update_time`, `is_deleted`)
+VALUES (20, 1, 12, 1, '2026-12-18 14:50:00', '2026-12-18 14:50:00', '2026-12-18 14:50:00', 0);

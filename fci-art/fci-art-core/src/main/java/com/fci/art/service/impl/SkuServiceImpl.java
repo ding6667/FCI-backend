@@ -234,6 +234,9 @@ public class SkuServiceImpl implements SkuService {
 		if (product != null) {
 			vo.setProductName(product.getProductName());
 			vo.setCategoryId(product.getCategoryId());
+			categoryRepository.findById(product.getCategoryId())
+				.ifPresent(c -> vo.setCategoryName(c.getCategoryName()));
+			vo.setPinyinCode(StrUtil.blankToDefault(product.getPinyinCode(), ""));
 		}
 		vo.setSkuCode(sku.getSkuCode());
 		vo.setBarcode(sku.getBarcode());

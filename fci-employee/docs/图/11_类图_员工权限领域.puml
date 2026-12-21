@@ -1,0 +1,215 @@
+@startuml 11_类图_员工权限领域
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7FBFF
+  BorderColor #2F5597
+  FontSize 10
+}
+title 员工与账号权限域领域类图（以 fci-employee-core 实体/服务为准）
+
+package "实体 entity（@Table）" {
+  class "Employee\n(employee_employee)" as Employee {
+    id : Long
+    empNo : String
+    empName : String
+    phone : String
+    storeId : Long
+    loginName : String
+    pwdHash : String
+    jobTitle : String
+    approvalLimit : BigDecimal
+    healthCertNo : String
+    healthCertExpire : LocalDate
+    entryDate : LocalDate
+    idCard : String
+    gender : Integer
+    birthDate : LocalDate
+    emergencyContact : String
+    emergencyPhone : String
+    address : String
+    employmentType : Integer
+    probationEnd : LocalDate
+    contractStart : LocalDate
+    contractEnd : LocalDate
+    leaveDate : LocalDate
+    leaveReason : String
+    supervisorId : Long
+    rehireFlag : Integer
+    status : Integer
+    lastLoginTime : LocalDateTime
+  }
+  class "Role\n(employee_role)" as Role {
+    id : Long
+    roleCode : String
+    roleName : String
+    dataScope : String
+    isBuiltin : Integer
+    remark : String
+    status : Integer
+  }
+  class "Permission\n(employee_permission)" as Permission {
+    id : Long
+    permCode : String
+    permName : String
+    permType : Integer
+    parentId : Long
+    apiPath : String
+    sortOrder : Integer
+  }
+  class "EmployeeRole\n(employee_employee_role)" as EmployeeRole {
+    id : Long
+    employeeId : Long
+    roleId : Long
+    grantBy : Long
+    grantTime : LocalDateTime
+  }
+  class "RolePermission\n(employee_role_permission)" as RolePermission {
+    id : Long
+    roleId : Long
+    permId : Long
+  }
+  class "ApprovalRecord\n(employee_approval_record)" as ApprovalRecord {
+    id : Long
+    approvalNo : String
+    bizType : String
+    bizId : Long
+    bizNo : String
+    applyEmpId : Long
+    applyAmount : BigDecimal
+    needLevel : Integer
+    approverEmpId : Long
+    approveResult : Integer
+    approveTime : LocalDateTime
+    approveRemark : String
+    snapshotJson : String
+  }
+  class "OperationLog\n(employee_operation_log)" as OperationLog {
+    id : Long
+    operatorEmpId : Long
+    operatorType : Integer
+    module : String
+    action : String
+    targetType : String
+    targetId : Long
+    beforeJson : String
+    afterJson : String
+    clientIp : String
+  }
+  class "Shift\n(employee_shift)" as Shift {
+    id : Long
+    storeId : Long
+    shiftCode : String
+    shiftName : String
+    startTime : LocalTime
+    endTime : LocalTime
+    breakMinutes : Integer
+    crossDay : Integer
+    status : Integer
+    remark : String
+  }
+  class "WorkSchedule\n(employee_work_schedule)" as WorkSchedule {
+    id : Long
+    storeId : Long
+    employeeId : Long
+    workDate : LocalDate
+    shiftId : Long
+    status : Integer
+    publishedBy : Long
+    publishedTime : LocalDateTime
+    remark : String
+  }
+  class "Attendance\n(employee_attendance)" as Attendance {
+    id : Long
+    employeeId : Long
+    storeId : Long
+    workDate : LocalDate
+    shouldMinutes : Integer
+    actualMinutes : Integer
+    lateMinutes : Integer
+    earlyMinutes : Integer
+    absentFlag : Integer
+    overtimeMinutes : Integer
+    lockedFlag : Integer
+    source : Integer
+  }
+  class "AttendanceRecord\n(employee_attendance_record)" as AttendanceRecord {
+    id : Long
+    employeeId : Long
+    punchTime : LocalDateTime
+    deviceId : String
+    source : Integer
+  }
+  class "LeaveRequest\n(employee_leave_request)" as LeaveRequest {
+    id : Long
+    employeeId : Long
+    leaveType : String
+    startTime : LocalDateTime
+    endTime : LocalDateTime
+    durationHours : BigDecimal
+    reason : String
+    attachment : String
+    approvalNo : String
+    status : Integer
+  }
+  class "LeaveBalance\n(employee_leave_balance)" as LeaveBalance {
+    id : Long
+    employeeId : Long
+    leaveType : String
+    year : Integer
+    totalHours : BigDecimal
+    usedHours : BigDecimal
+  }
+  class "EmployeeCertificate\n(employee_employee_certificate)" as EmployeeCertificate {
+    id : Long
+    employeeId : Long
+    certType : String
+    certNo : String
+    issuer : String
+    validFrom : LocalDate
+    validTo : LocalDate
+    attachment : String
+  }
+}
+
+package "服务 service / impl" {
+  class EmployeeService
+  class EmployeeProfileService
+  class RoleService
+  class PermissionService
+  class PermissionCacheService
+  class ApprovalService
+  class AttendanceService
+  class LeaveService
+  class ScheduleService
+  class ShiftService
+  class CertificateService
+  class OperationLogService
+  class DataScopeHelper
+}
+
+
+Employee "1" -- "0..*" EmployeeRole : employee_id
+Role "1" -- "0..*" EmployeeRole : role_id
+Role "1" -- "0..*" RolePermission : role_id
+Permission "1" -- "0..*" RolePermission : perm_id
+Employee "1" -- "0..*" ApprovalRecord : apply_emp_id
+Employee "1" -- "0..*" ApprovalRecord : approver_emp_id
+Employee "1" -- "0..*" WorkSchedule : employee_id
+Shift "1" -- "0..*" WorkSchedule : shift_id
+Employee "1" -- "0..*" Attendance : employee_id
+Employee "1" -- "0..*" AttendanceRecord : employee_id
+Employee "1" -- "0..*" LeaveRequest : employee_id
+Employee "1" -- "0..*" LeaveBalance : employee_id
+Employee "1" -- "0..*" EmployeeCertificate : employee_id
+LeaveRequest "1" -- "1" ApprovalRecord : approvalNo
+
+
+note bottom of Employee
+  字段以代码实体实际定义为准；
+  文档原《员工与权限领域类图》仅覆盖 Employee/Role/Permission/
+  Approval/OperationLog/Store，本图补齐 HR 二期 7 张表。
+end note
+@enduml

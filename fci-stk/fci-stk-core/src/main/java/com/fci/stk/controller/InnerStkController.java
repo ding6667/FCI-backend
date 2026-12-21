@@ -7,6 +7,7 @@ import com.fci.stk.api.BatchCreateCmd;
 import com.fci.stk.api.BatchSummaryVO;
 import com.fci.stk.api.InventoryItem;
 import com.fci.stk.api.LockedQty;
+import com.fci.stk.api.ReplenishFactor;
 import com.fci.stk.api.StkDeductCmd;
 import com.fci.stk.api.StkLockCmd;
 import com.fci.stk.api.StkReleaseCmd;
@@ -112,6 +113,14 @@ public class InnerStkController {
 			.map(inventory -> new InventoryItem(inventory.getSkuId(),
 					inventory.getShelfQty().subtract(inventory.getFrozenQty()), inventory.getSafetyQty()))
 			.toList());
+	}
+
+	@GetMapping("/inner/stk/replenish-factors")
+	@Operation(summary = "补货建议因子（在库/安全库存/近效期可售/近7日销量），供 fci-pur 计算补货建议")
+	public ApiResult<List<ReplenishFactor>> replenishFactors(
+			@Parameter(description = "门店ID", example = "1") @RequestParam(value = "storeId", required = false,
+					defaultValue = "1") Long storeId) {
+		return ApiResult.ok(stockContractService.buildReplenishFactors(storeId));
 	}
 
 	@GetMapping("/inner/stk/available")

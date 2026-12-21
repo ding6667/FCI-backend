@@ -1,0 +1,55 @@
+@startuml 01_门店域用例图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+left to right direction
+skinparam packageStyle rectangle
+
+actor "收银员" as Cashier
+actor "门店店长/值班经理" as Manager
+actor "区域经理/总部" as Region
+actor "其他微服务\n(OMS/OMP/employee)" as Sys
+
+rectangle "fci-store 门店域（M04）" {
+  usecase "门店档案管理\n(新增/变更/软删/详情/分页)" as UC_Store
+  usecase "门店营业/停业状态变更" as UC_Status
+  usecase "附近营业门店查询" as UC_Nearby
+  usecase "门店齐证检查与\n证照到期预警" as UC_License
+  usecase "收银台/设备管理" as UC_Counter
+  usecase "收银台班次排班/开班" as UC_Schedule
+  usecase "临时换班(审批)" as UC_Change
+  usecase "交接班登记/确认" as UC_Handover
+  usecase "称重计价并留证" as UC_Weigh
+  usecase "手工复秤(只追加)" as UC_Reweigh
+  usecase "日结与长短款分级" as UC_Daily
+  usecase "长短款差异处置/复核" as UC_Diff
+  usecase "门店预订/核销/超时取消" as UC_Reserve
+  usecase "食安台账录入与查询" as UC_Food
+  usecase "门店简报/配送信息\n(内部Feign)" as UC_Inner
+}
+
+Cashier --> UC_Weigh
+Cashier --> UC_Reweigh
+Cashier --> UC_Daily
+Cashier --> UC_Handover
+Cashier --> UC_Reserve
+Cashier --> UC_Food
+
+Manager --> UC_Store
+Manager --> UC_Status
+Manager --> UC_License
+Manager --> UC_Counter
+Manager --> UC_Schedule
+Manager --> UC_Change
+Manager --> UC_Handover
+Manager --> UC_Daily
+Manager --> UC_Diff
+Manager --> UC_Reserve
+
+Region --> UC_Store
+Region --> UC_Status
+Region --> UC_Nearby
+Region --> UC_License
+
+Sys --> UC_Inner
+@enduml

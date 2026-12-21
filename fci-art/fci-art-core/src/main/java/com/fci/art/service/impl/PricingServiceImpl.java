@@ -1,5 +1,6 @@
 package com.fci.art.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.fci.art.constant.ArtConstants;
 import com.fci.art.dto.PricePlanVO;
 import com.fci.art.entity.TPricePlan;
@@ -11,6 +12,7 @@ import com.fci.art.service.PricingService;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.dto.ApprovalBrief;
 import com.fci.employee.api.service.RemoteEmployeeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -73,18 +75,13 @@ public class PricingServiceImpl implements PricingService {
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
-	public void applyNearExpiryDiscount(Long batchId, BigDecimal rate, Long approvalId) {
+	public void applyNearExpiryDiscount(Long batchId, BigDecimal rate, Long approvalId, String approvalNo) {
 		if (batchId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "批次ID不能为空");
 		}
 		validateRate(rate);
-		// BR-07：改价需审批留痕。调用员工域校验审批单是否通过；跨域不可达/异常时降级为单号非空判断
-		if (approvalId == null) {
-			throw new BizException(ErrorCode.APR_001.getCode(), "临期改价需审批单号（BR-07）");
-		}
-		if (!isApprovalPassed(approvalId)) {
-			throw new BizException(ErrorCode.APR_001.getCode(), "审批未通过，临期改价被拒绝（BR-07）：" + approvalId);
-		}
+		// BR-07：改价需审批留痕。优先 approvalId（主键），否则按 approvalNo 解析审批记录并要求已通过
+		Long resolvedApprovalId = resolveApprovalId(approvalId, approvalNo);
 		List<TPricePlan> batchPlans = pricePlanRepository.findByBatchId(batchId);
 		if (batchPlans.isEmpty()) {
 			throw new BizException(ArtConstants.ERR_PRICE_PLAN_INVALID, "批次未关联价格方案，无法确定SKU/门店：" + batchId);
@@ -109,7 +106,7 @@ public class PricingServiceImpl implements PricingService {
 		plan.setDiscountRate(rate);
 		plan.setEffectStart(now);
 		plan.setEffectEnd(resolveEffectEnd(template, now));
-		plan.setApprovalId(approvalId);
+		plan.setApprovalId(resolvedApprovalId);
 		plan.setUpdateTime(now);
 		pricePlanRepository.save(plan);
 		// 跨域降级：STK 批次 status→2-折价中 由 BatchService 联动，本方法不写跨域数据
@@ -150,6 +147,45 @@ public class PricingServiceImpl implements PricingService {
 		catch (Exception e) {
 			log.warn("员工域审批校验不可达，降级为非空判断放行，approvalId={}", approvalId, e);
 			return true;
+		}
+	}
+
+	/**
+	 * 解析并校验临期改价审批：approvalId 优先（沿用原主键校验），否则按 approvalNo 查审批记录并要求已通过。
+	 * 返回用于落库的价格方案 approvalId。
+	 */
+	private Long resolveApprovalId(Long approvalId, String approvalNo) {
+		if (approvalId != null) {
+			if (!isApprovalPassed(approvalId)) {
+				throw new BizException(ErrorCode.APR_001.getCode(), "审批未通过，临期改价被拒绝（BR-07）：" + approvalId);
+			}
+			return approvalId;
+		}
+		if (StrUtil.isNotBlank(approvalNo)) {
+			ApprovalBrief brief = fetchApprovalBrief(approvalNo);
+			if (brief == null) {
+				throw new BizException(ErrorCode.APR_001.getCode(), "审批单不存在或不可用：" + approvalNo);
+			}
+			if (!Integer.valueOf(1).equals(brief.approveResult())) {
+				throw new BizException(ErrorCode.APR_001.getCode(), "审批未通过，临期改价被拒绝（BR-07）：" + approvalNo);
+			}
+			return brief.id();
+		}
+		throw new BizException(ErrorCode.APR_001.getCode(), "临期改价需审批单号（BR-07）");
+	}
+
+	private ApprovalBrief fetchApprovalBrief(String approvalNo) {
+		try {
+			ApiResult<ApprovalBrief> result = remoteEmployeeService.getApprovalByNo(approvalNo);
+			if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+				return result.getData();
+			}
+			log.warn("查询审批记录未命中 approvalNo={} code={}", approvalNo, result == null ? "null" : result.getCode());
+			return null;
+		}
+		catch (RuntimeException e) {
+			log.warn("查询审批记录调用员工域失败 approvalNo={}", approvalNo, e);
+			return null;
 		}
 	}
 

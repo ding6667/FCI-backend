@@ -1,0 +1,57 @@
+@startuml 活动图_渠道可售量重算下发与锁定
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+|OMP 渠道同步服务|
+start
+:publishSellable(skuId, storeId);
+:按 skuId+storeId 查询所有渠道分配记录;
+while (还有分配记录?) is (是)
+  :computed = allocQty - lockedQty;
+  :sellableQty = computed;
+  :syncStatus = 1（已同步）;
+  :conservativeFlag = 0;
+  :syncTime = now(), failReason = null;
+  note right: 当前无第三方下发接口，按成功处理
+endwhile (否)
+if (saveAll 抛异常?) then (是)
+  :throw OMP_001 渠道同步失败;
+  stop
+else (否)
+  :提交事务;
+endif
+
+|运营/渠道|
+:onChannelLock(channel, skuId, qty);
+:OperatorContext 取 storeId;
+if (storeId 为空?) then (是)
+  :throw COMMON_400;
+  stop
+endif
+:查 sku+store+channel 分配记录;
+if (记录不存在?) then (是)
+  :throw COMMON_400;
+  stop
+endif
+:newLocked = lockedQty + qty;
+if (allocQty - newLocked < 0?) then (是)
+  :throw OMP_002 渠道锁定超量;
+  stop
+else (否)
+  :lockedQty = newLocked, sellableQty 重算;
+endif
+
+|定时/运营|
+:retryFailedSync();
+:查 syncStatus = 2 的记录;
+while (还有失败记录?) is (是)
+  if (recompute(sellable) >= 0?) then (是)
+    :置 syncStatus=1、清 conservativeFlag;\n成功计数 +1;
+  else (否)
+    :跳过;
+  endif
+endwhile (否)
+:saveAll，返回成功条数;
+stop
+@enduml

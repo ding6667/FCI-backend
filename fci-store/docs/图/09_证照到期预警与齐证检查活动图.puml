@@ -1,0 +1,35 @@
+@startuml 09_证照到期预警与齐证检查活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 证照到期预警与齐证检查（StoreService.checkLicenses / StoreLicenseService）
+
+start
+partition "门店齐证检查 checkLicenses(storeId, bizDate)" {
+  :读取门店;
+  if (门店不存在或 status≠1?) then (是)
+    :抛 STR_001 门店不存在或已停业;
+    stop
+  else (否)
+  endif
+  :today = bizDate ?: 当前日期;
+  :查询门店证照(按 validTo 升序);
+  :逐条计算 daysToExpire = validTo − today;\nexpired = validTo < today;\nwarning = 未过期 且 validTo ≤ today + warnDays(默认60);
+  :汇总 totalCount / expiredCount / warningCount;
+  :返回 LicenseCheckVO(licenses 清单);
+}
+
+partition "证照到期预警 expiryWarnings(warnDays)" {
+  :扫描全部证照(按 validTo 升序);
+  :过滤保留 expired 或 warning 的证照;
+  :返回 LicenseExpiryVO 清单;
+}
+
+partition "证照维护 StoreLicense CRUD" {
+  :create / update / delete(软删);
+  :listByStore(storeId): 若 expired 则 verifyStatus 置 2;
+}
+stop
+
+@enduml

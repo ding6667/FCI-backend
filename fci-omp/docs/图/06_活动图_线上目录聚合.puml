@@ -1,0 +1,42 @@
+@startuml 活动图_线上可售目录聚合
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+|顾客/前端|
+start
+:GET /catalog (storeId, categoryId, pageNo, pageSize);
+
+|OMP 目录服务|
+:listCatalog(...);
+:RemoteArtCatalogGateway.listSellable(...);
+:调用 ART RemoteArtService;
+
+|ART 商品服务|
+if (ART 可达且返回成功?) then (否)
+  |OMP 目录服务|
+  :log.warn 降级为空列表;
+  :返回 []；不再叠加本地量;
+  stop
+else (是)
+  :返回 SkuInfoVO 列表;
+endif
+
+|OMP 目录服务|
+if (SKU 列表为空?) then (是)
+  :直接返回 [];
+  stop
+endif
+:loadStoreSellable(storeId);
+:按 storeId 查 omp_channel_alloc;
+if (查询异常?) then (是)
+  :降级为 空 Map;
+else (否)
+  :按 skuId 汇总 sellableQty;
+endif
+:逐 SKU 合并 toItem(sellableQty 默认 0);
+
+|顾客/前端|
+:返回 CatalogItemVO 列表;
+stop
+@enduml

@@ -1,0 +1,21 @@
+@startuml 状态图_渠道分配同步状态机
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+hide empty description
+
+title 渠道可售量分配（omp_channel_alloc）同步状态机
+
+[*] --> 待同步 : 新增渠道分配\n(apply 默认 syncStatus=0)
+待同步 --> 已同步 : publishSellable 成功 / sync(syncStatus=1)\n置 sellable=alloc-locked, conservativeFlag=0
+待同步 --> 同步失败 : 下发失败 / sync(syncStatus=2)\nconservativeFlag=1 记录 failReason
+已同步 --> 同步失败 : 下发异常 / sync(syncStatus=2)\nconservativeFlag=1
+同步失败 --> 已同步 : retryFailedSync 重算合格\n或 sync(syncStatus=1) 清标志
+已同步 --> 待同步 : offShelf(sku,store)\n置 syncStatus=0, conservativeFlag=1, 线上停售
+
+note right of 同步失败
+  保守下发：宁可少卖不超卖（BR-18）
+  可售量口径 sellable_qty = alloc_qty - locked_qty ≥ 0
+  锁定超量抛 OMP_002，不允许负可售
+end note
+@enduml

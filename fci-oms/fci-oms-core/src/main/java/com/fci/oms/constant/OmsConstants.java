@@ -143,6 +143,32 @@ public final class OmsConstants {
 
 	public static final byte COMP_ISSUED = 1;
 
+	/** 缺货替换：差额结算方式（0-无差额 1-差额退款 2-差额补收）。 */
+	public static final byte SUB_SETTLE_NONE = 0;
+
+	public static final byte SUB_SETTLE_REFUND = 1;
+
+	public static final byte SUB_SETTLE_CHARGE = 2;
+
+	/** 缺货替换：结算状态（0-待处理 1-成功 2-失败待补偿）。 */
+	public static final byte SUB_STATUS_PENDING = 0;
+
+	public static final byte SUB_STATUS_SUCCESS = 1;
+
+	public static final byte SUB_STATUS_FAILED = 2;
+
+	/** 缺货替换：顾客授权方式（1-线上 2-当面 3-客服代授权）。 */
+	public static final byte SUB_AUTH_ONLINE = 1;
+
+	public static final byte SUB_AUTH_FACE = 2;
+
+	public static final byte SUB_AUTH_SERVICE = 3;
+
+	/** 订单明细行状态：0-正常 1-缺货替换。 */
+	public static final byte ITEM_SUB_NORMAL = 0;
+
+	public static final byte ITEM_SUB_REPLACED = 1;
+
 	/** BR-16：支付锁定/超时时长（分钟）。 */
 	public static final int PAY_EXPIRE_MINUTES = 10;
 

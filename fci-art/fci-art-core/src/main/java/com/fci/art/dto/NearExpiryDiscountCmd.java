@@ -28,8 +28,11 @@ public class NearExpiryDiscountCmd implements Serializable {
 	@Schema(description = "折扣率，如0.7000表示七折", example = "0.7000")
 	private BigDecimal rate;
 
-	@NotNull(message = "审批单号不能为空")
-	@Schema(description = "改价审批单号（BR-07 改价留痕）", example = "8")
+	@Schema(description = "改价审批单主键（与 approvalNo 二选一，优先本项）", example = "8")
 	private Long approvalId;
+
+	@Schema(description = "改价审批单号（前端审批中心返回的 approvalNo，如 AP20261201000001；approvalId 为空时按此校验并解析主键）",
+			example = "AP20261201000001")
+	private String approvalNo;
 
 }

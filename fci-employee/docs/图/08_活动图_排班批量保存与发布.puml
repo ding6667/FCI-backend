@@ -1,0 +1,51 @@
+@startuml 08_活动图_排班批量保存与发布
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 活动图：周排班 批量保存 → 发布 → 锁定
+
+start
+:batchSave(ScheduleBatchCmd, operatorEmpId);
+:assertStoreWritable(storeId)\n（非 ALL 范围仅可操作本店，否则 COMMON_403）;
+while (遍历每条排班 item?) is (有)
+  :checkRules 逐条校验;
+  if (班次不存在/停用/非本店 HR_002?) then (失败)
+    :记录该条失败，继续;
+  elseif (员工不存在/非在职?) then (失败)
+    :记录失败(COMMON_404 / HR_002);
+  elseif (排班日无有效健康证 HR_003?) then (失败)
+    :记录失败;
+  elseif (本批次或库内当日已排 HR_001?) then (失败)
+    :记录失败;
+  elseif (连续工作天数 > 上限 HR_002?) then (失败)
+    :记录失败;
+  elseif (周累计工时 + 本班次 > 上限 HR_002?) then (失败)
+    :记录失败;
+  else (通过)
+    :累计周工时、记录班次时长，加入待保存队列;
+  endif
+endwhile (无)
+:逐条 save WorkSchedule（status=草稿 0）\n唯一键(employee_id,work_date)兜底→HR_001;
+:记录审计 SCHEDULE_BATCH;
+:返回 BatchResult(成功数/失败明细);
+
+if (发布 publish(id)?) then (是)
+  if (status≠草稿?) then (是)
+    :拒绝“仅草稿可发布”;
+    stop
+  endif
+  :重新 checkRules（排除自身）;
+  :status=已发布(1)，publishedBy/Time;
+  :审计 SCHEDULE_PUBLISH;
+endif
+
+if (锁定 lock(id)?) then (是)
+  if (status≠已发布?) then (是)
+    :拒绝“仅已发布可锁定”;
+    stop
+  endif
+  :status=已锁定(2);
+  :审计 SCHEDULE_LOCK;
+endif
+stop
+@enduml

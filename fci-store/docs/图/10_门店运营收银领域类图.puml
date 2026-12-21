@@ -1,0 +1,147 @@
+@startuml 10_门店运营收银领域类图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7FBFF
+  BorderColor #2F5597
+  FontSize 11
+}
+hide empty members
+
+title 门店运营与收银领域类图（依据 fci-store-core 现有代码）
+
+package "entity（表名 store_*）" {
+  class Store {
+    id : Long
+    storeCode : String
+    storeName : String
+    region / address : String
+    longitude / latitude : BigDecimal
+    storeType / status : Integer
+    supportsDelivery / supportsPickup : Integer
+    businessHours : String
+    openDate : LocalDate
+    managerEmpId : Long
+  }
+  class StoreLicense {
+    id : Long
+    licenseType / licenseNo : String
+    issueOrg : String
+    validFrom / validTo : LocalDate
+    verifyStatus : Integer
+    warnDays : Integer
+    regulatorCheckDate : LocalDate
+  }
+  class FoodSafetyLedger {
+    id : Long
+    ledgerType : String
+    bizDate : LocalDate
+    skuId / batchId : Long
+    recordJson : String
+    checkResult : Integer
+  }
+  class Counter {
+    id : Long
+    counterCode / counterName : String
+    deviceNo / scaleNo / printerNo : String
+    offlineCapable / status : Integer
+  }
+  class CounterShift {
+    id : Long
+    shiftDate : LocalDate
+    shiftTime : String
+    cashierEmpId / scheduledBy : Long
+    status : Integer
+  }
+  class CashierShiftDetail {
+    id : Long
+    cashierEmpId : Long
+    shiftDate : LocalDate
+    shiftTime : String
+    shiftStart / shiftEnd : LocalDateTime
+    startCash : BigDecimal
+  }
+  class ShiftHandover {
+    id : Long
+    shiftDate : LocalDate
+    shiftTime : String
+    fromEmpId / toEmpId : Long
+    handoverCash / saleAmount / cashAmount / diffAmount : BigDecimal
+    checkerEmpId : Long
+    signTime : LocalDateTime
+    status : Integer
+  }
+  class WeighingRecord {
+    id : Long
+    weighNo : String
+    orderId / skuId / batchId : Long
+    weighSource : Integer
+    grossWeight / tareWeight / netWeight : BigDecimal
+    unitPrice / calcAmount / diffAmount : BigDecimal
+    diffFlag : Integer
+    approvalId : Long
+  }
+  class DailySettlement {
+    id : Long
+    bizDate : LocalDate
+    receivableAmount / receivedAmount : BigDecimal
+    cashAmount / wechatAmount / alipayAmount / platformAmount : BigDecimal
+    diffAmount : BigDecimal
+    diffLevel : Integer
+    cashierEmpId / checkerEmpId / approvalId : Long
+    status : Integer
+  }
+  class Reservation {
+    id : Long
+    bookNo : String
+    memberId / skuId / batchId / orderId : Long
+    reserveQty / totalAmount / depositAmount / balanceAmount : BigDecimal
+    pickupDeadline : LocalDateTime
+    pickupCode : String
+    status : Integer
+  }
+}
+
+package "service" {
+  interface StoreService
+  interface StoreAdminService
+  interface CounterService
+  interface CounterShiftService
+  interface ShiftService
+  interface ShiftHandoverService
+  interface SettlementService
+  interface DailySettlementService
+  interface StoreLicenseService
+  interface FoodSafetyLedgerService
+  interface ReservationService
+}
+
+Store "1" -- "0..*" StoreLicense
+Store "1" -- "0..*" FoodSafetyLedger
+Store "1" -- "0..*" Counter
+Store "1" -- "0..*" CounterShift
+Counter "1" -- "0..*" CounterShift
+Counter "1" -- "0..*" CashierShiftDetail
+Store "1" -- "0..*" ShiftHandover
+Counter "1" -- "0..*" ShiftHandover
+Store "1" -- "0..*" WeighingRecord
+Counter "1" -- "0..*" WeighingRecord
+Store "1" -- "0..*" DailySettlement
+Store "1" -- "0..*" Reservation
+
+StoreService ..> Store
+StoreService ..> StoreLicense
+StoreAdminService ..> Store
+CounterService ..> Counter
+CounterShiftService ..> CounterShift
+CounterShiftService ..> CashierShiftDetail
+ShiftHandoverService ..> ShiftHandover
+SettlementService ..> WeighingRecord
+SettlementService ..> DailySettlement
+DailySettlementService ..> DailySettlement
+StoreLicenseService ..> StoreLicense
+FoodSafetyLedgerService ..> FoodSafetyLedger
+ReservationService ..> Reservation
+@enduml

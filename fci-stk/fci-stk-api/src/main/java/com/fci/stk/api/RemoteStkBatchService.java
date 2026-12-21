@@ -46,4 +46,10 @@ public interface RemoteStkBatchService {
 	@GetMapping("/inner/stk/inventory/by-store")
 	ApiResult<java.util.List<InventoryItem>> listByStore(@RequestParam("storeId") Long storeId);
 
+	/**
+	 * 补货建议因子（在库可用/安全库存/近效期可售量/近7日销量），按门店聚合，供 fci-pur 计算补货建议。
+	 */
+	@GetMapping("/inner/stk/replenish-factors")
+	ApiResult<java.util.List<ReplenishFactor>> replenishFactors(@RequestParam("storeId") Long storeId);
+
 }

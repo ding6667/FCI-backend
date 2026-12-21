@@ -452,12 +452,24 @@ public class MemberServiceImpl implements MemberService {
 		vo.setLastOrderTime(member.getLastOrderTime());
 		vo.setOrderCount(member.getOrderCount());
 		vo.setTotalAmount(member.getTotalAmount());
+		vo.setUsableCouponCount(usableCouponCount(member.getId()));
 		vo.setCreditScore(member.getCreditScore());
 		vo.setStatus(member.getStatus());
 		vo.setCancelTime(member.getCancelTime());
 		vo.setRemark(member.getRemark());
 		vo.setCreateTime(member.getCreateTime());
 		return vo;
+	}
+
+	private int usableCouponCount(Long memberId) {
+		if (memberId == null) {
+			return 0;
+		}
+		Long count = memberCouponMapper.selectCount(Wrappers.<MemberCoupon>lambdaQuery()
+			.eq(MemberCoupon::getMemberId, memberId)
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
+			.ge(MemberCoupon::getValidTo, LocalDateTime.now()));
+		return count == null ? 0 : count.intValue();
 	}
 
 	private PointsRecordVO toVO(PointsRecord record) {

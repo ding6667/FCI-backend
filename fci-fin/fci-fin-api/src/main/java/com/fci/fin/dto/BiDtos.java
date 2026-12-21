@@ -1,6 +1,9 @@
 package com.fci.fin.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.io.Serial;
@@ -369,6 +372,286 @@ public final class BiDtos {
 
 		@Schema(description = "到期未售量", example = "0.000")
 		private BigDecimal expireQty;
+
+	}
+
+	// ======================= BI-003 费用分摊 =======================
+
+	@Data
+	@Schema(description = "费用分摊计算入参")
+	public static class CostAllocationCmd implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "费用类型：1-券让利 2-配送补贴 3-佣金", example = "1", requiredMode = Schema.RequiredMode.REQUIRED)
+		@NotNull(message = "费用类型不能为空")
+		private Integer expenseType;
+
+		@Schema(description = "来源单号：券实例/补贴单/佣金结算单号（用于幂等）", example = "CPN20261201001")
+		private String sourceRef;
+
+		@Schema(description = "业务日期", example = "2026-12-01", requiredMode = Schema.RequiredMode.REQUIRED)
+		@NotNull(message = "业务日期不能为空")
+		private LocalDate bizDate;
+
+		@Schema(description = "订单ID（订单级分摊，可空）", example = "1")
+		private Long orderId;
+
+		@Schema(description = "订单号（可空）", example = "O20261201001")
+		private String orderNo;
+
+		@Schema(description = "门店ID，0为全店口径", example = "1", defaultValue = "0")
+		private Long storeId = 0L;
+
+		@Schema(description = "分摊依据：AMOUNT 按金额 / QTY 按数量 / EVEN 均摊", example = "AMOUNT",
+				defaultValue = "AMOUNT")
+		private String allocBasis = "AMOUNT";
+
+		@Schema(description = "本次分摊总额（元）", example = "30.00", requiredMode = Schema.RequiredMode.REQUIRED)
+		@NotNull(message = "分摊总额不能为空")
+		private BigDecimal totalAmount;
+
+		@Schema(description = "备注", example = "12月会员券让利分摊")
+		private String remark;
+
+		@Valid
+		@NotEmpty(message = "分摊目标不能为空")
+		@Schema(description = "分摊目标行（按目标维度给出基数）")
+		private List<AllocLine> lines;
+
+	}
+
+	@Data
+	@Schema(description = "费用分摊目标行")
+	public static class AllocLine implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "SKU ID（可空，门店/订单级分摊留空）", example = "1")
+		private Long skuId;
+
+		@Schema(description = "分摊基数：AMOUNT 时为金额，QTY 时为数量，EVEN 时忽略", example = "19.80")
+		private BigDecimal baseAmount;
+
+		@Schema(description = "数量（allocBasis=QTY 时使用；为空回退 baseAmount）", example = "2.000")
+		private BigDecimal qty;
+
+	}
+
+	@Data
+	@Schema(description = "费用分摊查询条件")
+	public static class CostAllocationQuery implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "当前页码", example = "1", defaultValue = "1")
+		private long current = 1;
+
+		@Schema(description = "每页条数", example = "10", defaultValue = "10")
+		private long size = 10;
+
+		@Schema(description = "费用类型：1-券让利 2-配送补贴 3-佣金", example = "1")
+		private Integer expenseType;
+
+		@Schema(description = "门店ID", example = "1")
+		private Long storeId;
+
+		@Schema(description = "SKU ID", example = "1")
+		private Long skuId;
+
+		@Schema(description = "订单号", example = "O20261201001")
+		private String orderNo;
+
+		@Schema(description = "开始业务日期", example = "2026-12-01")
+		private LocalDate dateFrom;
+
+		@Schema(description = "结束业务日期", example = "2026-12-31")
+		private LocalDate dateTo;
+
+	}
+
+	@Data
+	@Schema(description = "费用分摊明细视图")
+	public static class CostAllocationVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "记录ID", example = "1")
+		private Long id;
+
+		@Schema(description = "分摊单号", example = "CA202612011000001234")
+		private String allocNo;
+
+		@Schema(description = "业务日期", example = "2026-12-01")
+		private LocalDate bizDate;
+
+		@Schema(description = "费用类型", example = "1")
+		private Integer expenseType;
+
+		@Schema(description = "来源单号", example = "CPN20261201001")
+		private String sourceRef;
+
+		@Schema(description = "订单ID", example = "1")
+		private Long orderId;
+
+		@Schema(description = "订单号", example = "O20261201001")
+		private String orderNo;
+
+		@Schema(description = "门店ID", example = "1")
+		private Long storeId;
+
+		@Schema(description = "SKU ID", example = "1")
+		private Long skuId;
+
+		@Schema(description = "分摊依据", example = "AMOUNT")
+		private String allocBasis;
+
+		@Schema(description = "分摊基数", example = "19.80")
+		private BigDecimal baseAmount;
+
+		@Schema(description = "分摊比例", example = "0.400000")
+		private BigDecimal allocRatio;
+
+		@Schema(description = "分摊金额", example = "12.00")
+		private BigDecimal allocAmount;
+
+		@Schema(description = "本次分摊总额", example = "30.00")
+		private BigDecimal totalAmount;
+
+		@Schema(description = "创建时间", example = "2026-12-01 10:00:00")
+		private LocalDateTime createTime;
+
+	}
+
+	@Data
+	@Schema(description = "费用分摊汇总行（按费用类型）")
+	public static class CostAllocationSummaryVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "费用类型", example = "1")
+		private Integer expenseType;
+
+		@Schema(description = "分摊总额", example = "120.00")
+		private BigDecimal totalAmount;
+
+		@Schema(description = "明细条数", example = "8")
+		private long itemCount;
+
+	}
+
+	// ======================= BI-008 预测与预警 =======================
+
+	@Data
+	@Schema(description = "销量预测查询条件")
+	public static class ForecastQuery implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "门店ID，空为全部", example = "1")
+		private Long storeId;
+
+		@Schema(description = "品类ID，空为全部（按品类×门店×日粒度输出）", example = "1")
+		private Long categoryId;
+
+		@Schema(description = "SKU ID，空为全部", example = "1")
+		private Long skuId;
+
+		@Schema(description = "移动平均窗口天数", example = "7", defaultValue = "7")
+		private Integer windowDays = 7;
+
+		@Schema(description = "预测天数", example = "7", defaultValue = "7")
+		private Integer horizonDays = 7;
+
+	}
+
+	@Data
+	@Schema(description = "销量预测点")
+	public static class ForecastPointVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "预测日期", example = "2026-12-08")
+		private LocalDate statDate;
+
+		@Schema(description = "门店ID", example = "1")
+		private Long storeId;
+
+		@Schema(description = "品类ID", example = "1")
+		private Long categoryId;
+
+		@Schema(description = "SKU ID", example = "1")
+		private Long skuId;
+
+		@Schema(description = "预测销量（移动平均）", example = "12.500")
+		private BigDecimal forecastQty;
+
+		@Schema(description = "计算依据", example = "移动平均(近7日)")
+		private String basis;
+
+	}
+
+	@Data
+	@Schema(description = "预警查询条件")
+	public static class AlertQuery implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "门店ID，空为全部", example = "1")
+		private Long storeId;
+
+		@Schema(description = "库存可用天数阈值（低于则预警）", example = "3", defaultValue = "3")
+		private Integer stockDaysThreshold = 3;
+
+		@Schema(description = "会员购买人数下滑百分比阈值（流失预警）", example = "30", defaultValue = "30")
+		private Integer churnDropPercent = 30;
+
+		@Schema(description = "统计窗口天数", example = "7", defaultValue = "7")
+		private Integer windowDays = 7;
+
+	}
+
+	@Data
+	@Schema(description = "预警项")
+	public static class AlertVO implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@Schema(description = "预警类型：STOCK_LOW 库存不足 / CHURN_RISK 流失风险", example = "STOCK_LOW")
+		private String alertType;
+
+		@Schema(description = "预警级别：HIGH/MEDIUM/LOW", example = "HIGH")
+		private String level;
+
+		@Schema(description = "门店ID", example = "1")
+		private Long storeId;
+
+		@Schema(description = "SKU ID（库存预警时有值）", example = "1")
+		private Long skuId;
+
+		@Schema(description = "预警对象名称（门店/SKU）", example = "SKU-1")
+		private String dimName;
+
+		@Schema(description = "统计日期", example = "2026-12-07")
+		private LocalDate statDate;
+
+		@Schema(description = "指标值（可用天数 / 下滑百分比）", example = "1.20")
+		private BigDecimal metricValue;
+
+		@Schema(description = "阈值", example = "3")
+		private BigDecimal threshold;
+
+		@Schema(description = "处置建议", example = "立即补货或下架停售")
+		private String suggestion;
 
 	}
 

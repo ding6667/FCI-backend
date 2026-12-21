@@ -24,6 +24,7 @@ import com.fci.pur.repository.SupplierRepository;
 import com.fci.pur.security.OperatorContext;
 import com.fci.pur.service.PurchaseOrderService;
 import com.fci.stk.api.InventoryItem;
+import com.fci.stk.api.ReplenishFactor;
 import com.fci.stk.api.RemoteStkBatchService;
 import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.service.RemoteStoreService;
@@ -36,6 +37,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -54,6 +56,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
 	private static final DateTimeFormatter PO_NO_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+
+	private static final int REPLENISH_COVER_DAYS = 3;
 
 	private final PurchaseOrderRepository purchaseOrderRepository;
 
@@ -250,23 +254,67 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
 	@Override
 	public List<String> suggestReplenish(Long storeId) {
-		// TODO(ART 商品域)：近 7 日/同期销量与季节系数因子；
-		// TODO(STORE 门店域)：天气与活动系数。
 		if (storeId == null) {
 			throw new BizException(ErrorCode.COMMON_400, "门店ID不能为空");
 		}
+		List<ReplenishFactor> factors;
+		try {
+			ApiResult<List<ReplenishFactor>> factorResp = remoteStkBatchService.replenishFactors(storeId);
+			factors = factorResp == null ? null : factorResp.getData();
+		}
+		catch (Exception e) {
+			log.warn("获取补货因子失败，降级按在库/安全库存估算 storeId={}：{}", storeId, e.getMessage());
+			factors = null;
+		}
+		if (factors == null || factors.isEmpty()) {
+			return fallbackSuggest(storeId);
+		}
+		List<String> suggestions = new ArrayList<>();
+		for (ReplenishFactor f : factors) {
+			if (f == null) {
+				continue;
+			}
+			BigDecimal available = nvl(f.getAvailableQty());
+			BigDecimal safety = nvl(f.getSafetyQty());
+			BigDecimal nearExpiry = nvl(f.getNearExpiryQty());
+			BigDecimal sales7 = nvl(f.getRecentSalesQty());
+			BigDecimal dailyAvg = sales7.divide(BigDecimal.valueOf(7), 3, RoundingMode.HALF_UP);
+			BigDecimal target = safety.add(dailyAvg.multiply(BigDecimal.valueOf(REPLENISH_COVER_DAYS)))
+				.setScale(3, RoundingMode.HALF_UP);
+			BigDecimal effectiveAvail = available.subtract(nearExpiry);
+			BigDecimal suggest = target.subtract(effectiveAvail).setScale(3, RoundingMode.HALF_UP);
+			if (suggest.signum() > 0) {
+				suggestions.add(String.format(
+					"skuId=%d|建议补货=%skg|在库可用=%s|安全库存=%s|近效期可售=%s|近7日销量=%s|依据:安全库存+近销日均×%d天覆盖−可用+近效期缺口(天气/活动系数暂缺)",
+					f.getSkuId(), suggest, available, safety, nearExpiry, sales7, REPLENISH_COVER_DAYS));
+			}
+		}
+		return suggestions;
+	}
+
+	private List<String> fallbackSuggest(Long storeId) {
 		ApiResult<List<InventoryItem>> invResult = remoteStkBatchService.listByStore(storeId);
 		List<InventoryItem> inv = invResult == null ? null : invResult.getData();
+		if (inv == null) {
+			return List.of();
+		}
 		List<String> suggestions = new ArrayList<>();
 		for (InventoryItem item : inv) {
 			if (item == null || item.availableQty() == null || item.safetyQty() == null) {
 				continue;
 			}
-			if (item.availableQty().compareTo(item.safetyQty()) < 0) {
-				suggestions.add("skuId=" + item.skuId() + ",可用=" + item.availableQty() + ",安全=" + item.safetyQty());
+			BigDecimal gap = item.safetyQty().subtract(item.availableQty());
+			if (gap.signum() > 0) {
+				suggestions.add(String.format(
+					"skuId=%d|建议补货=%skg|在库可用=%s|安全库存=%s|依据:安全库存缺口(销量/效期因子暂不可达)",
+					item.skuId(), gap.setScale(3, RoundingMode.HALF_UP), item.availableQty(), item.safetyQty()));
 			}
 		}
 		return suggestions;
+	}
+
+	private BigDecimal nvl(BigDecimal value) {
+		return value == null ? BigDecimal.ZERO : value;
 	}
 
 	private TPurchaseOrder requirePo(String poNo) {

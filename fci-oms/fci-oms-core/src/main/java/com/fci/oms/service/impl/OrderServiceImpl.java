@@ -178,11 +178,17 @@ public class OrderServiceImpl implements OrderService {
 			checkMemberDiscount(memberId, cmd);
 			checkChannelCredit(cmd);
 			resolvePlatformMapping(cmd);
+
+			// 先落单再锁库：库存锁定记录需回填 orderId，支付扣减、取消释放与订单支付事件均按 orderId 关联
+			TOrder order = persistOrder(cmd, orderNo, memberId, idempotencyKey);
+			createdOrderId = order.getId();
+
 			for (OrderItemCmd item : cmd.getItems()) {
 				StkLockCmd lockCmd = new StkLockCmd();
 				lockCmd.setSkuId(item.getSkuId());
 				lockCmd.setStoreId(cmd.getStoreId());
 				lockCmd.setQty(item.getQty());
+				lockCmd.setOrderId(order.getId());
 				lockCmd.setOrderNo(orderNo);
 				stkRemoteClient.lockBatch(lockCmd);
 				stkLocked = true;
@@ -208,9 +214,6 @@ public class OrderServiceImpl implements OrderService {
 					log.warn("订单 {} 券实例核销校验失败，降级跳过 memberCouponId={}", orderNo, cmd.getMemberCouponId(), ex);
 				}
 			}
-
-			TOrder order = persistOrder(cmd, orderNo, memberId, idempotencyKey);
-			createdOrderId = order.getId();
 
 			PayCreateCmd payCmd = new PayCreateCmd();
 			payCmd.setOrderId(order.getId());
@@ -290,6 +293,25 @@ public class OrderServiceImpl implements OrderService {
 		}
 		appendLog(order, OmsConstants.ORDER_UNPAID, toStatus, "PAY_SUCCESS", (byte) 4, null, "payNo=" + payNo);
 		publishPaidEvent(order, payNo, amount);
+		confirmCouponOnPaid(order);
+	}
+
+	/**
+	 * 支付成功确认券核销（1→2）：订单仅持有 memberCouponId，按券实例调 CRM 确认。
+	 * 券确认失败（未锁定/已确认/CRM 不可达）仅告警，不影响订单已支付结果与库存/积分主链。
+	 */
+	private void confirmCouponOnPaid(TOrder order) {
+		if (order.getMemberCouponId() == null || order.getMemberCouponId() <= 0) {
+			return;
+		}
+		try {
+			crmRemoteClient.confirmCouponByInstance(order.getMemberCouponId(), order.getId());
+			log.info("订单 {} 支付成功确认券 memberCouponId={}", order.getOrderNo(), order.getMemberCouponId());
+		}
+		catch (Exception ex) {
+			log.warn("订单 {} 支付成功确认券失败（券未锁定或已确认/CRM 不可达），memberCouponId={}", order.getOrderNo(),
+					order.getMemberCouponId(), ex);
+		}
 	}
 
 	@Override
@@ -662,6 +684,7 @@ public class OrderServiceImpl implements OrderService {
 		if (stkLocked && StrUtil.isNotBlank(orderNo)) {
 			try {
 				StkReleaseCmd release = new StkReleaseCmd();
+				release.setOrderId(orderId);
 				release.setOrderNo(orderNo);
 				release.setReason("下单失败补偿释放库存");
 				stkRemoteClient.releaseByOrder(release);

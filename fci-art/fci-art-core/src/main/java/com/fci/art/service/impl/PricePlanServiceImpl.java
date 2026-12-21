@@ -10,6 +10,7 @@ import com.fci.art.entity.TSku;
 import com.fci.art.repository.PricePlanRepository;
 import com.fci.art.repository.ProductRepository;
 import com.fci.art.repository.SkuRepository;
+import com.fci.art.service.ArtChangeLogService;
 import com.fci.art.security.OperatorContext;
 import com.fci.art.service.PricePlanService;
 import com.fci.common.exception.BizException;
@@ -43,6 +44,8 @@ public class PricePlanServiceImpl implements PricePlanService {
 
 	private final ProductRepository productRepository;
 
+	private final ArtChangeLogService artChangeLogService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public Long save(PricePlanSaveCmd cmd) {
@@ -56,6 +59,8 @@ public class PricePlanServiceImpl implements PricePlanService {
 			throw new BizException(ArtConstants.ERR_PRICE_BELOW_COST, "方案到手价低于成本价（BR-14 成本保护线）");
 		}
 		TPricePlan plan;
+		BigDecimal beforePrice = null;
+		Integer beforeStatus = null;
 		if (cmd.getId() == null) {
 			plan = new TPricePlan();
 			Instant now = Instant.now();
@@ -66,6 +71,8 @@ public class PricePlanServiceImpl implements PricePlanService {
 		else {
 			plan = pricePlanRepository.findById(cmd.getId())
 				.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "价格方案不存在"));
+			beforePrice = plan.getPrice();
+			beforeStatus = plan.getStatus() == null ? null : plan.getStatus().intValue();
 		}
 		// TODO(STK 库存域)：priceType=4 临期折价须校验 batchId 存在且未售罄
 		// TODO(employee 审批中心)：改价超阈值须先审批，approvalId 由审批单回填
@@ -89,6 +96,15 @@ public class PricePlanServiceImpl implements PricePlanService {
 		plan.setStatus(cmd.getStatus() == null ? ArtConstants.PRICE_PLAN_ACTIVE : cmd.getStatus().byteValue());
 		plan.setUpdateTime(Instant.now());
 		pricePlanRepository.save(plan);
+		if (beforePrice != null) {
+			java.util.Map<String, Object> before = new java.util.LinkedHashMap<>();
+			before.put("price", beforePrice);
+			before.put("status", beforeStatus);
+			java.util.Map<String, Object> after = new java.util.LinkedHashMap<>();
+			after.put("price", plan.getPrice());
+			after.put("status", plan.getStatus() == null ? null : plan.getStatus().intValue());
+			artChangeLogService.recordDiff("PRICE", plan.getId(), plan.getSkuId(), before, after, "价格方案变更");
+		}
 		return plan.getId();
 	}
 

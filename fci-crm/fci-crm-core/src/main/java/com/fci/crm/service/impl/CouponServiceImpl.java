@@ -296,6 +296,31 @@ public class CouponServiceImpl implements CouponService {
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
+	public MemberCouponVO confirmUseByInstance(Long memberCouponId, Long orderId) {
+		MemberCoupon mc = requireMemberCouponById(memberCouponId);
+		if (mc.getStatus() == CrmConstants.COUPON_USED) {
+			return toVO(mc, couponMapper.selectById(mc.getCouponId()));
+		}
+		if (mc.getStatus() != CrmConstants.COUPON_IN_USE) {
+			throw new BizException(CrmErrors.MKT_006, CrmErrors.COUPON_STATE_ERROR);
+		}
+		int rows = memberCouponMapper.update(null, Wrappers.<MemberCoupon>lambdaUpdate()
+			.eq(MemberCoupon::getId, mc.getId())
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_IN_USE)
+			.set(MemberCoupon::getStatus, CrmConstants.COUPON_USED)
+			.set(MemberCoupon::getUseTime, LocalDateTime.now())
+			.set(orderId != null, MemberCoupon::getOrderId, orderId));
+		if (rows > 0) {
+			couponMapper.update(null, Wrappers.<Coupon>lambdaUpdate()
+				.eq(Coupon::getId, mc.getCouponId())
+				.setSql("used_num = used_num + 1"));
+		}
+		MemberCoupon result = memberCouponMapper.selectById(mc.getId());
+		return toVO(result, couponMapper.selectById(mc.getCouponId()));
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
 	public MemberCouponVO rollback(CouponRollbackCmd cmd) {
 		MemberCoupon mc = requireMemberCoupon(cmd.getCouponCode());
 		if (mc.getStatus() == CrmConstants.COUPON_ROLLED_BACK) {

@@ -1,0 +1,45 @@
+@startuml OMP线上商城_系统用例图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+left to right direction
+actor "平台运营\n(omp:platform/mapping/alloc)" as Ops
+actor "门店店长\n(omp:review/delivery-area)" as Mgr
+actor "第三方平台\n(美团/饿了么/抖音)" as Platform
+actor "STK 库存服务\n(Feign 调用方)" as Stk
+actor "OMS 订单服务\n(order.paid 生产者)" as Oms
+
+rectangle "OMP 线上商城域 (fci-omp)" {
+  usecase "平台档案管理\n(增删改查/同步状态)" as UC1
+  usecase "平台 SKU 映射\n(mapSku/价差巡检)" as UC2
+  usecase "平台来单解析\n(resolve 映射与价差)" as UC3
+  usecase "渠道可售量分配\n(CRUD/记录同步结果)" as UC4
+  usecase "渠道同步\n(重算下发/锁定/重试失败)" as UC5
+  usecase "内部可售量查询\n(sellable/ratio/off-shelf)" as UC6
+  usecase "配送范围与时效维护\n(CRUD/覆盖校验)" as UC7
+  usecase "线上可售目录聚合\n(ART + 本地可售量)" as UC8
+  usecase "购买评价\n(提交/回复/查询/删除)" as UC9
+  usecase "订单支付事件消费\n(order.paid 刷新可售)" as UC10
+}
+
+Ops --> UC1
+Ops --> UC2
+Ops --> UC3
+Ops --> UC4
+Ops --> UC5
+Mgr --> UC7
+Mgr --> UC9
+Platform --> UC3
+Stk --> UC6
+Oms --> UC10
+UC8 ..> UC6 : <<include>>
+UC10 ..> UC5 : <<include>>
+
+note bottom of UC5
+  卖量口径 sellable_qty = alloc_qty - locked_qty（≥0）
+  锁定超量 OMP_002；失败保守下发 conservative_flag=1
+end note
+note bottom of UC9
+  当前代码评价不存在复用 OMP_006，评分越界复用 OMP_005
+end note
+@enduml

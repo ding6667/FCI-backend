@@ -1,0 +1,37 @@
+@startuml 03_时序图_登录装载用户
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：按账号装载登录用户（fci-auth 登录取用户）
+autonumber
+
+participant "前端/网关" as FE
+participant "fci-auth\n登录服务" as Auth
+participant "InnerEmployeeController\n/inner/employee/load-user" as Inner
+participant "EmployeeService\n(EmployeeServiceImpl)" as Svc
+participant "PermissionCacheService\n+Redis" as Cache
+participant "fci-store\nRemoteStoreService" as Store
+
+FE -> Auth : POST /auth/login(account, pwd)
+Auth -> Inner : GET /inner/employee/load-user?account=账号/工号/手机号
+Inner -> Inner : findEmployeeByLoginNameOrEmpNoOrPhone
+alt 未命中
+  Inner --> Auth : ApiResult.ok(null)
+  Auth --> FE : AUTH_001 账号或口令错误
+else 命中员工
+  Inner -> Svc : getLoginResult(empId)
+  Svc -> Svc : loadActiveRoles(empId)  只取启用角色
+  Svc -> Cache : loadPermissionCodes /（缓存回源）
+  Cache --> Svc : 权限码集合
+  Svc -> Store : brief(storeId) 门店名（失败降级 null）
+  Store --> Svc : StoreBrief
+  Svc --> Inner : LoginResult(角色/权限/门店/岗位/额度)
+  Inner --> Auth : InnerUserVO(empId,pwdHash,status,roles,permissions)
+  Auth -> Auth : BCrypt 校验口令 + 判断 status==在职
+  alt 口令错误 / 状态非在职
+    Auth --> FE : AUTH_001 / AUTH_003
+  else 校验通过
+    Auth --> FE : 签发 JWT + 刷新令牌，登录成功
+  end
+end
+@enduml

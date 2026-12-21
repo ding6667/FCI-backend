@@ -1,0 +1,38 @@
+@startuml 活动图_购买评价流程
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+|顾客|
+start
+:POST /reviews (ReviewSaveCmd);
+
+|OMP 评价服务|
+:校验 scoreQuality/Delivery/Service 均在 1~5;
+if (评分越界?) then (是)
+  :throw OMP_005 评分超出 1~5 范围;
+  stop
+endif
+:评分缺省质量分=5, issueType 缺省 NONE;
+:visibleFlag = 1;
+if (issueType != NONE?) then (是)
+  :TODO 跨模块 OMS 自动转售后工单\n(未接入，ticketId 保持 null);
+endif
+:save omp_review;
+|顾客|
+:提交成功返回评价ID;
+stop
+
+|门店店长|
+start
+:GET /reviews 分页查询（sku/store/member/order/visible）;
+:POST /reviews/{id}/reply (ReviewReplyCmd);
+|OMP 评价服务|
+:load 评价（不存在→OMP_006）;
+:set replyContent + replyTime=now;
+:DELETE /reviews/{id};
+:softDelete，影响行=0 → 抛"评价不存在";
+|门店店长|
+:操作完成;
+stop
+@enduml

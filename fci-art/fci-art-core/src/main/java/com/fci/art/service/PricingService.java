@@ -36,7 +36,7 @@ public interface PricingService {
 	 * 临期阶梯折价（BR-05/07/14）：写 price_type=4 价格方案并尽量联动批次状态，
 	 * 跨域不可写时降级为仅记录价格方案。
 	 */
-	void applyNearExpiryDiscount(Long batchId, BigDecimal rate, Long approvalId);
+	void applyNearExpiryDiscount(Long batchId, BigDecimal rate, Long approvalId, String approvalNo);
 
 	/**
 	 * 生效价格清单（BR-04/06）：按门店+时点过滤，priority 升序返回。

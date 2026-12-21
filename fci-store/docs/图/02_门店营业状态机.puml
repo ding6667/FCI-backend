@@ -1,0 +1,28 @@
+@startuml 02_门店营业状态机
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 门店营业状态机（StoreServiceImpl / StoreActionController）
+
+state "营业中\nstatus = 1" as OPEN
+state "停业/非有效\nstatus ≠ 1" as CLOSED
+
+[*] --> OPEN : 门店建档开业(save status=1)
+OPEN --> CLOSED : updateBusinessStatus(status=0)\n停业盘点/整改
+CLOSED --> OPEN : updateBusinessStatus(status=1)\n恢复营业
+OPEN --> OPEN : 修改门店档案\n(名称/区域/营业时段/配送能力…)
+
+note right of OPEN
+  getStore / checkLicenses / listOpenStores
+  均以 status==1 判定“营业/有效”，
+  非1视同“门店不存在或已停业”(STR_001)。
+end note
+
+note bottom of CLOSED
+  以代码为准：updateBusinessStatus 仅校验门店存在后
+  直接 setStatus 落库；未强制“停门前无未完结订单”，
+  未联动 ChannelSync 关闭线上可售（跨域 TODO 降级）。
+  接口权限 store:status:update。
+end note
+@enduml

@@ -1,0 +1,42 @@
+@startuml 时序图_平台SKU映射与来单解析
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+autonumber
+
+participant "运营人员" as Op
+participant "PlatformSkuMapping\nController" as C
+participant "PlatformMappingService\n(Impl)" as S
+participant "OperatorContext" as Ctx
+participant "PlatformSkuMapping\nRepository" as R
+participant "ART 商品服务" as Art
+
+== mapSku：建立平台商品映射 ==
+Op -> C : POST /platform-sku-mappings (MapSkuCmd)
+C -> S : mapSku(platformId, platformSkuId, skuId)
+S -> S : 校验三参非空\n否则 COMMON_400
+S -> Art : TODO 校验本地SKU(未接入)
+S -> S : skuId<=0 → OMP_003 本地SKU不存在
+S -> Ctx : currentUser().storeId()
+Ctx --> S : storeId
+S -> S : storeId==null → COMMON_400 缺少门店上下文
+S -> R : save(mapping: status=1, limit=2.00)
+R --> S : id / DataIntegrityViolation
+S --> C : Long id（冲突转 COMMON_409）
+C --> Op : ApiResult.ok(id)
+
+== resolve：平台来单解析 ==
+Op -> C : POST /platform-orders:resolve (PlatformOrderCmd)
+C -> S : resolve(platformId, platformSkuId, storeId, platformPrice)
+S -> R : findMapping(平台+平台SKU+门店 精确命中)
+alt 未命中
+  S --> C : throw OMP_004 平台商品映射缺失\n(说明：当前代码未写 mapping_status=2/hang_reason)
+else 命中且价差超限
+  S -> S : diff=|platformPrice-platformPrice| > priceDiffLimit
+  S -> R : save(status=2, hangReason=价差超限)
+  S --> C : throw OMP_005 平台价差超限
+else 命中且价差合格
+  S --> C : MappingResult(localPrice=null TODO ART)
+end
+C --> Op : ApiResult<MappingResult>
+@enduml

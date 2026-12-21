@@ -163,6 +163,9 @@ public final class MemberDtos {
 		@Schema(description = "累计消费额（元）", example = "3650.50")
 		private BigDecimal totalAmount;
 
+		@Schema(description = "可用券张数（未使用且未过期）", example = "3")
+		private Integer usableCouponCount;
+
 		@Schema(description = "信用分（默认 60）", example = "80")
 		private Integer creditScore;
 

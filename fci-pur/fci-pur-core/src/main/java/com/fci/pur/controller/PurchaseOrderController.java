@@ -96,7 +96,7 @@ public class PurchaseOrderController {
 	}
 
 	@GetMapping("/replenish-suggestions")
-	@Operation(summary = "补货建议（REQ-SCM-001，库存/销量因子接口 TODO 占位，当前返回空）")
+	@Operation(summary = "补货建议（REQ-SCM-001：安全库存+近7日销量日均×补货覆盖天数−在库可用+近效期缺口；天气/活动系数暂缺）")
 	@PreAuthorize("hasAuthority('pur:po:view')")
 	public ApiResult<List<String>> suggestReplenish(
 			@Parameter(description = "门店ID", example = "1")

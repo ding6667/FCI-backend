@@ -1,0 +1,42 @@
+@startuml 活动图_配送范围校验与维护
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+|门店店长|
+start
+:GET /delivery-areas:check (storeId, areaCode);
+|OMP 配送服务|
+:checkCoverage(storeId, areaCode);
+:按 storeId + areaCode 精确查询;
+if (命中配送区域?) then (否)
+  |门店店长|
+  :返回 OMP_006 超出配送范围;
+  stop
+else (是)
+  |门店店长|
+  :返回 DeliveryAreaVO（时效/费用承诺）;
+  stop
+endif
+
+|门店店长|
+:POST/PUT /delivery-areas (DeliveryAreaSaveCmd);
+|OMP 配送服务|
+:校验 storeId+areaCode 唯一;
+if (已存在?) then (是)
+  :throw COMMON_409 区域编码已存在;
+  stop
+endif
+:checkGeometry(storeId): 经 Feign 取门店配送资料;
+|门店(Fci-store)|
+:RemoteStoreService.delivery(storeId);
+|OMP 配送服务|
+if (门店信息可得?) then (否)
+  :降级跳过几何校验（不阻断）;
+else (是)
+  :执行经纬度/电子围栏校验\n(当前实现为空桩，缺失不阻断保存);
+endif
+:apply 默认值 (deliveryFee=0, promiseMinutes=45, status=1);
+:save 配送区域;
+stop
+@enduml

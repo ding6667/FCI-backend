@@ -1,0 +1,34 @@
+@startuml 02_员工账号状态图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 员工账号（t_employee.status）与排班单（t_work_schedule.status）状态机
+
+state "员工账号状态" as Emp {
+  [*] --> 在职 : createEmployee\nstatus=1
+  在职 : STATUS_ACTIVE(1)
+  冻结 : STATUS_FROZEN(2)
+  离职 : STATUS_LEFT(0)
+  在职 --> 冻结 : changeStatus(2)\n清权限缓存
+  冻结 --> 在职 : changeStatus(1)\n清权限缓存
+  在职 --> 离职 : disableOnLeave\n(无待审审批单 EMP_003)\n软删员工角色+清缓存
+  冻结 --> 离职 : disableOnLeave
+  离职 --> 离职 : 重复办理直接返回
+  离职 --> [*]
+}
+
+state "排班单状态" as Sch {
+  [*] --> 草稿 : batchSave/copyWeek
+  草稿 : DRAFT(0)
+  已发布 : PUBLISHED(1)
+  已锁定 : LOCKED(2)
+  草稿 --> 已发布 : publish()\n再次校验规则
+  已发布 --> 已锁定 : lock()
+  已锁定 --> [*]
+}
+
+note bottom of Emp
+  说明：状态仅允许“在职↔冻结”互转（changeStatus 拒绝 0）；
+  离职为终态，只能经离职停用进入，且受“本人存在待审审批单”阻断。
+end note
+@enduml

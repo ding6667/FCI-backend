@@ -1,0 +1,115 @@
+@startuml 类图_OMP域类结构
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F7FBFF
+  BorderColor #2F5597
+  FontSize 11
+}
+skinparam packageStyle rectangle
+
+title OMP 线上商城域 类图（Controller-Service-Repository-Entity，依据现有代码）
+
+package "controller 边界类" {
+  class PlatformController
+  class PlatformSkuMappingController
+  class ChannelSyncController
+  class ChannelAllocController
+  class DeliveryAreaController
+  class CatalogController
+  class ReviewController
+  class InnerOmpController
+}
+package "service 控制类" {
+  interface PlatformService
+  interface PlatformMappingService
+  interface ChannelSyncService
+  interface ChannelAllocService
+  interface DeliveryAreaService
+  interface CatalogService
+  interface ReviewService
+  class OrderPaidConsumeService
+}
+package "repository 仓储" {
+  class PlatformRepository
+  class PlatformSkuMappingRepository
+  class ChannelAllocRepository
+  class DeliveryAreaRepository
+  class ReviewRepository
+  class TradeEventConsumeRepository
+}
+package "entity 实体" {
+  class Platform <<entity>> {
+    id; platformCode; platformName; apiType
+    appId; commissionRate; autoAccept
+    syncStatus; lastSyncTime; status
+  }
+  class PlatformSkuMapping <<entity>> {
+    id; platformId; platformSkuId; platformShopId
+    skuId; storeId; platformPrice
+    priceDiffLimit; mappingStatus; hangReason
+  }
+  class ChannelAlloc <<entity>> {
+    id; skuId; storeId; channel
+    allocRatio; totalAvailable; allocQty
+    lockedQty; sellableQty; conservativeFlag
+    syncStatus; syncTime; failReason
+  }
+  class DeliveryArea <<entity>> {
+    id; storeId; areaCode; areaName
+    polygonJson; radiusKm; deliveryFee
+    freeThreshold; promiseMinutes; status
+  }
+  class Review <<entity>> {
+    id; orderId; orderItemId; memberId
+    skuId; storeId; scoreQuality/Delivery/Service
+    issueType; ticketId; replyContent; visibleFlag
+  }
+  class TradeEventConsume <<entity>> {
+    id; eventId; consumer; eventType
+    orderNo; consumeStatus; retryCount; errorMsg
+  }
+}
+package "mq / remote / config" {
+  class OrderTradeListener
+  class RemoteArtCatalogGateway
+  class RemoteStoreService <<Feign>>
+  class RemoteArtService <<Feign>>
+  class RabbitTradeConfig
+}
+
+PlatformController --> PlatformService
+PlatformSkuMappingController --> PlatformMappingService
+ChannelSyncController --> ChannelSyncService
+ChannelAllocController --> ChannelAllocService
+DeliveryAreaController --> DeliveryAreaService
+CatalogController --> CatalogService
+ReviewController --> ReviewService
+InnerOmpController --> ChannelAllocService
+InnerOmpController --> PlatformMappingService
+InnerOmpController --> ChannelSyncService
+OrderPaidConsumeService --> ChannelSyncService
+OrderTradeListener --> OrderPaidConsumeService
+OrderTradeListener ..> RabbitTradeConfig : 队列绑定
+
+PlatformService ..> PlatformRepository
+PlatformMappingService ..> PlatformSkuMappingRepository
+ChannelSyncService ..> ChannelAllocRepository
+ChannelAllocService ..> ChannelAllocRepository
+DeliveryAreaService ..> DeliveryAreaRepository
+DeliveryAreaService ..> RemoteStoreService
+ReviewService ..> ReviewRepository
+OrderPaidConsumeService ..> TradeEventConsumeRepository
+CatalogService ..> RemoteArtCatalogGateway
+CatalogService ..> ChannelAllocRepository
+RemoteArtCatalogGateway ..> RemoteArtService
+
+PlatformRepository ..> Platform
+PlatformSkuMappingRepository ..> PlatformSkuMapping
+ChannelAllocRepository ..> ChannelAlloc
+DeliveryAreaRepository ..> DeliveryArea
+ReviewRepository ..> Review
+TradeEventConsumeRepository ..> TradeEventConsume
+@enduml

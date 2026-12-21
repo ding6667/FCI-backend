@@ -7,14 +7,19 @@ import com.fci.fin.dto.PaymentDtos.FinRefundCmd;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.PickSubmitCmd;
 import com.fci.oms.dto.PickTaskVO;
+import com.fci.oms.dto.ShortageReportCmd;
+import com.fci.oms.dto.ShortageSubstituteCmd;
+import com.fci.oms.dto.SubstituteVO;
 import com.fci.oms.entity.TOrder;
 import com.fci.oms.entity.TOrderItem;
 import com.fci.oms.entity.TOrderStatusLog;
+import com.fci.oms.entity.TOrderSubstitute;
 import com.fci.oms.entity.TPickTask;
 import com.fci.oms.remote.FinRemoteClient;
 import com.fci.oms.repository.OrderItemRepository;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.repository.OrderStatusLogRepository;
+import com.fci.oms.repository.OrderSubstituteRepository;
 import com.fci.oms.repository.PickTaskRepository;
 import com.fci.oms.security.OperatorContext;
 import com.fci.oms.service.PickTaskService;
@@ -31,7 +36,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 拣货与复核实现（REQ-ORDER-006、UC-OMS-005、BR-01 舍入、BR-19 称重补差、BR-29 缺货挂起）。
@@ -69,6 +78,8 @@ public class PickTaskServiceImpl implements PickTaskService {
 	private final OrderItemRepository orderItemRepository;
 
 	private final OrderStatusLogRepository orderStatusLogRepository;
+
+	private final OrderSubstituteRepository orderSubstituteRepository;
 
 	private final FinRemoteClient finRemoteClient;
 
@@ -205,6 +216,231 @@ public class PickTaskServiceImpl implements PickTaskService {
 			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + task.getOrderId()));
 		task.setNeedCustomerConfirm((byte) 0);
 		finishPick(task, order);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public PickTaskVO reportShortage(String taskNo, ShortageReportCmd cmd) {
+		TPickTask task = requireTask(taskNo);
+		if (task.getStatus() != OmsConstants.PICK_PICKING && task.getStatus() != OmsConstants.PICK_SHORTAGE) {
+			throw new BizException(OmsConstants.ERR_PICK_STATUS_INVALID,
+					"仅拣货中或缺货挂起任务可上报缺货：" + task.getStatus());
+		}
+		List<String> parts = new ArrayList<>();
+		for (ShortageReportCmd.ShortageLine line : cmd.getLines()) {
+			parts.add("{\"orderItemId\":" + line.getOrderItemId() + ",\"remark\":\""
+					+ StrUtil.nullToEmpty(line.getShortageRemark()) + "\"}");
+		}
+		task.setShortageFlag((byte) 1);
+		task.setShortageJson("[" + String.join(",", parts) + "]");
+		task.setStatus(OmsConstants.PICK_SHORTAGE);
+		task.setUpdateTime(Instant.now());
+		pickTaskRepository.save(task);
+		TOrder order = orderRepository.findById(task.getOrderId()).orElse(null);
+		if (order != null) {
+			appendLog(order, order.getStatus(), order.getStatus(), "PICK_SHORTAGE_REPORT", (byte) 2,
+					OperatorContext.currentEmpId(), "lines=" + cmd.getLines().size());
+		}
+		return toVO(task);
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public List<SubstituteVO> substitute(String taskNo, ShortageSubstituteCmd cmd) {
+		TPickTask task = requireTask(taskNo);
+		if (task.getStatus() != OmsConstants.PICK_SHORTAGE) {
+			throw new BizException(OmsConstants.ERR_PICK_STATUS_INVALID, "仅缺货挂起任务可替换：" + task.getStatus());
+		}
+		TOrder order = orderRepository.findById(task.getOrderId())
+			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + task.getOrderId()));
+		List<TOrderItem> items = orderItemRepository.findByOrderId(order.getId());
+		List<SubstituteVO> results = new ArrayList<>();
+		Instant now = Instant.now();
+		for (ShortageSubstituteCmd.SubstituteLine line : cmd.getLines()) {
+			TOrderItem item = items.stream().filter(i -> i.getId().equals(line.getOrderItemId())).findFirst()
+				.orElseThrow(() -> new BizException(ErrorCode.COMMON_400, "明细行不存在：" + line.getOrderItemId()));
+			// 幂等：该明细行已替换则直接复用既有记录，不重复结算
+			TOrderSubstitute existing = orderSubstituteRepository.findByOrderItemId(item.getId()).orElse(null);
+			if (existing != null) {
+				results.add(toSubVO(existing));
+				continue;
+			}
+			BigDecimal originalAmount = nz(item.getPayAmount());
+			BigDecimal replaceQty = line.getReplaceQty() != null ? line.getReplaceQty() : defaultQty(item);
+			BigDecimal replaceAmount = replaceAmount(item.getWeighType(), replaceQty, line.getReplaceUnitPrice());
+			BigDecimal diff = replaceAmount.subtract(originalAmount).setScale(2, RoundingMode.HALF_UP);
+
+			TOrderSubstitute sub = new TOrderSubstitute();
+			sub.setSubNo(nextSubNo());
+			sub.setTaskNo(taskNo);
+			sub.setOrderId(order.getId());
+			sub.setOrderItemId(item.getId());
+			sub.setOriginalSkuId(item.getSkuId());
+			sub.setReplaceSkuId(line.getReplaceSkuId());
+			sub.setWeighType(item.getWeighType());
+			sub.setQty(replaceQty);
+			sub.setOriginalAmount(originalAmount);
+			sub.setReplaceUnitPrice(line.getReplaceUnitPrice());
+			sub.setReplaceAmount(replaceAmount);
+			sub.setDiffAmount(diff);
+			sub.setAuthorizeType((byte) (cmd.getAuthorizeType() == null ? OmsConstants.SUB_AUTH_ONLINE
+					: cmd.getAuthorizeType().byteValue()));
+			sub.setAuthorizeRef(cmd.getAuthorizeRef());
+			sub.setOperatorEmpId(OperatorContext.currentEmpId());
+			sub.setRemark(cmd.getRemark());
+			sub.setCreateTime(now);
+			sub.setUpdateTime(now);
+			sub.setIsDeleted((byte) 0);
+
+			if (diff.signum() < 0) {
+				sub.setSettleType(OmsConstants.SUB_SETTLE_REFUND);
+				String refundNo = refundSubstitute(order, sub, diff.negate());
+				if (StrUtil.isNotBlank(refundNo)) {
+					sub.setSettleStatus(OmsConstants.SUB_STATUS_SUCCESS);
+					sub.setSettleRefNo(refundNo);
+				}
+				else {
+					sub.setSettleStatus(OmsConstants.SUB_STATUS_FAILED);
+				}
+			}
+			else if (diff.signum() > 0) {
+				// 补收：POS/当面差额收款线下完成，登记补收凭证；在线补差收款需 FIN 补收端点（契约缺口）
+				sub.setSettleType(OmsConstants.SUB_SETTLE_CHARGE);
+				sub.setSettleStatus(OmsConstants.SUB_STATUS_SUCCESS);
+				sub.setSettleRefNo("SUBCHARGE-" + sub.getSubNo());
+			}
+			else {
+				sub.setSettleType(OmsConstants.SUB_SETTLE_NONE);
+				sub.setSettleStatus(OmsConstants.SUB_STATUS_SUCCESS);
+			}
+			orderSubstituteRepository.save(sub);
+
+			item.setReplaceSkuId(line.getReplaceSkuId());
+			item.setSubStatus(OmsConstants.ITEM_SUB_REPLACED);
+			item.setUnitPrice(line.getReplaceUnitPrice());
+			item.setQty(replaceQty);
+			item.setPayAmount(replaceAmount);
+			item.setUpdateTime(now);
+			orderItemRepository.save(item);
+
+			adjustOrderForSubstitute(order, diff, sub.getSettleStatus() == OmsConstants.SUB_STATUS_SUCCESS);
+			appendLog(order, order.getStatus(), order.getStatus(), "PICK_SHORTAGE_SUBSTITUTE", (byte) 2,
+					OperatorContext.currentEmpId(), "subNo=" + sub.getSubNo() + ",diff=" + diff);
+			results.add(toSubVO(sub));
+		}
+		order.setUpdateTime(now);
+		orderRepository.save(order);
+
+		// 全部缺货行均已替换则结束拣货并推进订单，否则保持缺货挂起等待剩余处理
+		if (pendingShortageItems(task.getShortageJson()).isEmpty()) {
+			task.setShortageFlag((byte) 0);
+			finishPick(task, order);
+		}
+		else {
+			task.setUpdateTime(now);
+			pickTaskRepository.save(task);
+		}
+		return results;
+	}
+
+	@Override
+	public List<SubstituteVO> listSubstitutes(String taskNo) {
+		if (StrUtil.isBlank(taskNo)) {
+			throw new BizException(ErrorCode.COMMON_400, "拣货任务号不能为空");
+		}
+		return orderSubstituteRepository.findByTaskNo(taskNo).stream().map(this::toSubVO).toList();
+	}
+
+	/** 差额退款：payNo 取订单号，幂等键按替换单号固定；FIN 不可达返回 null 降级为待补偿。 */
+	private String refundSubstitute(TOrder order, TOrderSubstitute sub, BigDecimal amount) {
+		try {
+			FinRefundCmd refundCmd = new FinRefundCmd();
+			refundCmd.setPayNo(order.getOrderNo());
+			refundCmd.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+			refundCmd.setIdempotentKey("SUB-" + sub.getSubNo());
+			String refundNo = finRemoteClient.refund(refundCmd);
+			log.info("缺货替换差额退款成功 subNo={} orderNo={} amount={} refundNo={}", sub.getSubNo(),
+					order.getOrderNo(), amount, refundNo);
+			return refundNo;
+		}
+		catch (RuntimeException ex) {
+			log.warn("缺货替换差额退款调用 FIN 失败，降级待补偿 subNo={} orderNo={} amount={}", sub.getSubNo(),
+					order.getOrderNo(), amount, ex);
+			return null;
+		}
+	}
+
+	/** 按差额调整订单金额；结算成功时同步实收（退款冲减、补收增加）。 */
+	private void adjustOrderForSubstitute(TOrder order, BigDecimal diff, boolean settled) {
+		if (diff.signum() == 0) {
+			return;
+		}
+		order.setGoodsAmount(nz(order.getGoodsAmount()).add(diff).setScale(2, RoundingMode.HALF_UP));
+		order.setReceivableAmount(nz(order.getReceivableAmount()).add(diff).setScale(2, RoundingMode.HALF_UP));
+		if (settled) {
+			order.setReceivedAmount(nz(order.getReceivedAmount()).add(diff).setScale(2, RoundingMode.HALF_UP));
+		}
+		order.setUpdateTime(Instant.now());
+	}
+
+	/** 替换行金额：散称按净重×2×单价，计件按数量×单价（BR-01 舍入到分）。 */
+	private BigDecimal replaceAmount(Byte weighType, BigDecimal qty, BigDecimal unitPrice) {
+		if (weighType != null && weighType == OmsConstants.WEIGH_BY_WEIGHT) {
+			return weighAmount(qty, unitPrice);
+		}
+		return nz(qty).multiply(nz(unitPrice)).setScale(2, RoundingMode.HALF_UP);
+	}
+
+	private BigDecimal defaultQty(TOrderItem item) {
+		if (item.getWeighType() != null && item.getWeighType() == OmsConstants.WEIGH_BY_WEIGHT
+				&& item.getNetWeight() != null) {
+			return item.getNetWeight();
+		}
+		return nz(item.getQty());
+	}
+
+	/** 从缺货 JSON 解析仍未替换的订单明细行ID集合。 */
+	private Set<Long> pendingShortageItems(String shortageJson) {
+		Set<Long> pending = new LinkedHashSet<>();
+		if (StrUtil.isBlank(shortageJson)) {
+			return pending;
+		}
+		Matcher matcher = Pattern.compile("\"orderItemId\"\\s*:\\s*(\\d+)").matcher(shortageJson);
+		while (matcher.find()) {
+			Long itemId = Long.valueOf(matcher.group(1));
+			if (orderSubstituteRepository.findByOrderItemId(itemId).isEmpty()) {
+				pending.add(itemId);
+			}
+		}
+		return pending;
+	}
+
+	private String nextSubNo() {
+		return "SUB" + System.currentTimeMillis()
+				+ String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+	}
+
+	private SubstituteVO toSubVO(TOrderSubstitute sub) {
+		SubstituteVO vo = new SubstituteVO();
+		vo.setSubNo(sub.getSubNo());
+		vo.setTaskNo(sub.getTaskNo());
+		vo.setOrderId(sub.getOrderId());
+		vo.setOrderItemId(sub.getOrderItemId());
+		vo.setOriginalSkuId(sub.getOriginalSkuId());
+		vo.setReplaceSkuId(sub.getReplaceSkuId());
+		vo.setWeighType(sub.getWeighType());
+		vo.setQty(sub.getQty());
+		vo.setOriginalAmount(sub.getOriginalAmount());
+		vo.setReplaceUnitPrice(sub.getReplaceUnitPrice());
+		vo.setReplaceAmount(sub.getReplaceAmount());
+		vo.setDiffAmount(sub.getDiffAmount());
+		vo.setSettleType(sub.getSettleType());
+		vo.setSettleStatus(sub.getSettleStatus());
+		vo.setSettleRefNo(sub.getSettleRefNo());
+		vo.setAuthorizeType(sub.getAuthorizeType());
+		vo.setAuthorizeRef(sub.getAuthorizeRef());
+		vo.setCreateTime(sub.getCreateTime());
+		return vo;
 	}
 
 	/**

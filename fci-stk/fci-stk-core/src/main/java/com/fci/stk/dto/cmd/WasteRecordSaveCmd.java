@@ -58,9 +58,12 @@ public class WasteRecordSaveCmd implements Serializable {
 	@Schema(description = "照片凭证（超额报损必须留证）", example = "waste-1001.jpg")
 	private String evidenceUrl;
 
-	@NotNull(message = "审批单不能为空")
-	@Schema(description = "审批单（BR-07/BR-14）", example = "1")
+	@Schema(description = "审批单主键（与 approvalNo 二选一，优先本项）", example = "1")
 	private Long approvalId;
+
+	@Schema(description = "审批单号（前端审批中心返回的 approvalNo，如 AP20261201000001；approvalId 为空时按此校验并解析主键）",
+			example = "AP20261201000001")
+	private String approvalNo;
 
 	@NotNull(message = "经办人不能为空")
 	@Schema(description = "经办人", example = "1")

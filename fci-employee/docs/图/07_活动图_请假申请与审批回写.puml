@@ -1,0 +1,59 @@
+@startuml 07_活动图_请假申请与审批回写
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 活动图：请假申请 → 通用审批 → 定时回写（含撤销）
+
+start
+:employeeId 缺省取当前登录人；
+:提交请假 submit(LeaveSubmitCmd);
+if (非本人且无 hr:leave 权限?) then (是)
+  :拒绝 COMMON_403;
+  stop
+endif
+:校验 leaveType ∈ {ANNUAL,SICK,PERSONAL,MARRIAGE,\nFUNERAL,MATERNITY,COMPENSATORY};
+:校验起止时间 start<end;
+:计算时长（同日自然小时；跨天按班次窗口累加；向上取 0.5h）;
+if (时长 ≤ 0?) then (是)
+  :拒绝 COMMON_400;
+  stop
+endif
+if (假种为 ANNUAL?) then (是)
+  if (可用年假余额 < 时长?) then (是)
+    :拒绝 HR_004;
+    stop
+  endif
+endif
+if (与已发布/已锁定排班冲突?) then (是)
+  :拒绝 HR_005;
+  stop
+endif
+:保存 LeaveRequest（status=待审 0）;
+:生成请假单号 LV+yyyyMMdd+6位;
+:调用 ApprovalService.submit（可能额度内自动通过/进入待审）;
+:记录审计 LEAVE_SUBMIT;
+:返回 LeaveVO;
+
+partition "定时任务 LeaveApprovalSyncJob（每5分钟）" {
+  :扫描待审且有审批单号的请假单;
+  while (还有待处理单?) is (是)
+    if (审批已通过?) then (是)
+      :updateStatusIfCurrent 待审→通过(1);
+      :deductBalance 扣减已有余额档案（无档案不建账）;
+      :审计 LEAVE_SYNC;
+    else if (审批被驳回?) then (是)
+      :updateStatusIfCurrent 待审→驳回(2);
+      :审计 LEAVE_SYNC;
+    endif
+  endwhile (否)
+}
+
+partition "撤销 cancel" {
+  :校验本人或 hr:leave;
+  :updateStatusIfCurrent 待审→撤销(3);
+  if (非待审状态?) then (是)
+    :拒绝 COMMON_409;
+  endif
+}
+stop
+@enduml

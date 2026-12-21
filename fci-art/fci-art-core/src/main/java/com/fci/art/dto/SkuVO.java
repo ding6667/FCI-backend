@@ -32,6 +32,12 @@ public class SkuVO implements Serializable {
 	@Schema(description = "分类ID", example = "12")
 	private Long categoryId;
 
+	@Schema(description = "分类名称（取自商品所属分类）", example = "浆果类")
+	private String categoryName;
+
+	@Schema(description = "拼音/首字母检索码（取自商品档案，缺失时为空串）", example = "ZLCL")
+	private String pinyinCode;
+
 	@Schema(description = "SKU编码", example = "FRUITBERRY-JJ")
 	private String skuCode;
 

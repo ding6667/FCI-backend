@@ -1,0 +1,38 @@
+@startuml 05_称重计价与手工复秤活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 称重计价与手工复秤（SettlementService.recordWeighing / manualReweigh）
+
+start
+partition "电子秤称重计价 recordWeighing" {
+  :录入 grossWeight / tareWeight / unitPrice;
+  if (tare > gross ?) then (是)
+    :抛 STR_002 皮重大于毛重;
+    stop
+  else (否)
+  endif
+  :net = gross − tare;\ncalcAmount = net × 2 × unitPrice\n(元/500g 换算, 按 0.01 HALF_UP 舍入);
+  :verifyOrderBrief(orderId)\n(OMS 不可达则降级跳过, 不阻断);
+  :追加 WeighingRecord\n(weighSource=1 电子秤, diffFlag=0);
+  :返回 WeighingVO;
+}
+
+partition "手工复秤 manualReweigh (只追加)" {
+  :手工改重请求 (weighId, netWeight, approvalId);
+  if (approvalId 为空?) then (是)
+    :抛 STR_003 手工改重未审批;
+    stop
+  else (否)
+  endif
+  :向 employee 域校验审批 checkApproved\n(返回 FALSE 未通过 → 抛 STR_003; 返回 null 跨域不可达 → 降级放行并告警);
+  :读取原称重记录\n(不存在 → COMMON_400);
+  :newAmount = newNet × 2 × unitPrice;
+  :追加新行 weighSource=4;\ndiff = 原金额 − 新金额;\nabs(diff) > 阈值(默认 5.00) → diffFlag=1;
+  :原记录永不 UPDATE;
+  :返回 diff 金额差额;
+}
+stop
+
+@enduml

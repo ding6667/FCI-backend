@@ -1,0 +1,41 @@
+@startuml 03_排班与开班时序图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+autonumber
+
+actor "排班人\n(店长/值班经理)" as U
+participant "ShiftController" as SC
+participant "ShiftService\nImpl" as SS
+participant "CounterShift\nService" as CS
+participant "CounterRepository" as CR
+participant "CounterShift\nRepository" as CSR
+participant "CashierShiftDetail\nRepository" as CDR
+
+U -> SC : POST /shifts:schedule (ShiftScheduleCmd)
+SC -> SS : schedule(cmd)
+SS -> CR : findById(counterId)
+alt 收银台不存在或 status≠1
+  SS --> SC : throw STR_007 收银台未排班
+else 收银台可用
+  SS -> CSR : findByCounterIdAndShiftDateAndShiftTime(...)
+  alt 班次已存在
+    SS --> SC : throw COMMON_409 收银台班次已存在
+  else 可排班
+    SS -> CS : createShift(cmd)
+    CS -> CSR : save CounterShift(status=0)
+    CS --> SS : shiftId
+    SS -> CS : openCashierShift(cmd)\n(remark=排班生成)
+    CS -> CDR : save CashierShiftDetail\n(shiftStart=now, startCash=0)
+    SS --> SC : scheduleNo(shiftId)
+    SC --> U : ApiResult.ok(scheduleNo)
+  end
+end
+
+note over SC, CDR
+  收银员开班/离岗另有独立接口：
+  POST /cashier-shifts  openCashierShift
+  PUT  /cashier-shifts/{id}/close  closeCashierShift(shiftEnd=now)
+  CounterShift.status：0-已排班，2-换班
+end note
+@enduml

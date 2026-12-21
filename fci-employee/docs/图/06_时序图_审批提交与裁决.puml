@@ -1,0 +1,53 @@
+@startuml 06_时序图_审批提交与裁决
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：敏感操作审批提交（submit）与裁决（decide）
+autonumber
+
+participant "ApprovalController\n/approvals" as C
+participant "ApprovalServiceImpl" as Svc
+participant "EmployeeService\nwithinLimit" as EmpSvc
+participant "ApprovalRecordRepository" as Repo
+participant "StringRedisTemplate" as Redis
+participant "OperationLogService" as Log
+
+== 提交 submit(cmd) ==
+C -> Svc : submit(cmd)
+alt bizId 与 applyEmpId 均为空（跨模块四字段内部提交）
+  Svc -> Repo : 按 bizType+bizNo 查待审单
+  Svc --> C : 命中返回原单号；否则新建待审单(needLevel=2)返回
+else 常规业务提交
+  Svc -> Repo : findPending(bizType,bizId)
+  alt 已存在待审单
+    Svc --> C : 返回原 approvalNo（幂等）
+  end
+  Svc -> Svc : 校验申请人存在（APR_001）
+  Svc -> EmpSvc : withinLimit(applyEmpId, applyAmount)
+  EmpSvc --> Svc : 是否在额度内（含在职校验）
+  alt 额度内 autoPass
+    Svc -> Svc : needLevel=1，approver=申请人，approveResult=通过(自动通过)
+  else 超额度
+    Svc -> Svc : locateApprover()：同店具 approval:decide 且额度足够最低者\n否则 ADMIN 角色中额度足够者，均无→APR_001
+    Svc -> Svc : needLevel=2，approveResult=待审(0)
+  end
+  Svc -> Redis : incr 当日序列（TTL 48h）
+  Svc -> Repo : save(ApprovalRecord 单号 AP+yyyyMMdd+6位)
+  Svc -> Log : record(APPROVAL_SUBMIT)
+  Svc --> C : approvalNo
+end
+
+== 裁决 decide(approvalNo,result,remark,approverEmpId) ==
+C -> Svc : decide(...)
+Svc -> Svc : 驳回时 remark 必填；result 必填
+Svc -> Repo : findFirstByApprovalNo（不存在 APR_003）
+Svc -> Svc : approverEmpId 必须等于指定审批人（APR_002）
+Svc -> Svc : 审批人在职且 approvalLimit≥申请额（APR_002）
+Svc -> Repo : decideIfPending(...) 条件更新(仅待审可改) 
+alt rows==0（已终态）
+  Svc --> C : 幂等返回
+else 更新成功
+  Svc -> Log : record(APPROVAL_DECIDE)
+  Svc --> C : ok
+end
+@enduml

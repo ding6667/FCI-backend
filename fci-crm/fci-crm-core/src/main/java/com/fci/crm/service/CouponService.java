@@ -40,6 +40,8 @@ public interface CouponService {
 
 	MemberCouponVO confirmUse(CouponUseCmd cmd);
 
+	MemberCouponVO confirmUseByInstance(Long memberCouponId, Long orderId);
+
 	MemberCouponVO rollback(CouponRollbackCmd cmd);
 
 	List<MemberCouponVO> listUsable(Long memberId, Long storeId, BigDecimal orderAmount);

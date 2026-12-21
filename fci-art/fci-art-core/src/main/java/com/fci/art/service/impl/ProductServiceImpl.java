@@ -10,6 +10,7 @@ import com.fci.art.entity.TProduct;
 import com.fci.art.repository.BrandRepository;
 import com.fci.art.repository.CategoryRepository;
 import com.fci.art.repository.ProductRepository;
+import com.fci.art.service.ArtChangeLogService;
 import com.fci.art.service.ProductService;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
@@ -21,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -43,6 +46,8 @@ public class ProductServiceImpl implements ProductService {
 
 	private final BrandRepository brandRepository;
 
+	private final ArtChangeLogService artChangeLogService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public Long save(ProductSaveCmd cmd) {
@@ -52,6 +57,7 @@ public class ProductServiceImpl implements ProductService {
 			throw new BizException(ErrorCode.COMMON_409, "分类已停用，不得挂商品");
 		}
 		TProduct product;
+		Map<String, Object> before = null;
 		if (cmd.getId() == null) {
 			productRepository.findByProductCode(cmd.getProductCode()).ifPresent(existing -> {
 				throw new BizException(ArtConstants.ERR_PRODUCT_CODE_EXISTS, "商品编码已存在：" + cmd.getProductCode());
@@ -65,6 +71,7 @@ public class ProductServiceImpl implements ProductService {
 		else {
 			product = productRepository.findById(cmd.getId())
 				.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "商品不存在"));
+			before = snapshotOf(product);
 		}
 		Byte status = cmd.getStatus() == null ? ArtConstants.STATUS_DRAFT : cmd.getStatus().byteValue();
 		if (!VALID_STATUS.contains(status)) {
@@ -86,7 +93,20 @@ public class ProductServiceImpl implements ProductService {
 		product.setStatus(status);
 		product.setUpdateTime(Instant.now());
 		productRepository.save(product);
+		if (before != null) {
+			artChangeLogService.recordDiff("PRODUCT", product.getId(), null, before, snapshotOf(product), "商品档案变更");
+		}
 		return product.getId();
+	}
+
+	private Map<String, Object> snapshotOf(TProduct product) {
+		Map<String, Object> snapshot = new LinkedHashMap<>();
+		snapshot.put("productName", product.getProductName());
+		snapshot.put("categoryId", product.getCategoryId());
+		snapshot.put("brandId", product.getBrandId());
+		snapshot.put("pinyinCode", product.getPinyinCode());
+		snapshot.put("status", product.getStatus());
+		return snapshot;
 	}
 
 	@Override

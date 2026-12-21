@@ -1,0 +1,40 @@
+@startuml 05_时序图_角色权限授权
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：角色维护与角色授权（全量替换 + 缓存失效）
+autonumber
+
+participant "RoleController\n/roles" as C
+participant "RoleServiceImpl" as Svc
+participant "RoleRepository" as RoleRepo
+participant "PermissionRepository" as PermRepo
+participant "RolePermissionRepository" as RpRepo
+participant "PermissionCacheService" as Cache
+participant "OperationLogService" as Log
+
+== 角色授权 assignPermissions ==
+C -> Svc : assignPermissions(roleId, permIds, operatorEmpId)
+Svc -> RoleRepo : requireRole(roleId) 不存在→EMP_004
+Svc -> PermRepo : findAllByIdIn(targets)
+alt 权限不存在 / 含业务域分组节点(permType≠3)
+  Svc --> C : BizException(EMP_004 分组节点不可直接授权)
+else 校验通过
+  Svc -> RpRepo : listRolePermIds(roleId) 记录 before
+  Svc -> RpRepo : physicalDeleteByRoleId(roleId) 物理删除旧绑定
+  loop 每个 permId
+    Svc -> RpRepo : save(RolePermission) (UK 幂等)
+  end
+  Svc -> Cache : evictByRoleId(roleId) → 反查持有员工清 fci:emp:perms
+  Svc -> Log : record(ROLE_PERM_ASSIGN, before, targets)
+  Svc --> C : ok
+end
+
+== 角色增改删（要点） ==
+note over Svc
+  saveRole：roleCode 全局唯一（重复 EMP_004），默认 STORE 范围。
+  updateRole：内置角色编码不可修改；成功 evictByRoleId。
+  deleteRole：内置角色禁删；仍被员工持有时禁删（先换绑）；
+  软删角色 + 物理删角色权限绑定 + evictByRoleId。
+end note
+@enduml

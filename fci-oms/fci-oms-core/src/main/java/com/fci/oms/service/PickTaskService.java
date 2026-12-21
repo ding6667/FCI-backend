@@ -2,6 +2,9 @@ package com.fci.oms.service;
 
 import com.fci.oms.dto.PickSubmitCmd;
 import com.fci.oms.dto.PickTaskVO;
+import com.fci.oms.dto.ShortageReportCmd;
+import com.fci.oms.dto.ShortageSubstituteCmd;
+import com.fci.oms.dto.SubstituteVO;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -33,5 +36,21 @@ public interface PickTaskService {
 	List<PickTaskVO> listByOrder(Long orderId);
 
 	Page<PickTaskVO> list(Long storeId, Byte status, int page, int size);
+
+	/**
+	 * 缺货上报（REQ-ORDER-010）：登记缺货行，任务转 4-缺货挂起，等待顾客授权替换或退款。
+	 */
+	PickTaskVO reportShortage(String taskNo, ShortageReportCmd cmd);
+
+	/**
+	 * 缺货等价替换（BR-11）：按顾客授权逐行替换 SKU、重算差额，差额退款走 FIN 原路退/补收；
+	 * 全部缺货行处理完毕后任务转已复核并推进订单，返回本次替换记录。
+	 */
+	List<SubstituteVO> substitute(String taskNo, ShortageSubstituteCmd cmd);
+
+	/**
+	 * 查询拣货任务的缺货替换记录。
+	 */
+	List<SubstituteVO> listSubstitutes(String taskNo);
 
 }

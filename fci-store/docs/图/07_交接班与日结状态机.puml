@@ -1,0 +1,35 @@
+@startuml 07_交接班与日结状态机
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 交接班与日结单状态机（以代码实际取值为准）
+
+state "交接班 ShiftHandover.status" as SH {
+  state "待确认 0" as SH0
+  state "已交接·平账 1" as SH1
+  state "已交接·有差异 2" as SH2
+  [*] --> SH0 : create()
+  SH0 --> SH1 : confirm() 且 diff==0
+  SH0 --> SH2 : confirm() 且 diff≠0
+  note right of SH0 : status≠0 再 confirm 抛 STORE_009
+}
+
+state "日结单 DailySettlement.status" as DS {
+  state "待结 0" as DS0
+  state "平账 1" as DS1
+  state "复核已平 2" as DS2
+  state "挂账待核 3" as DS3
+  [*] --> DS0 : submit() 默认0 / dailySettle() diffLevel≥2
+  [*] --> DS1 : dailySettle() 且 diffLevel==1
+  DS0 --> DS2 : handleDiff() 且 diffLevel<3\n或 review()(0→2)
+  DS0 --> DS3 : handleDiff() 且 diffLevel==3
+  DS3 --> DS2 : review()(3→2)
+  DS3 --> DS3 : handleDiff() 且 diffLevel==3
+}
+
+note bottom
+  日结前置：当日交接班必须全部 status==1，否则 STR_004。
+  review 仅允许 status∈{0,3} → 2；handleDiff 要求 reason 非空(STR_005)。
+end note
+@enduml

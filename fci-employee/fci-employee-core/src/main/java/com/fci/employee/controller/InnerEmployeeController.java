@@ -1,6 +1,7 @@
 package com.fci.employee.controller;
 
 import com.fci.common.api.ApiResult;
+import com.fci.employee.api.dto.ApprovalBrief;
 import com.fci.employee.api.dto.EmployeeBrief;
 import com.fci.employee.dto.vo.InnerUserVO;
 import com.fci.employee.dto.vo.LoginResult;
@@ -114,6 +115,13 @@ public class InnerEmployeeController {
 	public ApiResult<Boolean> checkApproved(
 			@Parameter(description = "审批单号", example = "AP20260101000001") @RequestParam("approvalNo") String approvalNo) {
 		return ApiResult.ok(approvalService.checkApprovedByNo(approvalNo));
+	}
+
+	@GetMapping("/approval/by-no")
+	@Operation(summary = "按审批单号查询审批记录摘要（主键+结论）")
+	public ApiResult<ApprovalBrief> getApprovalByNo(
+			@Parameter(description = "审批单号", example = "AP20260101000001") @RequestParam("approvalNo") String approvalNo) {
+		return ApiResult.ok(approvalService.getApprovalBrief(approvalNo));
 	}
 
 	private Employee findEmployee(String account) {

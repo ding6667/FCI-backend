@@ -1,0 +1,37 @@
+@startuml 04_交接班泳道图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 交接班流程（ShiftService.handover / ShiftHandoverService.create+confirm）
+
+|交班收银员|
+start
+:发起交接班 handover(HandoverCmd)\n参数 storeId,counterId,shiftDate,shiftTime,\nfromEmpId,toEmpId,handoverCash,\nsaleAmount,cashAmount,diffAmount,ticketNoList;
+
+|系统(fci-store)|
+:查询同店同收银台同日期\n是否存在 status=0 的交接班记录;
+if (存在未确认交接?) then (是)
+  :抛 STR_004 存在未日结班次;
+  stop
+else (否)
+endif
+:创建 ShiftHandover(status=0)，金额缺省按 0;
+
+|接班收银员|
+:确认交接 confirm(HandoverConfirmCmd)\n含 handoverCash,ticketNoList,checkerEmpId;
+
+|系统(fci-store)|
+:计算 diff = diffAmount;
+if (diff == 0?) then (是)
+  :status = 1 已交接(平账);
+else (否)
+  :status = 2 已交接(有差异,待值班复核);
+endif
+:写 checkerEmpId、signTime=now，保存;
+
+|值班经理|
+:复核差异(如需);
+stop
+
+@enduml

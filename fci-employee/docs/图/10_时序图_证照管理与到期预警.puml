@@ -1,0 +1,56 @@
+@startuml 10_时序图_证照管理与到期预警
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：员工证照台账（登记/更新/到期预警/健康证校验）
+autonumber
+
+participant "CertificateController\n/certificates" as C
+participant "CertificateServiceImpl" as Svc
+participant "EmployeeCertificateRepository" as CertRepo
+participant "EmployeeRepository" as EmpRepo
+participant "OperationLogService" as Log
+
+== 按员工查询（本人或 hr:cert） ==
+C -> Svc : listByEmployee(employeeId)
+Svc -> CertRepo : findAllByEmployeeIdOrderByValidToDesc
+Svc -> Svc : 计算 remainingDays = validTo - today
+Svc --> C : List<CertificateVO>
+
+== 新增 ==
+C -> Svc : create(CertificateSaveCmd)
+Svc -> EmpRepo : findById(employeeId)
+alt 员工不存在
+  Svc --> C : COMMON_404
+else 存在
+  Svc -> CertRepo : save(EmployeeCertificate)
+  Svc -> Log : record(CERT_SAVE, after)
+  Svc --> C : certificateId
+end
+
+== 更新 ==
+C -> Svc : update(id,cmd)
+Svc -> CertRepo : findById
+alt 证照不存在
+  Svc --> C : HR_007
+else 存在
+  Svc -> CertRepo : save(合并字段)
+  Svc -> Log : record(CERT_SAVE, before, after)
+end
+
+== 到期预警 expiring ==
+C -> Svc : expiring(days, storeId)
+alt 指定门店
+  Svc -> EmpRepo : findAllByStoreId(storeId)
+  Svc -> CertRepo : findAllByValidToBetweenAndEmployeeIdIn
+else 全部门店
+  Svc -> CertRepo : findAllByValidToBetween(today, today+days)
+end
+Svc --> C : List<CertificateVO>(按 validTo 升序)
+
+== 健康证有效性（供排班校验复用） ==
+note over Svc
+hasValidHealthCert：优先统计 certType=HEALTH 且 validTo≥date 的证照；
+无 HEALTH 台账时回退 employee.healthCertExpire；有台账但均不覆盖则 false。
+end note
+@enduml

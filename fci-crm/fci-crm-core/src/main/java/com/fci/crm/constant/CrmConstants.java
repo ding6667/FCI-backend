@@ -80,4 +80,22 @@ public final class CrmConstants {
 	/** 散客会员 ID 占位 */
 	public static final long GUEST_MEMBER_ID = 0L;
 
+	/** 行为事件类型标准码（BEHAV-002 统一编码）：下单/支付/自提/评价/退货 */
+	public static final String BEHAV_EVENT_ORDER = "ORDER";
+
+	public static final String BEHAV_EVENT_PAY = "PAY";
+
+	public static final String BEHAV_EVENT_PICKUP = "PICKUP";
+
+	public static final String BEHAV_EVENT_REVIEW = "REVIEW";
+
+	public static final String BEHAV_EVENT_REFUND = "REFUND";
+
+	/** 行为授权状态：0-未授权 1-已授权 2-已撤回 */
+	public static final int CONSENT_UNKNOWN = 0;
+
+	public static final int CONSENT_GRANTED = 1;
+
+	public static final int CONSENT_WITHDRAWN = 2;
+
 }

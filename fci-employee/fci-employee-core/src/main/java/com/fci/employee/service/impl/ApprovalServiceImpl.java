@@ -272,6 +272,17 @@ public class ApprovalServiceImpl implements ApprovalService {
 	}
 
 	@Override
+	public com.fci.employee.api.dto.ApprovalBrief getApprovalBrief(String approvalNo) {
+		if (approvalNo == null || approvalNo.isBlank()) {
+			return null;
+		}
+		return approvalRecordRepository.findFirstByApprovalNo(approvalNo.trim())
+			.map(record -> new com.fci.employee.api.dto.ApprovalBrief(record.getId(), record.getApprovalNo(),
+					record.getApproveResult(), record.getBizType(), record.getBizId()))
+			.orElse(null);
+	}
+
+	@Override
 	public PageResult<ApprovalVO> pageApprovals(ApprovalQuery query) {
 		Pageable base = query.toPageable();
 		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),

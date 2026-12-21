@@ -2,6 +2,7 @@ package com.fci.crm.api;
 
 import com.fci.common.api.ApiResult;
 import com.fci.crm.dto.CouponDtos.CouponIssueCmd;
+import com.fci.crm.dto.CouponDtos.CouponConfirmByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponUseCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
@@ -73,6 +74,12 @@ public interface RemoteCrmService {
 	 */
 	@PostMapping("/inner/crm/coupons/confirm")
 	ApiResult<MemberCouponVO> confirmCoupon(@RequestBody CouponUseCmd cmd);
+
+	/**
+	 * 券核销确认（按券实例 memberCouponId）：支付成功后由订单域调用，1→2 已使用，重复调用幂等。
+	 */
+	@PostMapping("/inner/crm/coupons/confirm-by-instance")
+	ApiResult<MemberCouponVO> confirmCouponByInstance(@RequestBody CouponConfirmByInstanceCmd cmd);
 
 	/**
 	 * 整单退款退券；部分退款返回 MKT_009。

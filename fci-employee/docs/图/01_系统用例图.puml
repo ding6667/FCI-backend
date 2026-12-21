@@ -1,0 +1,57 @@
+@startuml 01_系统用例图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+skinparam packageStyle rectangle
+left to right direction
+title fci-employee 员工/人事与账号权限域（SYS）系统用例图
+
+actor "系统管理员" as Admin
+actor "门店管理者（店长）" as Manager
+actor "人事/HR专员" as HR
+actor "普通员工" as Staff
+actor "审批人" as Approver
+actor "fci-auth（登录服务）" as Auth
+actor "fci-store（门店服务）" as Store
+
+rectangle "fci-employee 员工与账号权限域" {
+  usecase "员工档案管理\n（入职开通/查询/编辑/扩展档案）" as UC1
+  usecase "账号状态管理\n（冻结/解冻/重置口令）" as UC2
+  usecase "离职停用\n（回收角色+清权限缓存）" as UC3
+  usecase "角色与权限维护" as UC4
+  usecase "角色授权\n（全量替换）" as UC5
+  usecase "员工授权（分配角色）" as UC6
+  usecase "敏感操作审批\n（提交/裁决/通过校验）" as UC7
+  usecase "班次定义" as UC8
+  usecase "周排班\n（批量/复制/发布/锁定）" as UC9
+  usecase "考勤管理\n（打卡导入/日汇总/修正/补卡）" as UC10
+  usecase "请假与假期余额" as UC11
+  usecase "员工证照台账\n（登记/到期预警）" as UC12
+  usecase "操作审计查询" as UC13
+  usecase "按账号装载登录用户" as UC14
+  usecase "批量取员工简要" as UC15
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC4
+Admin --> UC5
+Admin --> UC13
+Manager --> UC1
+Manager --> UC6
+Manager --> UC9
+Manager --> UC10
+HR --> UC8
+HR --> UC9
+HR --> UC10
+HR --> UC11
+HR --> UC12
+Staff --> UC11
+Staff --> UC10
+Approver --> UC7
+Auth --> UC14
+Store --> UC15
+UC3 ..> UC7 : <<include>>\n校验无待审审批单
+UC9 ..> UC12 : <<include>>\n健康证有效性
+UC11 ..> UC7 : <<include>>\n走通用审批
+@enduml

@@ -1,0 +1,38 @@
+@startuml 04_时序图_员工入职开通
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：员工入职开通账号（createEmployee）
+autonumber
+
+participant "EmployeeController\nPOST /employees" as C
+participant "EmployeeServiceImpl" as Svc
+participant "EmployeeRepository" as EmpRepo
+participant "RoleRepository" as RoleRepo
+participant "EmployeeRoleRepository" as ErRepo
+participant "OperationLogService" as Log
+
+C -> Svc : createEmployee(cmd, operatorEmpId)
+Svc -> Svc : 校验初始口令非空（COMMON_400）
+Svc -> EmpRepo : assertAccountUnique(empNo/phone/loginName)
+alt 工号/手机号/登录名重复
+  EmpRepo --> Svc : exists=true
+  Svc --> C : BizException(EMP_001)
+else 唯一
+  Svc -> Svc : 新建 Employee\npwdHash=encode(pwd)\nstatus=STATUS_ACTIVE(1)
+  Svc -> EmpRepo : save(employee)
+  EmpRepo --> Svc : employee.id
+  opt roleIds 非空
+    Svc -> RoleRepo : assertRolesUsable(roleIds) 仅启用角色
+    alt 含无效/停用角色
+      Svc --> C : BizException(EMP_004)
+    else 角色有效
+      loop 每个 roleId
+        Svc -> ErRepo : insertRoleBindings(empId,roleId,grantBy,grantTime)\n(唯一键幂等)
+      end
+    end
+  end
+  Svc -> Log : record(EMP_CREATE, before=null, after=cmd)
+  Svc --> C : 返回 employeeId
+end
+@enduml

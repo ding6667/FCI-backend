@@ -63,7 +63,8 @@ public class PricingController {
 	@PreAuthorize("hasAuthority('art:price:manage')")
 	@Operation(summary = "临期阶梯折价（BR-05/07/14，写 price_type=4 价格方案）")
 	public ApiResult<Void> applyNearExpiryDiscount(@Valid @RequestBody NearExpiryDiscountCmd cmd) {
-		pricingService.applyNearExpiryDiscount(cmd.getBatchId(), cmd.getRate(), cmd.getApprovalId());
+		pricingService.applyNearExpiryDiscount(cmd.getBatchId(), cmd.getRate(), cmd.getApprovalId(),
+				cmd.getApprovalNo());
 		return ApiResult.ok();
 	}
 

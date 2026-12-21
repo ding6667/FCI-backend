@@ -2,6 +2,7 @@ package com.fci.stk.service.contract;
 
 import com.fci.stk.dto.vo.LockResult;
 import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
+import com.fci.stk.api.ReplenishFactor;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -61,5 +62,11 @@ public interface StockContractService {
 	 * stk_inventory warehouse/shelf 增加。
 	 */
 	void stockInFromReceipt(com.fci.stk.api.StockAdjustCmd cmd);
+
+	/**
+	 * 按门店聚合补货建议因子：在库可用量、安全库存、近效期可售量（剩余效期≤阈值）、近 7 日销量（扣减流水）。
+	 * 供 fci-pur 补货建议计算，数据均来自 stk_inventory / stk_batch / stk_inventory_log 现有表。
+	 */
+	List<ReplenishFactor> buildReplenishFactors(Long storeId);
 
 }

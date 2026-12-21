@@ -1,15 +1,18 @@
 package com.fci.stk.service.contract;
 
+import cn.hutool.core.util.StrUtil;
 import com.fci.art.api.RemoteArtService;
 import com.fci.art.api.SkuInfoVO;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.dto.ApprovalBrief;
 import com.fci.employee.api.service.RemoteEmployeeService;
 import com.fci.fin.api.RemoteFinService;
 import com.fci.fin.dto.BiDtos.BatchWasteUpsertCmd;
 import com.fci.fin.dto.CostDtos.SkuCostVO;
 import com.fci.omp.api.service.RemoteOmpService;
+import com.fci.stk.api.ReplenishFactor;
 import com.fci.stk.dto.vo.LockResult;
 import com.fci.stk.dto.cmd.WasteRecordSaveCmd;
 import com.fci.stk.entity.TBatch;
@@ -34,7 +37,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -79,6 +84,10 @@ public class StockContractServiceImpl implements StockContractService {
 	private static final byte LOG_WASTE = 7;
 
 	private static final byte WASTE_TYPE_SCRAP = 1;
+
+	private static final int REPLENISH_NEAR_EXPIRY_DAYS = 3;
+
+	private static final int REPLENISH_SALES_WINDOW_DAYS = 7;
 
 	private final BatchRepository batchRepository;
 
@@ -253,17 +262,8 @@ public class StockContractServiceImpl implements StockContractService {
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public Long recordWaste(WasteRecordSaveCmd cmd) {
-		// STK_001：报损须先审批；审批单号非空后再向 employee 审批中心核验是否通过
-		if (cmd.getApprovalId() == null) {
-			throw new BizException("STK_001", "报损未经审批，不得入账");
-		}
-		Boolean approved = queryApprovalPassed(cmd.getApprovalId());
-		if (Boolean.FALSE.equals(approved)) {
-			throw new BizException("INV_006", "报损审批未通过");
-		}
-		if (approved == null) {
-			log.warn("报损审批校验不可达，降级按审批单非空放行 approvalId={}", cmd.getApprovalId());
-		}
+		// STK_001：报损须先审批。优先 approvalId（主键），否则按 approvalNo 解析审批记录并校验通过
+		Long resolvedApprovalId = resolveApprovalId(cmd.getApprovalId(), cmd.getApprovalNo());
 		if (cmd.getBatchId() == null) {
 			throw new BizException(ErrorCode.COMMON_400, "报损必须关联批次");
 		}
@@ -304,7 +304,7 @@ public class StockContractServiceImpl implements StockContractService {
 				: cmd.getWasteQty().multiply(record.getUnitCost()).setScale(2, java.math.RoundingMode.HALF_UP));
 		record.setReasonCode(cmd.getReasonCode());
 		record.setEvidenceUrl(cmd.getEvidenceUrl());
-		record.setApprovalId(cmd.getApprovalId());
+		record.setApprovalId(resolvedApprovalId);
 		record.setOperatorEmpId(cmd.getOperatorEmpId());
 		record.setOccurTime(cmd.getOccurTime() == null ? now : cmd.getOccurTime());
 		record.setHandleStatus((byte) 0);
@@ -366,6 +366,49 @@ public class StockContractServiceImpl implements StockContractService {
 		}
 		catch (RuntimeException e) {
 			log.warn("报损审批校验不可达，降级按审批单非空放行 approvalId={}", approvalId, e);
+			return null;
+		}
+	}
+
+	/**
+	 * 解析并校验报损审批：approvalId 优先（沿用原主键校验），否则按 approvalNo 查审批记录并要求已通过。
+	 * 返回用于落库的 approve 主键 approvalId。
+	 */
+	private Long resolveApprovalId(Long approvalId, String approvalNo) {
+		if (approvalId != null) {
+			Boolean approved = queryApprovalPassed(approvalId);
+			if (Boolean.FALSE.equals(approved)) {
+				throw new BizException("INV_006", "报损审批未通过");
+			}
+			if (approved == null) {
+				log.warn("报损审批校验不可达，降级按审批单号非空放行 approvalId={}", approvalId);
+			}
+			return approvalId;
+		}
+		if (StrUtil.isNotBlank(approvalNo)) {
+			ApprovalBrief brief = fetchApprovalBrief(approvalNo);
+			if (brief == null) {
+				throw new BizException("STK_001", "审批单不存在或不可用：" + approvalNo);
+			}
+			if (!Integer.valueOf(1).equals(brief.approveResult())) {
+				throw new BizException("INV_006", "报损审批未通过：" + approvalNo);
+			}
+			return brief.id();
+		}
+		throw new BizException("STK_001", "报损未经审批，不得入账");
+	}
+
+	private ApprovalBrief fetchApprovalBrief(String approvalNo) {
+		try {
+			ApiResult<ApprovalBrief> result = remoteEmployeeService.getApprovalByNo(approvalNo);
+			if (result != null && ApiResult.SUCCESS_CODE.equals(result.getCode())) {
+				return result.getData();
+			}
+			log.warn("查询审批记录未命中 approvalNo={} code={}", approvalNo, result == null ? "null" : result.getCode());
+			return null;
+		}
+		catch (RuntimeException e) {
+			log.warn("查询审批记录调用员工域失败 approvalNo={}", approvalNo, e);
 			return null;
 		}
 	}
@@ -522,6 +565,47 @@ public class StockContractServiceImpl implements StockContractService {
 		String seq = String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
 		return "B" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"))
 				+ String.format("%03d", cmd.getSkuId() % 1000) + seq;
+	}
+
+	@Override
+	public List<ReplenishFactor> buildReplenishFactors(Long storeId) {
+		if (storeId == null) {
+			throw new BizException(ErrorCode.COMMON_400, "门店ID不能为空");
+		}
+		List<TInventory> inventories = inventoryRepository.findByStoreId(storeId);
+		if (inventories.isEmpty()) {
+			return List.of();
+		}
+		// 近效期可售量：剩余效期 ≤ 3 天且在库/临期/折价中的批次可售量（即将不可售，计入缺口）
+		Map<Long, BigDecimal> nearExpiryBySku = new HashMap<>();
+		for (TBatch batch : batchRepository.findByStoreIdOrderByExpireDateAsc(storeId)) {
+			byte st = batch.getStatus() == null ? BATCH_STATUS_IN_STOCK : batch.getStatus();
+			boolean sellable = st == BATCH_STATUS_IN_STOCK || st == BATCH_STATUS_NEAR_EXPIRY
+					|| st == BATCH_STATUS_DISCOUNTING;
+			if (!sellable || batch.getRemainingDays() == null || batch.getRemainingDays() > REPLENISH_NEAR_EXPIRY_DAYS) {
+				continue;
+			}
+			nearExpiryBySku.merge(batch.getSkuId(), nvl(batch.getAvailableQty()), BigDecimal::add);
+		}
+		// 近 7 日销量：扣减流水(type=2) 负向变动取绝对值累加
+		Map<Long, BigDecimal> recentSalesBySku = new HashMap<>();
+		LocalDateTime since = LocalDateTime.now().minusDays(REPLENISH_SALES_WINDOW_DAYS);
+		for (TInventoryLog logEntry : inventoryLogRepository
+			.findByStoreIdAndChangeTypeAndCreateTimeAfter(storeId, LOG_DEDUCT, since)) {
+			recentSalesBySku.merge(logEntry.getSkuId(), nvl(logEntry.getChangeQty()).abs(), BigDecimal::add);
+		}
+		List<ReplenishFactor> factors = new ArrayList<>();
+		for (TInventory inv : inventories) {
+			BigDecimal available = nvl(inv.getShelfQty()).subtract(nvl(inv.getFrozenQty()));
+			factors.add(new ReplenishFactor(inv.getSkuId(), available, nvl(inv.getSafetyQty()),
+					nearExpiryBySku.getOrDefault(inv.getSkuId(), BigDecimal.ZERO),
+					recentSalesBySku.getOrDefault(inv.getSkuId(), BigDecimal.ZERO)));
+		}
+		return factors;
+	}
+
+	private BigDecimal nvl(BigDecimal value) {
+		return value == null ? BigDecimal.ZERO : value;
 	}
 
 }

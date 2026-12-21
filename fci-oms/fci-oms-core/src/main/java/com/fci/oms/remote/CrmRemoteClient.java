@@ -1,10 +1,12 @@
 package com.fci.oms.remote;
 
 import com.fci.crm.api.RemoteCrmService;
+import com.fci.crm.dto.CouponDtos.CouponConfirmByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponRollbackCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
+import com.fci.crm.dto.CouponDtos.MemberCouponVO;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
 import com.fci.crm.dto.MemberDtos.PointsRecordVO;
@@ -32,6 +34,16 @@ public class CrmRemoteClient {
 
 	public void rollbackCoupon(CouponRollbackCmd cmd) {
 		RemoteCallSupport.unwrap(remoteCrmService.rollbackCoupon(cmd), "退券");
+	}
+
+	/**
+	 * 支付成功后按券实例确认核销（1→2 已使用）：订单仅持有 memberCouponId，无券码。
+	 */
+	public MemberCouponVO confirmCouponByInstance(Long memberCouponId, Long orderId) {
+		CouponConfirmByInstanceCmd cmd = new CouponConfirmByInstanceCmd();
+		cmd.setMemberCouponId(memberCouponId);
+		cmd.setOrderId(orderId);
+		return RemoteCallSupport.unwrap(remoteCrmService.confirmCouponByInstance(cmd), "券核销确认");
 	}
 
 	public MemberSnapshotVO snapshot(Long memberId) {

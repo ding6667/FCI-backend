@@ -46,9 +46,10 @@ public interface PurchaseOrderService {
 	PageResult<PurchaseOrderVO> list(Byte status, Long storeId, Long supplierId, int page, int size);
 
 	/**
-	 * 按门店输出补货建议（REQ-SCM-001：按安全库存与批次效期计算建议量，
-	 * 库存数据依赖 fci-stk 查询接口，商品域销量因子为 TODO 占位）。
-	 * @return 建议清单，元素为「SKU_ID|建议量kg|依据」文本行（BI/前端聚合用）
+	 * 按门店输出补货建议（REQ-SCM-001）：基于 fci-stk 提供的在库可用量、安全库存、近效期可售量、
+	 * 近 7 日销量等真实因子计算建议补货量；建议量=安全库存+近销日均×覆盖天数−在库可用+近效期缺口。
+	 * 天气/活动等外部系数暂无数据源，未纳入。
+	 * @return 建议清单，元素为「skuId=..|建议补货=..kg|..」文本行（BI/前端聚合用）
 	 */
 	List<String> suggestReplenish(Long storeId);
 

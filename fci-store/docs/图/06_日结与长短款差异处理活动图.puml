@@ -1,0 +1,46 @@
+@startuml 06_日结与长短款差异处理活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 日结与长短款差异处理（SettlementService.dailySettle / handleDiff, DailySettlementService.submit / review）
+
+start
+partition "日结 dailySettle(storeId, bizDate)" {
+  :查询当日全部交接班记录;
+  if (存在 status≠1 交接班?) then (是)
+    :抛 STR_004 存在未日结班次;
+    stop
+  else (否)
+  endif
+  :应收 receivable = 各交接班 saleAmount 之和;
+  :实收 received = 各支付渠道 FIN 汇总之和\n(单渠道不可达则该渠道计 0 降级);
+  :diff = received − receivable;
+  :diffLevel = 分级判定树\nabs(diff) ≤ 0.50 →1 平账;\n0.50 < abs(diff) ≤ 5.00 →2;\nabs(diff) > 5.00 →3;
+  :按 (store, counter=0, bizDate, cashier=0)\n幂等键定位并覆盖写日结单;
+  if (diffLevel ≥ 2 ?) then (是)
+    :记录待人工复核\n(审批中心不可达, approvalId=null,\ndiffReason=日结差异待人工复核);
+  else (否)
+  endif
+  :status = (diffLevel==1 ? 1 : 0);
+  :保存并返回 DailySettlementVO;
+}
+
+partition "差异处置 handleDiff / 复核 review" {
+  :差异处置 handleDiff(id, reason, approverEmpId);
+  if (reason 为空?) then (是)
+    :抛 STR_005 差异原因必填;
+    stop
+  else (否)
+  endif
+  :写 diffReason / checkerEmpId;
+  if (diffLevel == 3?) then (是)
+    :status = 3 挂账待核;
+  else (否)
+    :status = 2 复核已平;
+  endif
+  :复核 review(id,cmd): 仅 status∈{0,3} 允许\n→ status = 2 复核已平(写 checker/signUrl/approvalId);
+}
+stop
+
+@enduml

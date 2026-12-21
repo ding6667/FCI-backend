@@ -4,6 +4,9 @@ import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
 import com.fci.oms.dto.PickSubmitCmd;
 import com.fci.oms.dto.PickTaskVO;
+import com.fci.oms.dto.ShortageReportCmd;
+import com.fci.oms.dto.ShortageSubstituteCmd;
+import com.fci.oms.dto.SubstituteVO;
 import com.fci.oms.service.PickTaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -84,6 +87,32 @@ public class PickTaskController {
 			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo) {
 		pickTaskService.confirmDiff(taskNo);
 		return ApiResult.ok();
+	}
+
+	@PostMapping("/{taskNo}/shortage")
+	@PreAuthorize("hasAuthority('oms:pick:manage')")
+	@Operation(summary = "缺货上报（REQ-ORDER-010，任务→4-缺货挂起）")
+	public ApiResult<PickTaskVO> reportShortage(
+			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo,
+			@Valid @RequestBody ShortageReportCmd cmd) {
+		return ApiResult.ok(pickTaskService.reportShortage(taskNo, cmd));
+	}
+
+	@PostMapping("/{taskNo}/shortage/substitute")
+	@PreAuthorize("hasAuthority('oms:pick:manage')")
+	@Operation(summary = "缺货等价替换（BR-11，替换SKU+重算差额+差额退款/补收）")
+	public ApiResult<List<SubstituteVO>> substitute(
+			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo,
+			@Valid @RequestBody ShortageSubstituteCmd cmd) {
+		return ApiResult.ok(pickTaskService.substitute(taskNo, cmd));
+	}
+
+	@GetMapping("/{taskNo}/substitutes")
+	@PreAuthorize("hasAuthority('oms:pick:view')")
+	@Operation(summary = "缺货替换记录")
+	public ApiResult<List<SubstituteVO>> listSubstitutes(
+			@Parameter(description = "拣货任务号", example = "PT20261201001") @PathVariable String taskNo) {
+		return ApiResult.ok(pickTaskService.listSubstitutes(taskNo));
 	}
 
 }

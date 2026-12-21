@@ -1,0 +1,41 @@
+@startuml 时序图_order-paid事件消费
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+autonumber
+
+participant "RabbitMQ\nq.omp.order-paid" as MQ
+participant "OrderTradeListener" as L
+participant "OrderPaidConsumeService" as S
+participant "TradeEventConsume\nRepository" as R
+participant "ChannelSyncService" as Sync
+
+MQ -> L : onOrderPaid(TradeEvent, Channel, deliveryTag)
+L -> S : beginAttempt(event)  [REQUIRES_NEW]
+S -> R : findByEventIdAndConsumer(eventId, "omp.order-paid")
+alt 已成功消费
+  R --> S : row(consumeStatus=1)
+  S --> L : Attempt(alreadyConsumed=true)
+  L -> MQ : basicAck
+else 首次或失败重试
+  S -> R : 新建/递增 retryCount，置 processing
+  S --> L : Attempt(alreadyConsumed=false, attempt)
+  L -> S : execute(event)
+  S -> S : 校验 storeId 与 lines 非空\n否则 OMP_003
+  loop 每个明细行 skuId
+    S -> Sync : publishSellable(skuId, storeId)
+  end
+  L -> S : markSuccess(eventId)  [REQUIRES_NEW]
+  L -> MQ : basicAck
+end
+
+== 消费异常分支 ==
+MQ -> L : 重投 / 处理抛异常
+L -> L : currentAttempt = attempt
+L -> S : safeMarkFailure → markFailure(eventId, msg)  [REQUIRES_NEW]
+alt currentAttempt < 3
+  L -> MQ : basicNack(requeue=true) 重新入队
+else 达到重试上限
+  L -> MQ : basicNack(requeue=false) 进死信 dlq.fci.trade
+end
+@enduml

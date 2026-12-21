@@ -1,0 +1,49 @@
+@startuml 09_时序图_考勤导入与日汇总
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：打卡导入与日考勤汇总重算（importPunches / recalcDay）
+autonumber
+
+participant "AttendanceController\n/attendance" as C
+participant "AttendanceServiceImpl" as Svc
+participant "EmployeeRepository" as EmpRepo
+participant "AttendanceRecordRepository" as RecRepo
+participant "WorkScheduleRepository\nShiftRepository" as SchRepo
+participant "LeaveRequestRepository" as LeaveRepo
+participant "AttendanceRepository" as AttRepo
+participant "OperationLogService" as Log
+
+C -> Svc : importPunches(items)  (≤5000 条)
+loop 每条打卡
+  Svc -> EmpRepo : findByEmpNo(工号)
+  alt 编号/时间缺失或员工不存在
+    Svc -> Svc : 加入失败明细
+  else 批内/库内重复
+    Svc -> RecRepo : existsByEmployeeIdAndPunchTime
+    Svc -> Svc : skipped+1
+  else 有效
+    Svc -> RecRepo : save AttendanceRecord(source=设备1)
+    Svc -> Svc : 记录受影响(员工,工作日)
+  end
+end
+loop 每个受影响日
+  Svc -> Svc : recalcDay(empId, workDate, source)
+end
+Svc -> Log : record(ATTENDANCE_IMPORT)
+Svc --> C : AttendanceImportResult(accepted/skipped/failures)
+
+note over Svc
+recalcDay(empId, workDate):
+  1) 若汇总已锁定(lockedFlag=1) 直接返回不覆盖
+  2) 取排班+班次：应出勤=班次时长-休息
+  3) 取当日打卡首末：实际=末-首-休息；迟到/早退/加班按班次窗口计算
+  4) 旷工=有排班+无打卡+当日无已批准请假 → absentFlag=1
+  5) 无汇总则新建，有则更新
+end note
+
+== 修正 fix / 补卡 patch ==
+C -> Svc : fix(id,cmd)：已锁定→HR_006；条件更新(仅未锁定)写实际/迟到/早退/旷工/加班
+C -> Svc : patch(cmd)：新增手工流水(source=补卡) → recalcDay(指定归属日)
+Svc -> Log : record(ATTENDANCE_FIX / ATTENDANCE_PATCH)
+@enduml

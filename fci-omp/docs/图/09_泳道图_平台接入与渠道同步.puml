@@ -1,0 +1,46 @@
+@startuml 泳道图_平台接入与渠道同步编排
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+
+|平台运营|
+start
+:维护第三方平台档案\n(编码/API类型/佣金/自动接单);
+:维护平台 SKU 映射\n(平台ID+平台SKU+门店 → 本地SKU);
+
+|OMP 平台服务|
+:mapSku 校验并写 omp_platform_sku_mapping\n(status=1 已映射);
+:配置渠道可售量分配\n(比例/分配量/锁定量);
+note right: 可售 = 分配 - 已锁，写前重算不信任入参
+
+|第三方平台|
+:平台来单;
+
+|OMP 平台服务|
+:resolve 精确解析平台订单行;
+if (映射缺失?) then (是)
+  :OMP_004 订单挂起人工处理;
+  stop
+elseif (价差超限?) then (是)
+  :OMP_005 置挂起 hang_reason=价差超限;
+  stop
+else (命中且合格)
+  :回传接单/映射结果;
+endif
+:触发 publishSellable(skuId, storeId);
+
+|STK 库存服务|
+:提供可用量快照\n(TODO 跨模块 STK 未接入，total_available 取 0);
+
+|OMP 平台服务|
+:逐渠道重算 sellable = alloc - locked;
+if (下发第三方?) then (当前无接口)
+  :按成功处理 syncStatus=1;
+else (异常)
+  :OMP_001 置失败 conservativeFlag=1;
+endif
+
+|第三方平台|
+:接收可售量回执\n(接口未接入，记录同步状态);
+stop
+@enduml

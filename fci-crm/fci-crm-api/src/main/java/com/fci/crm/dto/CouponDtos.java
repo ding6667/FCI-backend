@@ -313,6 +313,22 @@ public final class CouponDtos {
 	}
 
 	@Data
+	@Schema(description = "按券实例核销确认入参（支付成功后按 memberCouponId 确认使用）")
+	public static class CouponConfirmByInstanceCmd implements Serializable {
+
+		@Serial
+		private static final long serialVersionUID = 1L;
+
+		@NotNull(message = "会员券实例ID不能为空")
+		@Schema(description = "会员券实例ID（crm_member_coupon.id）", example = "10001", requiredMode = Schema.RequiredMode.REQUIRED)
+		private Long memberCouponId;
+
+		@Schema(description = "核销订单ID", example = "90001")
+		private Long orderId;
+
+	}
+
+	@Data
 	@Schema(description = "券核销校验结果")
 	public static class CouponVerifyVO implements Serializable {
 

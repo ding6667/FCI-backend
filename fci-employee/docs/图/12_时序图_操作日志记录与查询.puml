@@ -1,0 +1,34 @@
+@startuml 12_时序图_操作日志记录与查询
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 150
+skinparam shadowing false
+title 时序图：操作审计记录（横切）与查询
+autonumber
+
+participant "业务Service\n(员工/角色/审批/HR...)" as Biz
+participant "OperationLogService\n(OperationLogServiceImpl)" as Log
+participant "OperationLogRepository" as Repo
+participant "OperationLogController\n/operation-logs/page" as C
+
+== 记录（各写操作成功后调用） ==
+Biz -> Log : record(OperationLogCmd)
+Log -> Log : 补默认 operatorType=1；clientIp 缺省时从请求头解析
+Log -> Repo : save(OperationLog)
+alt 写入异常
+  Log -> Log : 仅记 error 日志（审计降级，不影响主业务）
+else 成功
+  Repo --> Log : ok
+end
+
+== 查询（需 audit:read） ==
+C -> Log : pageLogs(query)
+Log -> Log : 解析 start/end（日期取当日边界）
+Log -> Repo : findAll(module/action/targetType/targetId/时间范围,\n按 createTime desc)
+Repo --> Log : Page<OperationLog>
+Log --> C : PageResult<OperationLogVO>
+
+note over Biz,Log
+审计模块名：账号权限域写 SYS（员工/角色/审批），HR 二期写 HR（排班/考勤/请假/证照/档案）。
+动作示例：EMP_CREATE、ROLE_PERM_ASSIGN、APPROVAL_SUBMIT/DECIDE、SCHEDULE_BATCH、ATTENDANCE_IMPORT、LEAVE_SYNC。
+end note
+@enduml

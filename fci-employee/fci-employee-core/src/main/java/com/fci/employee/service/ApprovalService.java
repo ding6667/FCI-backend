@@ -4,6 +4,7 @@ import com.fci.employee.dto.query.ApprovalQuery;
 import com.fci.employee.dto.vo.ApprovalResult;
 import com.fci.employee.dto.cmd.ApprovalSubmitCmd;
 import com.fci.employee.dto.vo.ApprovalVO;
+import com.fci.employee.api.dto.ApprovalBrief;
 import com.fci.common.api.PageResult;
 
 /**
@@ -43,6 +44,13 @@ public interface ApprovalService {
 	 * @return 是否已通过；单号不存在或未通过返回 false
 	 */
 	boolean checkApprovedByNo(String approvalNo);
+
+	/**
+	 * 按审批单号查询审批记录摘要（主键 id + 结论 approveResult）；单号不存在返回 null。
+	 * @param approvalNo 审批单号
+	 * @return 审批记录摘要或 null
+	 */
+	ApprovalBrief getApprovalBrief(String approvalNo);
 
 	/**
 	 * 审批单分页查询

@@ -46,6 +46,8 @@ public final class CrmErrors {
 
 	public static final String MEMBER_POINTS_NOT_ENOUGH = "积分余额不足";
 
+	public static final String MEMBER_BALANCE_NOT_ENOUGH = "储值余额不足";
+
 	public static final String MEMBER_ASSET_NOT_CLEARED = "账户资产未清退";
 
 	public static final String MEMBER_INVALID = "会员已冻结或注销";
@@ -67,5 +69,15 @@ public final class CrmErrors {
 	public static final String COUPON_SOLD_OUT = "券已发完";
 
 	public static final String COUPON_PARTIAL_REFUND = "部分退款不退券";
+
+	public static final String BEHAV_001 = "BEHAV_001";
+
+	public static final String BEHAV_004 = "BEHAV_004";
+
+	public static final String BEHAV_005 = "BEHAV_005";
+
+	public static final String BEHAV_EVENT_TYPE_INVALID = "事件类型非法";
+
+	public static final String BEHAV_CONSENT_INVALID = "授权状态非法";
 
 }

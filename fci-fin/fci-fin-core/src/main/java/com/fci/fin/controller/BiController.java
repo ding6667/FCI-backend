@@ -2,8 +2,16 @@ package com.fci.fin.controller;
 
 import com.fci.common.api.ApiResult;
 import com.fci.common.api.PageResult;
+import com.fci.fin.dto.BiDtos.AlertQuery;
+import com.fci.fin.dto.BiDtos.AlertVO;
+import com.fci.fin.dto.BiDtos.CostAllocationCmd;
+import com.fci.fin.dto.BiDtos.CostAllocationQuery;
+import com.fci.fin.dto.BiDtos.CostAllocationSummaryVO;
+import com.fci.fin.dto.BiDtos.CostAllocationVO;
 import com.fci.fin.dto.BiDtos.DailySalesRow;
 import com.fci.fin.dto.BiDtos.DashboardVO;
+import com.fci.fin.dto.BiDtos.ForecastPointVO;
+import com.fci.fin.dto.BiDtos.ForecastQuery;
 import com.fci.fin.dto.BiDtos.MetricQuery;
 import com.fci.fin.dto.BiDtos.MetricVO;
 import com.fci.fin.dto.BiDtos.SalesQuery;
@@ -13,12 +21,14 @@ import com.fci.fin.service.BiService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -118,6 +128,41 @@ public class BiController {
 			@Parameter(description = "营业日，空取当日", example = "2026-12-01")
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bizDate) {
 		return ApiResult.ok(biService.refreshEtl(bizDate));
+	}
+
+	@PostMapping("/bi/cost-allocations")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "费用分摊计算并落库（REQ-BI-003，券让利/配送补贴/佣金按金额/数量/均摊）")
+	public ApiResult<List<CostAllocationVO>> allocateCost(@Valid @RequestBody CostAllocationCmd cmd) {
+		return ApiResult.ok(biService.allocateCost(cmd));
+	}
+
+	@GetMapping("/bi/cost-allocations")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "费用分摊明细分页查询")
+	public ApiResult<PageResult<CostAllocationVO>> pageCostAllocations(CostAllocationQuery query) {
+		return ApiResult.ok(biService.pageCostAllocations(query));
+	}
+
+	@GetMapping("/bi/cost-allocations/summary")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "费用分摊按费用类型汇总")
+	public ApiResult<List<CostAllocationSummaryVO>> costAllocationSummary(CostAllocationQuery query) {
+		return ApiResult.ok(biService.costAllocationSummary(query));
+	}
+
+	@GetMapping("/bi/forecast")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "销量趋势预测（REQ-BI-008，基于历史销量移动平均，品类×门店×日粒度）")
+	public ApiResult<List<ForecastPointVO>> forecast(ForecastQuery query) {
+		return ApiResult.ok(biService.forecast(query));
+	}
+
+	@GetMapping("/bi/alerts")
+	@PreAuthorize("hasAuthority('fin:bi:view')")
+	@Operation(summary = "库存与流失预警（REQ-BI-008，低库存可用天数/会员购买下滑）")
+	public ApiResult<List<AlertVO>> alerts(AlertQuery query) {
+		return ApiResult.ok(biService.alerts(query));
 	}
 
 	private Map<String, Object> buildParams(LocalDate dateFrom, LocalDate dateTo, Long storeId, Integer channel) {

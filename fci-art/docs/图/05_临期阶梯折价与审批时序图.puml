@@ -1,0 +1,47 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+autonumber
+actor "门店运营" as U
+participant "PricingController" as C
+participant "PricingServiceImpl" as S
+participant "RemoteEmployeeService\n(Feign 审批域)" as E
+database "PricePlanRepository" as PPR
+database "SkuRepository" as SR
+
+title 临期阶梯折价与审批（PricingServiceImpl.applyNearExpiryDiscount）
+
+U -> C : POST /prices/near-expiry-discount
+C -> S : applyNearExpiryDiscount(batchId, rate, approvalId, approvalNo)
+alt batchId 为空
+  S --> U : 抛 COMMON_400
+end
+S -> S : validateRate (0<rate<1 否则 COMMON_400)
+alt approvalId 非空
+  S -> E : checkApproved(approvalId)
+  alt 显式返回 false
+    S --> U : 抛 APR_001 审批未通过
+  else 调用异常(审批域不可达)
+    S -> S : 降级放行(仅告警)
+  end
+else approvalNo 非空
+  S -> E : getApprovalByNo(approvalNo)
+  alt brief 为空 或 approveResult!=1
+    S --> U : 抛 APR_001 审批不存在/未通过
+  end
+else 未提供审批单
+  S --> U : 抛 APR_001 需审批单号
+end
+S -> PPR : findByBatchId(batchId)
+alt 批次未关联价格方案
+  S --> U : 抛 ART_007 无法确定SKU/门店
+end
+S -> SR : findById(template.skuId)
+S -> S : discounted = roundAmount(sku.price*rate)
+alt 折后价 < 成本保护线
+  S --> U : 抛 ART_006 改走报损(BR-14)
+end
+S -> S : 幂等：已有 price_type=4 则更新，否则 newPlan
+S -> PPR : save(plan: price_type=4, approvalId)
+S --> U : 成功(批次 status→2 由 STK BatchService 联动，此处跨域降级不写)
+@enduml

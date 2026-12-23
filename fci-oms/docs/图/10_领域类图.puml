@@ -1,0 +1,90 @@
+@startuml
+' 领域类图 —— 对照 controller/service/service.impl/remote/entity/repository 真实类
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide circle
+
+package "controller" {
+  class OrderController
+  class PickTaskController
+  class DeliveryController
+  class AfterSaleController
+  class InnerOrderController
+}
+package "service.impl" {
+  class OrderServiceImpl
+  class PickTaskServiceImpl
+  class DeliveryServiceImpl
+  class AfterSaleServiceImpl
+  class RefundServiceImpl
+  class CompensationServiceImpl
+}
+package "remote (跨域客户端)" {
+  class StoreRemoteClient
+  class ArtRemoteClient
+  class StkRemoteClient
+  class CrmRemoteClient
+  class FinRemoteClient
+  class OmpRemoteClient
+  class RemoteEmployeeService
+}
+package "entity (实体)" {
+  class TOrder
+  class TOrderItem
+  class TOrderDiscount
+  class TOrderStatusLog
+  class TPickTask
+  class TDeliveryOrder
+  class TAfterSaleTicket
+  class TRefundRecord
+  class TCompensation
+  class TOrderSubstitute
+  class TradeOutbox
+}
+
+OrderController --> OrderServiceImpl
+PickTaskController --> PickTaskServiceImpl
+DeliveryController --> DeliveryServiceImpl
+AfterSaleController --> AfterSaleServiceImpl
+AfterSaleController --> RefundServiceImpl
+AfterSaleController --> CompensationServiceImpl
+InnerOrderController --> OrderServiceImpl
+InnerOrderController --> AfterSaleServiceImpl
+
+OrderServiceImpl --> StoreRemoteClient
+OrderServiceImpl --> ArtRemoteClient
+OrderServiceImpl --> StkRemoteClient
+OrderServiceImpl --> CrmRemoteClient
+OrderServiceImpl --> FinRemoteClient
+OrderServiceImpl --> OmpRemoteClient
+OrderServiceImpl --> TradeOutbox
+PickTaskServiceImpl --> FinRemoteClient
+AfterSaleServiceImpl --> CrmRemoteClient
+CompensationServiceImpl --> CrmRemoteClient
+CompensationServiceImpl --> FinRemoteClient
+CompensationServiceImpl --> RemoteEmployeeService
+
+OrderServiceImpl ..> TOrder
+OrderServiceImpl ..> TOrderItem
+OrderServiceImpl ..> TOrderDiscount
+OrderServiceImpl ..> TOrderStatusLog
+OrderServiceImpl ..> TPickTask
+PickTaskServiceImpl ..> TPickTask
+PickTaskServiceImpl ..> TOrderSubstitute
+DeliveryServiceImpl ..> TDeliveryOrder
+AfterSaleServiceImpl ..> TAfterSaleTicket
+AfterSaleServiceImpl ..> TOrderStatusLog
+RefundServiceImpl ..> TRefundRecord
+CompensationServiceImpl ..> TCompensation
+
+TOrder "1" o-- "n" TOrderItem : order_id
+TOrder "1" o-- "n" TOrderDiscount : order_id
+TOrder "1" o-- "n" TOrderStatusLog : order_id
+TOrder "1" o-- "n" TPickTask : order_id
+TOrder "1" o-- "n" TDeliveryOrder : order_id
+TOrder "1" o-- "n" TAfterSaleTicket : order_id
+TAfterSaleTicket "1" o-- "n" TCompensation : ticket_id
+TAfterSaleTicket "1" o-- "n" TRefundRecord : ticket_id
+TOrderItem "1" o-- "0..1" TOrderSubstitute : order_item_id
+@enduml

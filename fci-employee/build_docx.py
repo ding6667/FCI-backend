@@ -45,7 +45,7 @@ def heading(text, level=1):
     run = p.add_run(text)
     zh = "黑体"
     set_run_font(run, zh, {1: 15, 2: 13, 3: 11.5}.get(level, 11), bold=True,
-                 color=RGBColor(0x1F, 0x3B, 0x73))
+                 color=RGBColor(0, 0, 0))
     return p
 
 
@@ -101,7 +101,7 @@ def shade_cell(cell, hexcolor):
     tcPr.append(shd)
 
 
-def make_table(headers, rows, widths=None, header_fill="2F5597"):
+def make_table(headers, rows, widths=None, header_fill="404040"):
     t = doc.add_table(rows=1, cols=len(headers))
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -128,10 +128,10 @@ for _ in range(3):
     doc.add_paragraph()
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p.add_run("fci-employee 员工/人事与账号权限域（SYS）")
-set_run_font(r, "黑体", 22, bold=True, color=RGBColor(0x1F, 0x3B, 0x73))
+set_run_font(r, "黑体", 22, bold=True, color=RGBColor(0, 0, 0))
 p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p.add_run("模 块 设 计 说 明 书")
-set_run_font(r, "黑体", 22, bold=True, color=RGBColor(0x1F, 0x3B, 0x73))
+set_run_font(r, "黑体", 22, bold=True, color=RGBColor(0, 0, 0))
 for _ in range(2):
     doc.add_paragraph()
 meta = [
@@ -326,6 +326,16 @@ add_figure("12_时序图_操作日志记录与查询.png", "图 3-11  操作审�
 for b in [
     "账号权限域写 module=SYS（员工/角色/审批），HR 二期写 module=HR（排班/考勤/请假/证照/档案）。",
     "审计降级：写入失败仅记 error 日志，不影响主业务；clientIp 缺省时从 X-Forwarded-For 等请求头解析。",
+]:
+    bullet(b)
+
+heading("3.12 请假申请与审批同步（泳道图）", 2)
+para("本图按跨角色泳道展示请假的完整链路：员工提交 → 请假服务校验并落待审单 → 审批服务按额度自动通过或由指定审批人裁决 → 定时任务 syncApproval 回写请假状态并扣减余额。严格对应 LeaveServiceImpl.submit、ApprovalServiceImpl.decide、LeaveServiceImpl.syncApproval 三个代码入口。")
+add_figure("13_泳道图_请假申请与审批同步.png", "图 3-12  请假申请与审批同步泳道图", 16.0)
+for b in [
+    "提交校验：员工存在（COMMON_404）、请假类型合法（COMMON_400）、起止时间合法且时长>0（COMMON_400）、年假余额充足（HR_004）、与已发布/锁定排班不冲突（HR_005）。",
+    "审批：申请金额在额度内由 ApprovalServiceImpl.submit 直接置通过；超额时按指定审批人裁决，驳回必须填写意见（APR_002/APR_003），条件 UPDATE 保证幂等。",
+    "回写：LeaveApprovalSyncJob 每 5 分钟执行 syncApproval（每批 200 条）；通过则 status 0→1 并扣减假期余额，驳回则 0→2；待审请假单可撤销为 3。",
 ]:
     bullet(b)
 

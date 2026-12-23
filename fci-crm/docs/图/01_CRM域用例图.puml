@@ -1,0 +1,49 @@
+@startuml
+' fci-crm 会员经营与促销域 用例图（依据 controller/service 真实能力）
+skinparam defaultFontName "Microsoft YaHei"
+skinparam packageStyle rectangle
+left to right direction
+
+actor "运营/会员管理员" as Admin
+actor "门店收银员/客服" as Cashier
+actor "会员(小程序)" as Member
+actor "其他微服务\n(fci-oms / fci-store)" as Svc
+
+rectangle "fci-crm 会员经营与促销域" {
+  usecase "会员档案管理\n(注册/查询/更新/注销)" as UC1
+  usecase "积分调整与流水查询" as UC2
+  usecase "储值充值/支付/退款" as UC3
+  usecase "优惠券模板管理" as UC4
+  usecase "批量发券" as UC5
+  usecase "券核销(校验/确认/退券)" as UC6
+  usecase "标签管理与会员打标" as UC7
+  usecase "人群圈选/规模预览" as UC8
+  usecase "RFM标签刷新" as UC9
+  usecase "触达任务(创建/启动/结束/统计)" as UC10
+  usecase "行为事件采集/查询/数据集导出" as UC11
+  usecase "行为授权/撤回(匿名化)" as UC12
+  usecase "内部接口:会员快照/积分记账/券核销" as UC13
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
+Admin --> UC7
+Admin --> UC8
+Admin --> UC9
+Admin --> UC10
+Cashier --> UC1
+Cashier --> UC2
+Cashier --> UC6
+Member --> UC3
+Member --> UC6
+Member --> UC11
+Member --> UC12
+Svc --> UC13
+
+UC5 ..> UC6 : <<include>>
+UC10 ..> UC5 : <<include>> 随任务发券
+UC10 ..> UC8 : <<include>>
+@enduml

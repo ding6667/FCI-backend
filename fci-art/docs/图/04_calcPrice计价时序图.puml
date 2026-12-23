@@ -1,0 +1,42 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+autonumber
+participant "调用方\n(OMS/POS/InnerArt)" as Caller
+participant "PricePlanServiceImpl" as S
+database "SkuRepository" as SR
+database "ProductRepository" as PR
+database "PricePlanRepository" as PPR
+
+title 商品计价 calcPrice(skuId, storeId, qty, memberId)
+
+Caller -> S : calcPrice(skuId, storeId, qty, memberId)
+S -> SR : findById(skuId)
+alt SKU 不存在
+  S --> Caller : 抛 COMMON_404
+end
+S -> S : unitPrice=originPrice=sku.price\ndiscountType=0 ; sellable=(sku.status==2)
+S -> PR : findById(sku.productId)
+alt sellable 且 商品非销售中
+  S -> S : sellable=false
+end
+alt !sellable
+  S --> Caller : 抛 ART_008 商品/SKU不可售
+end
+S -> PPR : 查生效方案(skuId, storeIds=[sid,0], now)
+S -> S : filter status=1生效\nfilter(非会员价 或 memberId!=null)\nfilter(sid==store 或 store==0)\nsort priority 升序
+alt 命中候选方案
+  S -> S : 取 priority 最小一条\ndiscountType=priceType, pricePlanId, promoId
+else memberId!=null 且 sku.memberPrice 非空
+  S -> S : unitPrice=memberPrice, discountType=2 会员价
+else 无命中
+  S -> S : 保持标准售价(兜底)
+end
+note right of S
+  TODO(CRM 会员域)：memberId 非空但无会员价
+  方案时按会员等级折扣率折算(BR-05) 未实现；
+  TODO(STK 库存域)：临期折价批次余量/效期校验未实现；
+  形参 qty 仅接收，calcPrice 不计算行金额。
+end note
+S --> Caller : PriceCalcResultVO\n(unitPrice/originPrice/discountType/\npricePlanId/promoId/sellable)
+@enduml

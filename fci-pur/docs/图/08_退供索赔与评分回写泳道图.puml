@@ -1,0 +1,43 @@
+@startuml 08_退供索赔与评分回写泳道图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 退供索赔与供应商评分回写（ReturnClaimServiceImpl.create / confirm，SCM-007）
+
+|采购/验收人员|
+start
+:创建退供索赔单 create(ReturnClaimCreateCmd);
+
+|系统(fci-pur)|
+if (Idempotency-Key 已存在?) then (是)
+  :返回既有退供单;
+  stop
+else (否)
+endif
+:校验供应商存在(不存在→COMMON_404);
+:totalAmount = 扣款金额 + 索赔金额;
+:保存 TReturnClaim(status=0 待确认);
+
+|财务/复核人|
+:确认退供 confirm(returnNo);
+
+|系统(fci-pur)|
+:按 returnNo 查退供单(不存在→COMMON_404);
+if (状态 ≠ 0?) then (是)
+  :抛 COMMON_409 仅待确认可确认;
+  stop
+else (否)
+endif
+:scoreDelta = min(10.00, totalAmount / 100);
+:读取供应商当前评分(缺省 100);
+:updated = clamp(base − scoreDelta, 0, 100);
+
+|供应商档案|
+:写回 t_supplier.cooperation_score = updated;
+
+|系统(fci-pur)|
+:退供单 scoreDelta=delta, status=1 已确认;
+:保存并返回退供单详情;
+stop
+@enduml

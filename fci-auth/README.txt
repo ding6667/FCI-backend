@@ -1,0 +1,11 @@
+﻿fci-auth（登录鉴权与会话服务）
+负责人：丁宇轩
+
+一、本模块对外提供的 Feign 接口
+无
+
+二、其他模块为本模块提供的 Feign 接口
+1. 来源 fci-employee；接口类 RemoteEmployeeService；使用 loadUser(account)；用途：登录时按账号装载身份、状态、角色与权限快照
+
+三、说明
+- 本模块不对外提供业务 Feign 接口；登录/刷新/注销以 REST 提供。

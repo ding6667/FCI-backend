@@ -1,0 +1,59 @@
+@startuml
+' 拣货复秤与缺货替换活动图 —— 对照 PickTaskServiceImpl#submit / confirmDiff / reportShortage / substitute
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+start
+:submit(taskNo, PickSubmitCmd);
+if (任务状态 = 1-拣货中?) then (否)
+  :抛 OMS_005;
+  stop
+endif
+:逐行计算复秤差额\nrefundTotal/absorbedTotal/maxDeviation;
+note right
+  散称金额=净重×2×单价
+  差额<0 计入应退，>0 计入少收(不补)
+end note
+
+if (存在缺货行?) then (是)
+  :置 shortageFlag=1\nshortageJson, status=4-缺货挂起;
+  note right: BR-29 等待等价替换
+  stop
+endif
+
+if (maxDeviation > 10%?) then (是)
+  if (approvalId 为空?) then (是)
+    :degradeManualReweigh 降级记录\nstatus=2-待顾客确认;
+    note right: STORE manualReweigh 不可达
+    stop
+  else (否)
+    :applyReweigh 多退少不补;
+    :finishPick status=3-已复核;
+    stop
+  endif
+else (否)
+endif
+
+:applyReweigh 回写行实付/重量;
+if (refundTotal > 0?) then (是)
+  :调 FIN refund 原路退差额;
+  note right: 失败降级记录待补偿
+endif
+if (maxDeviation > 5%?) then (是)
+  :status=2-待顾客确认;
+  note right: BR-19 超5%须顾客确认
+  stop
+endif
+:finishPick status=3-已复核\n订单→4-配送中/5-待自提;
+stop
+
+partition "confirmDiff / reportShortage / substitute (状态约束)" {
+  start
+  :confirmDiff(2→3 finishPick);
+  :reportShortage(1/4→4 记 shortageJson);
+  :substitute(仅4-缺货挂起);
+  :逐行 diff>0 登记补收 SUBCHARGE\n<0 调FIN refund(降级) =0 无差额;
+  :全部缺货行已替换? 是→finishPick 否→保持4;
+  stop
+}
+@enduml

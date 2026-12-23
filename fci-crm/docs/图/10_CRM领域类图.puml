@@ -1,0 +1,138 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title fci-crm 领域类图（实体 + Service 接口 + Mapper 关系）
+skinparam classAttributeIconSize 0
+
+package "entity（crm_* 前缀 13 张 + t_trade_event_consume）" {
+  class Member {
+    Long id
+    String memberNo
+    String phone
+    String levelCode
+    Integer pointsBalance
+    Integer pointsTotal
+    Integer growthValue
+    Integer creditScore
+    Integer status
+  }
+  class MemberLevelConfig {
+    String levelCode
+    String levelName
+    BigDecimal discountRate
+    Integer thresholdGrowth
+    BigDecimal pointsRate
+    Integer status
+  }
+  class PointsRecord {
+    Long memberId
+    Integer changeType
+    Integer pointsChange
+    Integer beforeBalance
+    Integer afterBalance
+    String source
+    String refNo
+  }
+  class MemberBalance {
+    Long memberId
+    BigDecimal balance
+    BigDecimal totalRecharge
+    Integer version
+    Integer status
+  }
+  class MemberBalanceRecord {
+    Long memberId
+    Integer changeType
+    BigDecimal amount
+    String refNo
+  }
+  class Coupon {
+    Long id
+    Integer couponType
+    BigDecimal thresholdAmount
+    Integer totalNum
+    Integer issuedNum
+    Integer usedNum
+    Integer perMemberLimit
+    Integer status
+  }
+  class MemberCoupon {
+    Long memberId
+    Long couponId
+    String couponCode
+    LocalDateTime validTo
+    Integer status
+  }
+  class Tag {
+    String tagCode
+    String tagName
+    String tagType
+    Integer status
+  }
+  class MemberTag {
+    Long memberId
+    Long tagId
+    String tagValue
+    LocalDate calcDate
+  }
+  class OutreachTask {
+    String taskNo
+    String crowdType
+    Long tagId
+    Long couponId
+    Integer status
+  }
+  class OutreachReceipt {
+    Long taskId
+    Long memberId
+    Integer sendStatus
+    String convertOrderNo
+  }
+  class BehaviorEvent {
+    String eventType
+    Long memberId
+    String idempotentKey
+    Integer anonymized
+  }
+  class BehaviorConsent {
+    Long memberId
+    Integer consentStatus
+  }
+  class TradeEventConsume {
+    String eventId
+    String consumer
+    Integer consumeStatus
+    Integer retryCount
+  }
+}
+
+Member "1" --> "0..*" PointsRecord
+Member "1" --> "0..1" MemberBalance
+Member "1" --> "0..*" MemberBalanceRecord
+Member "1" --> "0..*" MemberCoupon
+Member "1" --> "0..*" MemberTag
+Member "1" --> "0..*" BehaviorEvent
+Member "1" --> "0..*" BehaviorConsent
+Member "0..*" --> "1" MemberLevelConfig : levelCode
+Coupon "1" --> "0..*" MemberCoupon
+Tag "1" --> "0..*" MemberTag
+OutreachTask "1" --> "0..*" OutreachReceipt
+OutreachTask "0..*" --> "0..1" Tag
+OutreachTask "0..*" --> "0..1" Coupon
+
+package "service 接口" {
+  interface MemberService
+  interface MemberBalanceService
+  interface CouponService
+  interface MarketingService
+  interface BehaviorEventService
+}
+MemberService ..> Member
+MemberService ..> PointsRecord
+MemberBalanceService ..> MemberBalance
+MemberBalanceService ..> MemberBalanceRecord
+CouponService ..> Coupon
+CouponService ..> MemberCoupon
+MarketingService ..> Tag
+MarketingService ..> OutreachTask
+BehaviorEventService ..> BehaviorEvent
+@enduml

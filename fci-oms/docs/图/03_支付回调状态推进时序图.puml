@@ -1,0 +1,50 @@
+@startuml
+' 支付回调与状态推进时序图 —— 对照 InnerOrderController + OrderServiceImpl#notifyPaid
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+autonumber
+participant "fci-fin" as FIN
+participant "InnerOrderController" as C
+participant "OrderServiceImpl" as S
+participant "OrderRepository" as R
+participant "PickTaskRepository" as P
+participant "TradeEventPublisher\n(Outbox→MQ)" as MQ
+participant "CrmRemoteClient" as CRM
+
+FIN -> C : GET /inner/order/pay-info?orderId
+C -> S : requireOrder(orderId)
+S --> C : TOrder
+C --> FIN : OrderPayInfoVO(receivableAmount/status...)
+
+FIN -> C : POST /inner/order/paid?orderId&payNo&amount
+C -> S : notifyPaid(orderId, payNo, amount)
+S -> R : findById(orderId)
+alt 状态非 0-待支付
+  alt 已是 2-待拣货 或 5-待自提
+    S --> C : 幂等直接返回
+  else 其他状态
+    S --> C : 抛 OMS_002 状态不允许
+  end
+end
+alt amount != receivableAmount
+  S --> C : 抛 OMS_004 支付金额不符
+end
+
+S -> S : toStatus = 自提(5)? 5 : 2
+S -> R : casPay(0→toStatus, payStatus=已支付)
+alt updated==0
+  S --> C : 抛 OMS_002 状态已变化
+end
+alt 自提单
+  S -> R : setPickupCode + save
+else 配送单
+  S -> P : createPickTask(status=待拣)
+end
+S -> R : appendLog(PAY_SUCCESS)
+S -> MQ : publishPaidEvent → ORDER_PAID
+note right: 写 t_trade_outbox，事务后发 MQ\n库存扣减/积分发放由下游消费事件完成，本方法不直接调用
+S -> CRM : confirmCouponByInstance(memberCouponId, orderId)
+note right: try-catch 降级，券确认失败不影响已支付
+S --> C : ok
+C --> FIN : ApiResult<Void>
+@enduml

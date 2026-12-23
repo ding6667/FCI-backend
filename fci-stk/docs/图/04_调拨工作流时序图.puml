@@ -1,0 +1,84 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceParticipantBorderColor #333333
+skinparam sequenceParticipantBackgroundColor #EDEDED
+skinparam sequenceArrowColor #333333
+skinparam sequenceLifeLineBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+autonumber
+
+participant "门店店长/仓管" as U
+participant "StockContractController\n/contract/transfers" as C
+participant "TransferWorkflowServiceImpl" as S
+participant "RemoteStoreService\nfci-store" as STORE
+participant "RemoteEmployeeService\nfci-employee" as EMP
+participant "BatchRepository" as BR
+participant "InventoryQtyAdjuster" as ADJ
+participant "WasteRecordRepository" as WR
+
+U -> C : POST /contract/transfers applyTransfer
+C -> S : applyTransfer(cmd)
+S -> S : applyEmpId=OperatorContext (null→COMMON_401)
+S -> STORE : brief(fromStoreId) / brief(toStoreId)
+alt 门店不存在
+  S --> C : TRF_004 调拨门店不存在
+end
+loop 每条申请明细
+  alt batch.available < applyQty
+    S --> C : TRF_001 可调量不足
+  end
+  alt deadline 早于 batch.expireDate
+    S --> C : TRF_002 效期不允许调拨
+  end
+end
+S -> S : 建单 status=1 审批中(approvalId=null)
+U -> C : POST /transfers/{no}/approve
+C -> S : approve(no,approverEmpId,pass)
+alt 状态≠1
+  S --> C : COMMON_409
+end
+opt pass==true
+  S -> EMP : checkApproved(approvalId)
+  note right : approvalId 恒为空→返回 null→降级仅状态机
+end
+S -> S : status= pass?2待出库 :7已驳回
+U -> C : POST /transfers/{no}/ship
+C -> S : ship(no)
+alt 状态≠2
+  S --> C : TRF_004 状态不允许出库
+end
+loop 每条明细
+  S -> BR : 调出 batch.available-=applyQty
+  S -> ADJ : 调出店 shelf-=outQty
+  S -> ADJ : 调入店 inTransit+=outQty
+end
+S -> S : status=3 在途 / totalOutQty
+U -> C : POST /transfers/{no}/receive
+C -> S : receive(no,receivedQty,remark)
+alt 状态≠3
+  S --> C : COMMON_409
+end
+alt actual > expected(totalOutQty)
+  S --> C : TRF_005 实收超过实发
+end
+S -> BR : 同批次号跨店 新建或累加 targetBatch
+S -> ADJ : 调入店 shelf+=actual / inTransit-=actual
+S -> S : status= diff>0?5差异处理中 :4已入库
+U -> C : POST /transfers/{no}/diff
+C -> S : handleDiff(no,handleType,reason)
+alt 状态≠5
+  S --> C : TRF_006 当前状态不允许差异处理
+end
+alt diff>0 短少
+  S -> WR : 记报损明细 waste_type=4 运损
+  S -> ADJ : 调入店 inTransit-=diff
+else diff<0 盘盈
+  S -> ADJ : 调入店 shelf+=|diff|
+end
+S -> S : status=6 已关闭
+@enduml

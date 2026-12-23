@@ -1,0 +1,27 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+hide empty description
+
+title 商品SPU / SKU 四态状态机（ArtConstants：0草稿 1在库 2销售中 3已下架）
+
+state "0 草稿\nSTATUS_DRAFT" as Draft
+state "1 在库\nSTATUS_IN_STOCK" as InStock
+state "2 销售中\nSTATUS_ON_SALE" as OnSale
+state "3 已下架\nSTATUS_OFF_SHELF" as OffShelf
+
+[*] --> Draft : ProductServiceImpl.save()\nstatus 缺省 = 0 草稿
+Draft --> InStock : ProductServiceImpl.onStock()\n仅草稿可入库
+InStock --> OnSale : ProductServiceImpl.onShelf()\n在库/已下架可上架
+OffShelf --> OnSale : ProductServiceImpl.onShelf()\n已下架可重新上架
+OnSale --> OffShelf : ProductServiceImpl.offShelf()\n仅销售中可下架
+
+note right of OnSale
+  SKU 侧独立流转（SkuServiceImpl）：
+  onShelf 额外要求所属商品 status=2 销售中，
+  且 SKU 自身 status ∈ {1 在库, 3 已下架}；
+  offShelf 仅允许 status=2 销售中。
+  任何不满足前置的状态迁移均抛 ART_004。
+  （代码无「待上架」态，录入即落 0-草稿，入库才进 1-在库）
+end note
+@enduml

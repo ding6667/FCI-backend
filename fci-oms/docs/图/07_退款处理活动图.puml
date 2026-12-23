@@ -1,0 +1,49 @@
+@startuml
+' 退款处理活动图 —— 对照 RefundServiceImpl#apply / finish
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+start
+:apply(RefundApplyCmd);
+:查售后工单;
+if (工单状态 = 4-已驳回 或 5-已关闭?) then (是)
+  :抛 OMS_008 不可发起退款;
+  stop
+endif
+:计算 idempotentKey =\nsha256(orderId:lineSeq|ALL:ticketId);
+if (已存在同幂等键退款单?) then (是)
+  :抛 OMS_009 重复退款;
+  stop
+endif
+:写 oms_refund_record(status=0-已发起);
+:汇总本单退款额;
+if (累计退款 >= 实收?) then (是)
+  :订单 payStatus=4-已全额退款;
+else (否)
+  :订单 payStatus=3-部分退款;
+endif
+if (lineSeq 非空?) then (是)
+  :回写明细行 returnQty/returnAmount\nsubStatus=2;
+endif
+:本地链路闭环;
+note right
+  TODO(FIN) refund_channel=1 原路退回未实现
+  TODO(CRM) 转补偿券/退券 BR-22、扣积分 BR-31 未实现
+end note
+:返回 refundNo;
+stop
+
+partition "finish 退款结果回写(平台回调/人工登记)" {
+  start
+  :requireRefund(refundNo);
+  if (refundStatus = 1-已成功?) then (是)
+    :抛 OMS_009 已成功不可重复回写;
+    stop
+  endif
+  :写 refundStatus/platformRefundNo/failReason;
+  if (refundStatus = 1-成功?) then (是)
+    :记 finishTime;
+  endif
+  stop
+}
+@enduml

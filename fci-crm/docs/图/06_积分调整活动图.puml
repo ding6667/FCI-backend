@@ -1,0 +1,40 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 积分调整活动图（MemberServiceImpl.changePoints 分支）
+start
+:加载会员 requireMember;
+if (会员存在?) then (否)
+  :抛 MBR_001 会员不存在;
+  stop
+endif
+if (status == 1 正常?) then (否)
+  :抛 MBR_005 冻结或注销;
+  stop
+endif
+if (pointsChange 为 null 或 0?) then (是)
+  :抛 MBR_003 变动为0;
+  stop
+endif
+:查重 (memberId+source+changeType+refNo);
+if (命中重复流水?) then (是)
+  :返回已有流水（幂等）;
+  stop
+endif
+:before=余额; after=before+change;
+if (after < 0?) then (是)
+  :抛 MBR_003 积分余额不足;
+  stop
+endif
+:插入 PointsRecord 流水;
+if (changeType==1 消费获积 且 >0?) then (是)
+  :growth+=change; total+=change;
+endif
+:resolveLevelCode 升级不降级;
+:CAS 更新 Member WHERE pointsBalance=before;
+if (更新行数==0?) then (是)
+  :抛 MBR_003 并发变更;
+  stop
+endif
+:返回 PointsRecordVO;
+stop
+@enduml

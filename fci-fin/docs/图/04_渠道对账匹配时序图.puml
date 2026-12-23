@@ -1,0 +1,53 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceParticipantBorderColor #333333
+skinparam sequenceParticipantBackgroundColor #EDEDED
+skinparam sequenceArrowColor #333333
+skinparam sequenceLifeLineBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+autonumber
+
+participant "财务 / 定时任务" as FIN
+participant "ReconciliationController" as C
+participant "ReconciliationServiceImpl" as S
+participant "ReconciliationMapper\nfin_reconciliation" as RM
+participant "PaymentMapper\nfin_payment" as PM
+
+FIN -> C : POST /reconciliations/import (ReconImportCmd)
+C -> S : importPlatformBill(cmd)
+loop 每条平台账单行 lineNo++
+  S -> RM : count(reconNo = RE+日期+渠道+行号)
+  alt 已存在
+    S -> S : continue（幂等跳过，未抛 REC_001）
+  else 不存在
+    S -> RM : insert(match_status=0 待匹配, platform_amount, system_amount=0)
+  end
+end
+S --> C : imported 行数
+FIN -> C : POST /reconciliations/auto-match?reconDate&channel
+C -> S : autoMatch(reconDate, channel)
+S -> RM : 查 match_status=0 待匹配行
+loop 逐条 PENDING（单条异常不影响整批）
+  S -> S : matchOne(id)
+  S -> PM : findPayment(platform_trade_no / orderNo 作为 payNo)
+  alt 系统无对应流水
+    S -> RM : 置 PLATFORM_ONLY(2)，diff=platformAmount，写 poolEnterTime
+  else 金额或时间窗不满足
+    S -> RM : 置 AMOUNT_DIFF(4) 或 PLATFORM_ONLY(2)
+  else 三要素命中
+    S -> RM : 置 MATCHED(1)，systemAmount，method=ORDER_NO_AMOUNT_TIME，window=30
+    S -> PM : payment.recon_status=1 已平
+  end
+end
+S --> C : MatchSummaryVO(total/matched/platformOnly/amountDiff/pendingPoolCount)
+FIN -> C : POST /reconciliations/{id}/mark-diff (MarkDiffCmd)
+C -> S : markDiff(id, cmd, OperatorContext.currentEmpId())
+S -> S : postAdjustment 按 diffType 补记 payment/refund（幂等键 RECON:reconNo:PAY/REFUND）
+S -> RM : 置 match_status=diffType，idempotentFlag=1，resolveTime，handlerEmpId，remark
+S --> C : ReconVO
+@enduml

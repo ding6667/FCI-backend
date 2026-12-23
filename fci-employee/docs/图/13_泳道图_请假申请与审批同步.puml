@@ -1,0 +1,60 @@
+@startuml 13_泳道图_请假申请与审批同步
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+skinparam shadowing false
+
+title 请假申请、审批裁决与结果同步（LeaveServiceImpl.submit / ApprovalServiceImpl.decide / LeaveServiceImpl.syncApproval）
+
+|申请员工|
+start
+:提交请假（LeaveController POST /leaves）\nLeaveSubmitCmd：employeeId、leaveType、\nstartTime、endTime、reason、attachment;
+
+|fci-employee 请假服务|
+:校验员工存在（COMMON_404）;
+:校验请假类型合法（COMMON_400）;
+:校验起止时间 start<end、时长>0（COMMON_400）;
+if (请假类型 = ANNUAL？) then (是)
+  :校验年度假期余额\n不足抛 HR_004;
+else (否)
+endif
+:校验已发布/已锁定排班冲突\n冲突抛 HR_005;
+:保存 LeaveRequest（status=0 待审）;
+:生成请假单号 LVyyyyMMdd+id;
+:ApprovalService.submit(bizType=LEAVE, bizId, bizNo, snapshot);
+
+|fci-employee 审批服务|
+if (申请金额在申请人审批额度内？) then (是)
+  :审批单自动通过\napproveResult=1（PASS）;
+else (否)
+  |审批人（店长/上级）|
+  :按 approvalNo 裁决 decide\n（PASS 或 REJECT，驳回必填意见）;
+  |fci-employee 审批服务|
+  :校验裁决人为指定审批人且在职\n额度足够（APR_002/APR_003）;
+  :条件更新 approve_result=通过/驳回\n写审批时间、意见与操作日志;
+endif
+
+|fci-employee 定时任务|
+:LeaveApprovalSyncJob 每 5 分钟\n执行 syncApproval（每批 200 条）;
+:checkApproved(LEAVE, leaveId);
+if (审批已通过？) then (是)
+  |fci-employee 请假服务|
+  :待审 → 已批准（status=1）\n扣减假期余额、写 LEAVE_SYNC 审计;
+else (否)
+  if (审批已驳回？) then (是)
+    |fci-employee 请假服务|
+    :待审 → 已驳回（status=2）\n写 LEAVE_SYNC 审计;
+  else (否)
+    |fci-employee 请假服务|
+    :保持待审，等待下一轮同步;
+  endif
+endif
+
+|申请员工|
+:查询请假结果;
+if (单据仍待审？) then (是)
+  :可撤销 cancel（status 0→3 已撤销）;
+else (否)
+endif
+stop
+
+@enduml

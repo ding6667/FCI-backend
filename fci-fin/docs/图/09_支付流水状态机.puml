@@ -1,0 +1,42 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam stateBorderColor #333333
+skinparam stateBackgroundColor #EDEDED
+skinparam arrowColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+hide empty description
+
+state "0-待支付" as P0
+state "1-支付中" as P1
+state "2-支付成功" as P2
+state "3-支付失败" as P3
+state "4-部分退款" as P4
+state "5-全额退款" as P5
+
+[*] --> P1 : createPayment 平台渠道
+[*] --> P2 : createPayment 现金/余额/离线POS 即时成功
+P1 --> P2 : 回调成功且金额一致
+P1 --> P3 : 回调 tradeStatus≠SUCCESS
+P2 --> P4 : refund 累计 < pay_amount
+P2 --> P5 : refund 累计 = pay_amount
+P4 --> P4 : refund 继续部分退
+P4 --> P5 : refund 累计 = pay_amount
+P0 --> P1 : （仅出现在幂等查重条件）
+P2 --> [*]
+P3 --> [*]
+P5 --> [*]
+
+note bottom of P0
+  代码 createPayment 不写入 0-待支付初始态；
+  0 仅作为幂等查重与回调状态机 Where 条件出现。
+end note
+note bottom of P2
+  资金流水只增不改；退款只累加 refund_amount
+  并转 4/5 态，绝不新增负数流水。
+end note
+@enduml

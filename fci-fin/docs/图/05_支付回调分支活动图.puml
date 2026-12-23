@@ -1,0 +1,50 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activityBorderColor #333333
+skinparam activityBackgroundColor #EDEDED
+skinparam activityDiamondBackgroundColor #F5F5F5
+skinparam activityDiamondBorderColor #333333
+skinparam arrowColor #333333
+
+start
+:handleCallback(PayCallbackCmd);
+if (sign 为空?) then (是)
+  :抛 PAY_003 签名校验失败;
+  stop
+endif
+:计算 idempotentKey = channel:platformTradeNo;
+if (已存在同键流水?) then (是)
+  :直接返回 true（幂等，不重复记账）;
+  stop
+endif
+:按 outTradeNo = payNo 查询支付流水;
+if (无支付记录?) then (是)
+  :抛 PAY_006 无支付记录;
+  stop
+endif
+if (amount ≠ pay_amount?) then (是)
+  :落 callbackJson，标记 recon_status=2 差异;
+  :抛 PAY_001 支付金额不符;
+  stop
+endif
+if (tradeStatus = SUCCESS?) then (否)
+  :条件更新 WAIT/PAYING → FAILED（落报文）;
+  stop
+endif
+:条件更新 status∈{0,1,2} → SUCCESS;
+:net_amount = pay_amount − fee；写 idempotentKey；recon_status=0;
+if (更新行数 > 0?) then (是)
+  :notifyOrderPaid 调 fci-oms notifyPaid;
+  if (OMS 调用失败?) then (是)
+    :标记 recon_status=2 差异（不回滚本地成功）;
+  endif
+  :返回 true;
+else (否)
+  :返回 false（状态已终态未更新）;
+endif
+stop
+@enduml

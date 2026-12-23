@@ -1,0 +1,47 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceParticipantBorderColor #333333
+skinparam sequenceParticipantBackgroundColor #EDEDED
+skinparam sequenceArrowColor #333333
+skinparam sequenceLifeLineBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+autonumber
+
+participant "调用方\n收银端 / fci-oms" as CALLER
+participant "PaymentController\n/payments" as C
+participant "PaymentServiceImpl" as S
+participant "RemoteOrderServiceClient\n→ fci-oms" as OMS
+participant "PaymentMapper\nfin_payment" as M
+
+CALLER -> C : POST /payments (PayCreateCmd)
+C -> S : createPayment(cmd)
+S -> S : storeId = cmd.storeId ?: OperatorContext.currentStoreId()
+alt storeId 为空
+  S --> C : BizException PAY_001 收款门店不能为空
+end
+S -> OMS : payInfo(orderId)
+alt 远程异常 或 返回 null
+  S -> S : 告警降级，仅本地校验（不阻断收款）
+else receivableAmount ≠ payAmount
+  S --> C : BizException PAY_001 支付金额不符
+end
+S -> M : selectOne(orderId+payChannel+payAmount, status∈{0,1,2})
+alt 命中已有流水（幂等）
+  M --> S : duplicated
+  S --> C : toCreateVO(duplicated) 返回已有 payNo
+end
+S -> S : payNo=P+时间戳；判断渠道是否离线即时
+alt 渠道∈{现金1,会员余额6,离线POS7}
+  S -> S : payStatus=2 成功，callbackTime=now
+else 平台渠道(微信/支付宝/银联/平台代收)
+  S -> S : payStatus=1 支付中（预下单为 TODO 演示串）
+end
+S -> M : insert(payment)
+S --> C : PayCreateVO(payNo, payStatus, platformParams, expireTime)
+C --> CALLER : ApiResult.ok(vo)
+@enduml

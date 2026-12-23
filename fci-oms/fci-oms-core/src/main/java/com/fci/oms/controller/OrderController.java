@@ -47,12 +47,12 @@ public class OrderController {
 
 	@GetMapping
 	@PreAuthorize("hasAuthority('oms:order:view')")
-	@Operation(summary = "订单分页（memberId/storeId/status 任一过滤）")
+	@Operation(summary = "订单分页（memberId/storeId/status 任一过滤，不传则查全部）")
 	public ApiResult<PageResult<OrderVO>> list(
-			@Parameter(description = "会员ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long memberId,
-			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false, defaultValue = "1") Long storeId,
+			@Parameter(description = "会员ID", example = "1") @RequestParam(required = false) Long memberId,
+			@Parameter(description = "门店ID", example = "1") @RequestParam(required = false) Long storeId,
 			@Parameter(description = "订单状态：0-待支付 1-已支付 2-待拣货 3-拣货中 4-配送中 5-待自提 6-已完成 7-已取消 8-售后中",
-					example = "1") @RequestParam(required = false, defaultValue = "1") Integer status,
+					example = "1") @RequestParam(required = false) Integer status,
 			@Parameter(description = "页码", example = "1") @RequestParam(required = false, defaultValue = "1") int page,
 			@Parameter(description = "每页条数", example = "10") @RequestParam(required = false, defaultValue = "10") int size) {
 		Page<OrderVO> data = orderService.list(memberId, storeId, status == null ? null : status.byteValue(), page - 1, size);

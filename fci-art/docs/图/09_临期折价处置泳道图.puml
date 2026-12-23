@@ -1,0 +1,36 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+title 临期折价处置泳道图（跨 fci-art / fci-employee / fci-stk）
+
+|门店运营|
+start
+:提交临期折价(batchId, rate, 审批单);
+
+|fci-art 定价域|
+:校验 batchId 与 rate\n(非法 -> COMMON_400 拒绝);
+:解析审批(approvalId 优先, 否则 approvalNo);
+
+|fci-employee 审批域|
+:checkApproved / getApprovalByNo\n(显式未通过 -> APR_001 拒绝; 不可达 -> 降级放行);
+
+|fci-art 定价域|
+:取批次模板价格方案\n(空 -> ART_007 拒绝);
+:折后价 = roundAmount(price * rate);
+if (折后价 >= 成本保护线?) then (否)
+  :抛 ART_006, 改走报损(BR-14);
+  |门店运营|
+  :折价被拒;
+  stop
+else (是)
+  |fci-art 定价域|
+  :写入/更新 price_type=4 价格方案;
+endif
+
+|fci-stk 库存域|
+:批次 status -> 2-折价中\n(TODO 未实现, 当前跨域降级不写);
+
+|门店运营|
+:折价完成;
+stop
+@enduml

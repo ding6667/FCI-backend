@@ -1,0 +1,53 @@
+@startuml 05_询价比价定标活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 询价比价定标（InquiryServiceImpl.create / addQuote / award，SCM-002）
+
+start
+partition "创建询价单 create" {
+  :录入 storeId、skuId、purchaseQty、expectArriveDate;
+  if (Idempotency-Key 已存在?) then (是)
+    :返回既有询价单;
+    stop
+  else (否)
+  endif
+  :保存 TInquiry(status=0 询价中);
+}
+
+partition "登记报价 addQuote" {
+  :addQuote(inquiryNo, cmd);
+  if (询价单状态 ≠ 0?) then (是)
+    :抛 COMMON_409 已定标/已取消;
+    stop
+  else (否)
+  endif
+  :按 (inquiryId, supplierId) 查报价\n存在则覆盖更新，否则新建;
+  :保存 TInquiryQuote(selected=0);
+}
+
+partition "定标 award" {
+  :award(inquiryNo);
+  if (状态 ≠ 0?) then (是)
+    :抛 COMMON_409 状态不允许定标;
+    stop
+  else (否)
+  endif
+  if (无任何报价?) then (是)
+    :抛 COMMON_400 无法定标;
+    stop
+  else (否)
+  endif
+  :求 minPrice、maxCredit(账期)、minLead(时效);
+  :逐报价评分：
+   priceScore = minPrice/本价×100
+   creditScore = 本账期/maxCredit×100
+   leadScore = minLead/本时效×100
+   score = 0.60·price + 0.25·credit + 0.15·lead;
+  :取 score 最高者为 best，best.selected=1，其余 selected=0;
+  :inquiry.status=1 已定标，selectedSupplierId=best.supplierId;
+  :返回询价详情(报价按 score 倒序);
+}
+stop
+@enduml

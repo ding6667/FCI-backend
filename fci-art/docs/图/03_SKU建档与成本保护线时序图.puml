@@ -1,0 +1,46 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+autonumber
+actor "商品运营" as U
+participant "SkuController" as C
+participant "SkuServiceImpl" as S
+database "ProductRepository" as PR
+database "CategoryRepository" as CR
+database "SkuRepository" as SR
+
+title SKU 建档与 BR-14 成本保护线（SkuServiceImpl.save）
+
+U -> C : POST /skus  (SkuSaveCmd)
+C -> S : save(cmd)
+S -> PR : findById(cmd.productId)
+alt 商品不存在
+  S --> U : 抛 COMMON_404 商品不存在
+end
+opt skuCode 为空
+  S -> CR : findById(product.categoryId)
+  S -> S : 生成编码 FRUIT+品类码-商品ID-序号
+end
+S -> SR : findBySkuCode(code)
+alt 编码被他人占用
+  S --> U : 抛 ART_005 SKU编码已存在
+end
+opt barcode 非空
+  S -> SR : findByBarcode(barcode)
+  alt 条码被他人占用
+    S --> U : 抛 ART_005 条码已存在
+  end
+end
+S -> S : 比较 price 与 costPrice
+alt 标准售价 < 成本价
+  S --> U : 抛 ART_006 成本保护线
+end
+opt memberPrice 非空
+  alt 会员价 < 成本价
+    S --> U : 抛 ART_006 会员价低于成本
+  end
+end
+S -> SR : save(sku)  (默认 status=0 草稿)
+S --> C : skuId
+C --> U : ApiResult.ok(id)
+@enduml

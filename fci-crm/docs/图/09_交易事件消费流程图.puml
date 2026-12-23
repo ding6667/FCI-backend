@@ -1,0 +1,32 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 交易事件消费流程（OrderTradeListener / TradeEventConsumeService）
+start
+:接收 MQ 事件\norder.paid / order.cancelled;
+:查幂等 (eventId + consumer);
+if (已 SUCCESS?) then (是)
+  :跳过 ALREADY_CONSUMED;
+  :basicAck;
+  stop
+endif
+:插入/更新 consume 记录 status=0 处理中;
+if (paid?) then (是)
+  :有 memberCouponCode → confirmUse 核券;
+  :memberId>0 且 amount>0 → changePoints 加积分\n(source=ORDER, refNo=orderNo);
+else (否 cancelled)
+  :有 memberCouponCode → rollback 退券\n(fullRefund=true);
+endif
+:更新 consume 记录 status=1 成功;
+:basicAck;
+stop
+
+partition 异常处理 {
+  :捕获异常;
+  :recordFailure (REQUIRES_NEW) retry+1;
+  if (retry >= 3?) then (是)
+    :basicNack requeue=false → 进死信 DLQ;
+  else (否)
+    :basicNack requeue=true 重新入队;
+  endif
+}
+@enduml

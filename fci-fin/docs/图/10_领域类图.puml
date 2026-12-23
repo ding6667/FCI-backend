@@ -1,0 +1,141 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #F2F2F2
+skinparam classFontColor #000000
+skinparam classAttributeIconSize 0
+skinparam packageBorderColor #333333
+skinparam arrowColor #333333
+hide circle
+
+package "entity 实体（fin_* 9 表）" {
+  class Payment {
+    -id : Long
+    -payNo : String
+    -orderId/storeId/counterId/memberId : Long
+    -platformTradeNo : String
+    -payChannel : Integer
+    -payAmount/feeAmount/netAmount/refundAmount : BigDecimal
+    -payStatus : Integer
+    -idempotentKey : String
+    -requestTime/callbackTime : LocalDateTime
+    -callbackJson : String
+    -reconStatus : Integer
+    -operatorEmpId : Long
+  }
+  class RefundLog {
+    -payId : Long
+    -payNo/refundNo : String
+    -refundAmount : BigDecimal
+    -idempotentKey : String
+    -reason : String
+    -refundStatus : Integer
+  }
+  class Invoice {
+    -invoiceNo/taxInvoiceNo : String
+    -orderId/memberId : Long
+    -titleType : Integer
+    -buyerName/buyerTaxNo : String
+    -invoiceType : Integer
+    -amountWithTax/taxRate/taxAmount : BigDecimal
+    -issueStatus : Integer
+    -redInvoiceNo : String
+    -pdfUrl : String
+  }
+  class Reconciliation {
+    -reconNo : String
+    -reconDate : LocalDate
+    -channel : String
+    -platformTradeNo/orderNo : String
+    -tradeTime : LocalDateTime
+    -platformAmount/systemAmount/platformFee/diffAmount : BigDecimal
+    -matchStatus : Integer
+    -matchMethod : String
+    -timeWindowMinutes : Integer
+    -idempotentFlag/creditLimitHit : Integer
+    -poolEnterTime/resolveTime : LocalDateTime
+    -handlerEmpId : Long
+  }
+  class SkuCost {
+    -skuId/storeId/batchId : Long
+    -costType : Integer
+    -costPrice/prevCostPrice : BigDecimal
+    -changeReason/refNo : String
+    -effectiveDate : LocalDate
+    -approvalId : Long
+  }
+  class BiMetric {
+    -metricCode/metricName/metricType : String
+    -calcFormula/unit/dimJson/sourceTables : String
+    -refreshFreq/ownerDept/version : String
+    -status : Integer
+  }
+  class RptDailySales {
+    -statDate : LocalDate
+    -storeId : Long
+    -region : String
+    -channel : Integer
+    -skuId/categoryId/brandId : Long
+    -saleQty/netWeight/saleAmount/discountAmount : BigDecimal
+    -costAmount/grossProfit/wasteAmount : BigDecimal
+    -orderCount/memberCount/newMemberCount : Integer
+    -etlTime : LocalDateTime
+  }
+  class RptBatchWaste {
+    -statDate : LocalDate
+    -storeId/batchId/skuId/supplierId : Long
+    -inQty/soldQty/wasteQty/stockQty : BigDecimal
+    -wasteAmount/lossRatio/turnoverDays : BigDecimal
+    -stockAgeDays/remainingDays : Integer
+    -expireQty : BigDecimal
+  }
+  class CostAllocation {
+    -allocNo : String
+    -bizDate : LocalDate
+    -expenseType : Integer
+    -sourceRef/orderNo : String
+    -orderId/storeId/skuId : Long
+    -allocBasis : String
+    -baseAmount/allocRatio/allocAmount/totalAmount : BigDecimal
+    -idempotentKey : String
+    -operatorEmpId : Long
+  }
+}
+
+package "service 契约与实现" {
+  interface PaymentService
+  interface ReconciliationService
+  interface InvoiceService
+  interface SkuCostService
+  interface BiService
+  class PaymentServiceImpl
+  class ReconciliationServiceImpl
+  class InvoiceServiceImpl
+  class SkuCostServiceImpl
+  class BiServiceImpl
+}
+
+PaymentService <|.. PaymentServiceImpl
+ReconciliationService <|.. ReconciliationServiceImpl
+InvoiceService <|.. InvoiceServiceImpl
+SkuCostService <|.. SkuCostServiceImpl
+BiService <|.. BiServiceImpl
+
+PaymentServiceImpl ..> Payment
+PaymentServiceImpl ..> RefundLog
+ReconciliationServiceImpl ..> Reconciliation
+ReconciliationServiceImpl ..> Payment
+ReconciliationServiceImpl ..> RefundLog
+InvoiceServiceImpl ..> Invoice
+SkuCostServiceImpl ..> SkuCost
+BiServiceImpl ..> BiMetric
+BiServiceImpl ..> RptDailySales
+BiServiceImpl ..> RptBatchWaste
+BiServiceImpl ..> CostAllocation
+
+Payment "1" --> "0..*" RefundLog : payId
+@enduml

@@ -1,0 +1,62 @@
+@startuml
+' 售后核定与赔付时序图 —— 对照 AfterSaleServiceImpl#assess + CompensationServiceImpl#create/issue
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+autonumber
+participant "售后客服" as A
+participant "AfterSaleController" as C
+participant "AfterSaleServiceImpl" as AS
+participant "CompensationServiceImpl" as CO
+participant "CrmRemoteClient" as CRM
+participant "RemoteEmployeeService" as EMP
+participant "FinRemoteClient" as FIN
+participant "Repository(DB)" as DB
+
+A -> C : POST /after-sales/{ticketId}/assess
+C -> AS : assess(ticketId, AssessCmd)
+AS -> DB : 查工单/订单
+alt 状态非 0待受理/1处理中
+  AS --> C : 抛 OMS_008
+end
+alt 超过 deadline
+  AS --> C : 抛 AFT_001 超售后时限
+end
+AS -> CRM : snapshot(memberId).creditScore
+note right: 降级→null，视为非快赔
+AS -> AS : computeStandard(占比×基准)
+alt standard > receivedAmount
+  AS --> C : 抛 AFT_003 超订单实付
+end
+alt !fastTrack 且凭证为空
+  AS --> C : 抛 AFT_002 凭证不足
+end
+AS -> DB : 回写 approvedAmount/fastTrackFlag/status=1
+AS --> C : AssessResult(needApproval=false)
+C --> A : AssessResult
+
+A -> C : POST /compensations (CompensationCreateCmd)
+C -> CO : create(cmd)
+CO -> DB : 按(ticketId,compType)幂等判重
+alt 已有同类型赔付
+  CO --> C : 返回原 compNo
+end
+CO -> CO : standardAmount(reasonCode); diff=amount-standard
+opt diff>0 且携带 approvalId
+  CO -> EMP : checkApproved(approvalNo)
+  note right: 未通过→告警保持待审批；不可达→降级待人工
+end
+CO -> DB : 写 oms_compensation(status=0待发放)
+CO --> C : compNo
+
+A -> C : POST /compensations/{compNo}/issue
+C -> CO : issue(compNo)
+alt 现金补偿
+  CO -> FIN : getPayment + refund(原路退)
+else 积分补偿
+  CO -> CRM : addPoints(正赠/负扣)
+else 券/补发
+  CO -> CO : CRM无issueCoupon/补发无内部端点→降级仅记录
+end
+CO -> DB : 成功则 status=1已发放, 回写工单 finalAmount→待顾客确认
+CO --> C : ok
+@enduml

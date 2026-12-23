@@ -1,0 +1,52 @@
+@startuml 07_补货建议计算活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 补货建议（PurchaseOrderServiceImpl.suggestReplenish，REQ-SCM-001）
+
+start
+:GET /purchase-orders/replenish-suggest?storeId=;
+if (storeId 为空?) then (是)
+  :抛 COMMON_400;
+  stop
+else (否)
+endif
+:调用 STK replenishFactors(storeId);
+note right
+  调用异常时 catch 后 factors=null，
+  降级继续，不阻断。
+end note
+if (factors 为空 / null?) then (是)
+  partition "降级：按在库/安全库存估算 fallbackSuggest" {
+    :调用 STK listByStore(storeId);
+    if (返回 null?) then (是)
+      :返回空列表;
+      stop
+    else (否)
+    endif
+    while (还有库存项?) is (是)
+      :gap = safetyQty − availableQty;
+      if (gap > 0?) then (是)
+        :生成"安全库存缺口"建议文本;
+      else (否)
+      endif
+    endwhile
+  }
+else (否)
+  partition "按补货因子计算" {
+    while (还有因子 f?) is (是)
+      :dailyAvg = recentSalesQty / 7;
+      :target = safetyQty + dailyAvg × 3 (覆盖天数);
+      :effectiveAvail = availableQty − nearExpiryQty;
+      :suggest = target − effectiveAvail;
+      if (suggest > 0?) then (是)
+        :生成补货建议文本(含依据);
+      else (否)
+      endif
+    endwhile
+  }
+endif
+:返回 List<String> 建议;
+stop
+@enduml

@@ -1,0 +1,52 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceParticipantBorderColor #333333
+skinparam sequenceParticipantBackgroundColor #EDEDED
+skinparam sequenceArrowColor #333333
+skinparam sequenceLifeLineBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+autonumber
+
+participant "fci-oms\n订单域" as OMS
+participant "InnerStkController\n/contract/inventory" as C
+participant "StockContractServiceImpl" as S
+participant "RemoteArtService\nfci-art" as ART
+participant "BatchRepository" as BR
+participant "InventoryQtyAdjuster" as ADJ
+participant "InventoryLockRepository" as LR
+participant "InventoryLogRepository" as LOG
+
+OMS -> C : lockBatch(StkLockCmd)
+C -> S : lockInventory(skuId,storeId,quantity,orderId,orderNo)
+S -> S : 参数校验 skuId/storeId/qty>0/orderId
+alt 参数不完整
+  S --> C : BizException COMMON_400
+end
+S -> ART : getSku(skuId)
+alt SKU 不存在 或 status==3 已下架
+  S --> C : BizException INV_002
+else 远程异常
+  S -> S : 降级告警放行
+end
+S -> BR : 查 status∈{0,1,2} 且 remainingDays 升序
+BR --> S : candidates(在库+临期+折价中)
+loop 逐批分摊 until remaining<=0
+  S -> S : take=min(batch.available, remaining)
+  S -> BR : batch.available-=take / locked+=take
+  S -> LR : 新建 lock(status=0, releaseTime=+10min)
+  S -> LOG : 写流水 type=3 锁定
+  S -> S : results.add(LockResult); remaining-=take
+end
+alt remaining>0
+  S -> S : 整单回滚
+  S --> C : BizException INV_001 库存不足
+end
+S -> ADJ : adjust(skuId,storeId,0,+quantity,0) 汇总冻结量+
+S --> C : List<LockResult>
+C --> OMS : ApiResult.ok(results)
+@enduml

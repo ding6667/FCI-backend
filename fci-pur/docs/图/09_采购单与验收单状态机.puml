@@ -1,0 +1,45 @@
+@startuml 09_采购单与验收单状态机
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 采购单与验收单状态机（以 PurConstants 与代码实际取值为准）
+
+state "采购单 TPurchaseOrder.status" as PO {
+  state "0 草稿" as PO0
+  state "1 待审批" as PO1
+  state "2 已下达" as PO2
+  state "3 部分到货" as PO3
+  state "4 已完成" as PO4
+  state "5 已关闭" as PO5
+  state "6 已作废" as PO6
+  [*] --> PO0 : create() 落库草稿
+  PO0 --> PO2 : release()
+  PO1 --> PO2 : release()
+  PO0 --> PO6 : voidPo()
+  PO1 --> PO6 : voidPo()
+  PO2 --> PO3 : 验收回写(部分到货)
+  PO3 --> PO3 : 验收回写(仍未到齐)
+  PO2 --> PO4 : 验收回写(全部到齐)
+  PO3 --> PO4 : 验收回写(全部到齐)
+  PO2 --> PO5 : close() 且无未完结验收
+  PO3 --> PO5 : close() 且无未完结验收
+}
+
+state "验收单 TGoodsReceipt.status" as GR {
+  state "0 待验收" as GR0
+  state "1 合格入库" as GR1
+  state "2 部分拒收" as GR2
+  state "3 整批拒收" as GR3
+  [*] --> GR0 : 初始常量
+  GR0 --> GR1 : receiveGoods 全部合格
+  GR0 --> GR2 : receiveGoods 存在拒收行
+  GR0 --> GR3 : receiveGoods 全部拒收(抛 PUR_005)
+}
+
+note bottom
+  采购单：release 仅允许 {草稿,待审批}→已下达；voidPo 仅允许 {草稿,待审批}→已作废；
+  close 代码未校验当前状态，仅拒绝"存在 status=0 未完结验收单"(PUR_006)。
+  验收单：0-待验收为常量初值，receiveGoods 提交后直接写 1/2/3，未单独暴露置 0 的入口。
+end note
+@enduml

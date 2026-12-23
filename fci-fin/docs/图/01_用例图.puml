@@ -1,0 +1,65 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #333333
+skinparam usecaseBackgroundColor #EDEDED
+skinparam rectangleBorderColor #333333
+skinparam arrowColor #333333
+left to right direction
+
+actor "收银/门店财务岗" as CASH
+actor "财务主管/对账岗" as FIN
+actor "经营分析/运营岗" as BI
+actor "支付平台" as PLAT
+actor "订单域 fci-oms" as OMS
+actor "库存域 fci-stk" as STK
+actor "门店域 fci-store" as STORE
+actor "员工域 fci-employee\n(声明未启用)" as EMP
+
+rectangle "fci-fin 账务与经营分析域（M08）" {
+  usecase "发起支付\nPOST /payments" as UC1
+  usecase "支付回调处理\nPOST /payments/callback" as UC2
+  usecase "原路退款\nPOST /payments/refund" as UC3
+  usecase "支付流水查询\nGET /payments/{payNo}、byOrder" as UC4
+  usecase "日结实收汇总\nGET /payments/received" as UC5
+  usecase "发票申请/开具/红冲/作废\n/invoices/**" as UC6
+  usecase "渠道账单导入\nPOST /reconciliations/import" as UC7
+  usecase "单笔/批量对账匹配\n/{id}/match、/auto-match" as UC8
+  usecase "差异处置补账\nPOST /{id}/mark-diff" as UC9
+  usecase "渠道挂账额度\nGET /reconciliations/credit-used" as UC10
+  usecase "SKU 成本登记/查询\n/sku-costs" as UC11
+  usecase "BI 指标查询/下钻\n/bi、/reports/metrics" as UC12
+  usecase "经营看板\nGET /bi/dashboard" as UC13
+  usecase "费用分摊\n/bi/cost-allocations" as UC14
+  usecase "趋势预测/库存流失预警\n/bi/forecast、/bi/alerts" as UC15
+  usecase "日销售/批次损耗宽表上报\n/inner/fin/reports/**" as UC16
+}
+
+CASH --> UC1
+CASH --> UC3
+CASH --> UC4
+CASH --> UC5
+FIN --> UC6
+FIN --> UC7
+FIN --> UC8
+FIN --> UC9
+FIN --> UC10
+FIN --> UC11
+BI --> UC12
+BI --> UC13
+BI --> UC14
+BI --> UC15
+PLAT --> UC2
+OMS --> UC1
+OMS --> UC2
+OMS --> UC3
+STORE --> UC5
+STK --> UC11
+STK --> UC16
+EMP ..> UC11 : 成本涨幅超20%审批(未启用)
+@enduml

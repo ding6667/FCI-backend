@@ -1,0 +1,147 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam classBorderColor #333333
+skinparam classBackgroundColor #F2F2F2
+skinparam classFontColor #000000
+skinparam classAttributeIconSize 0
+skinparam packageBorderColor #333333
+skinparam arrowColor #333333
+hide circle
+
+package "entity 实体（stk_* 12 表）" {
+  class TBatch {
+    -id : Long
+    -batchNo : String
+    -skuId : Long
+    -storeId : Long
+    -supplierId : Long
+    -receiptId/poId : Long
+    -inQty/availableQty/lockedQty : BigDecimal
+    -soldQty/wasteQty : BigDecimal
+    -expireDate : LocalDate
+    -remainingDays : Integer
+    -nearExpiryFlag : Byte
+    -costPrice : BigDecimal
+    -status : Byte
+  }
+  class TInventory {
+    -skuId/storeId : Long
+    -warehouseQty/shelfQty/frozenQty : BigDecimal
+    -availableQty/inTransitQty/safetyQty : BigDecimal
+    -warnFlag : Byte
+    -version : Integer
+  }
+  class TInventoryLock {
+    -lockNo : String
+    -orderId : Long
+    -orderNo : String
+    -skuId/storeId : Long
+    -lockQty/releasedQty/deductedQty : BigDecimal
+    -lockTime/releaseTime : LocalDateTime
+    -status : Byte
+    -releaseReason : String
+  }
+  class TInventoryLog {
+    -skuId/storeId : Long
+    -changeType : Byte
+    -beforeQty/changeQty/afterQty : BigDecimal
+    -refType/refNo : String
+    -operatorEmpId : Long
+  }
+  class TTransferOrder {
+    -transferNo : String
+    -fromStoreId/toStoreId : Long
+    -transferType : Byte
+    -totalApplyQty/totalOutQty/totalInQty/diffQty : BigDecimal
+    -approvalId : Long
+    -status : Byte
+  }
+  class TTransferItem {
+    -skuId : Long
+    -applyQty/outQty/inQty/diffQty : BigDecimal
+    -costPrice : BigDecimal
+    -handleType : Byte
+  }
+  class TStocktake {
+    -stocktakeNo : String
+    -storeId : Long
+    -stocktakeType : Byte
+    -diffCount : Integer
+    -diffAmount : BigDecimal
+    -status : Byte
+  }
+  class TStocktakeItem {
+    -skuId : Long
+    -bookQty/realQty/diffQty : BigDecimal
+    -unitCost/diffAmount : BigDecimal
+    -handleType : Byte
+  }
+  class TWasteRecord {
+    -wasteNo : String
+    -storeId/skuId : Long
+    -wasteType : Byte
+    -wasteQty/netWeight : BigDecimal
+    -unitCost/wasteAmount : BigDecimal
+    -approvalId : Long
+    -handleStatus : Byte
+  }
+  class TColdChainRecord {
+    -storeId : Long
+    -deviceNo : String
+    -batchId/skuId : Long
+    -temperature/humidity : BigDecimal
+    -alertFlag : Integer
+    -alertType : String
+  }
+  class TRecall {
+    -recallNo : String
+    -batchId : Long
+    -batchNo : String
+    -status : Integer
+    -affectedOrderCount : Integer
+  }
+  class TBatchFreeze {
+    -recallId : Long
+    -batchId : Long
+    -batchNo : String
+    -freezeStatus : Integer
+    -reason : String
+  }
+}
+
+TBatch "1" --> "0..*" TInventoryLock
+TBatch "1" --> "0..*" TInventoryLog
+TBatch "1" --> "0..*" TTransferItem
+TBatch "1" --> "0..*" TStocktakeItem
+TBatch "1" --> "0..*" TWasteRecord
+TTransferOrder "1" --> "1..*" TTransferItem
+TStocktake "1" --> "1..*" TStocktakeItem
+TRecall "1" --> "0..*" TBatchFreeze
+
+package "service 契约与实现" {
+  interface StockContractService
+  interface BatchLifecycleService
+  interface TransferWorkflowService
+  class StockContractServiceImpl
+  class BatchLifecycleServiceImpl
+  class TransferWorkflowServiceImpl
+  class InventoryQtyAdjuster
+  class OrderTradeListener
+  class RecallServiceImpl
+  class StocktakeServiceImpl
+}
+StockContractService <|.. StockContractServiceImpl
+BatchLifecycleService <|.. BatchLifecycleServiceImpl
+TransferWorkflowService <|.. TransferWorkflowServiceImpl
+StockContractServiceImpl ..> InventoryQtyAdjuster
+BatchLifecycleServiceImpl ..> TBatch
+StockContractServiceImpl ..> TInventoryLock
+TransferWorkflowServiceImpl ..> TTransferOrder
+OrderTradeListener ..> StockContractService
+RecallServiceImpl ..> TBatchFreeze
+StocktakeServiceImpl ..> TStocktake
+@enduml

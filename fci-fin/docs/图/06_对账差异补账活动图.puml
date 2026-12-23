@@ -1,0 +1,41 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activityBorderColor #333333
+skinparam activityBackgroundColor #EDEDED
+skinparam activityDiamondBackgroundColor #F5F5F5
+skinparam activityDiamondBorderColor #333333
+skinparam arrowColor #333333
+
+start
+:markDiff(reconId, MarkDiffCmd, handlerEmpId);
+if (对账明细不存在?) then (是)
+  :抛 REC_002 无法匹配转人工;
+  stop
+endif
+if (match_status ∈ {2,3,4,5}?) then (否)
+  :抛 REC_002 仅单边/金额不符/挂账差异行可处置;
+  stop
+endif
+if (diffType = 2 平台单边?) then (是)
+  if (platformAmount > 0?) then (是)
+    :supplementPayment(金额=platformAmount，幂等键 RECON:reconNo:PAY);
+  endif
+elseif (diffType = 3 系统单边?) then (是)
+  :supplementRefund(金额=systemAmount?:platformAmount，幂等键 RECON:reconNo:REFUND);
+elseif (diffType = 4 金额不符?) then (是)
+  if (diffAmount > 0?) then (是)
+    :supplementPayment(金额=diffAmount);
+  else (diffAmount < 0)
+    :supplementRefund(金额=|diffAmount|);
+  endif
+else (5 挂账)
+  :仅置处理标记，不补记流水;
+endif
+:更新 match_status=diffType，idempotentFlag=1，resolveTime，handlerEmpId，remark;
+:返回处置后的 ReconVO;
+stop
+@enduml

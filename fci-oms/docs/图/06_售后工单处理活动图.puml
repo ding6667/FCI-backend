@@ -1,0 +1,48 @@
+@startuml
+' 售后工单处理活动图 —— 对照 AfterSaleServiceImpl#create / handle / closeTicket 六态流转
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+start
+:create(AfterSaleCreateCmd);
+if (订单状态 = 0-待支付 或 7-已取消?) then (是)
+  :抛 OMS_002 不可发起售后;
+  stop
+endif
+:issueRatio>0 时 approvedAmount=商品额×占比;
+:到店/外呼且 expectAmount<=50 → fastTrackFlag=1;
+:deadline=线上随签收+24h / 线下当日;
+:写 oms_after_sale_ticket(status=0-待受理);
+if (订单非 8-售后中?) then (是)
+  :订单→8-售后中, 写日志 AFTER_SALE_CREATE;
+endif
+
+:handle(ticketNo, action);
+if (action = 1 受理?) then (是)
+  :0-待受理→1-处理中, 记 handlerEmpId;
+elseif (action = 2 提交结果?) then (是)
+  :1-处理中→2-待顾客确认\n可回写 approvedAmount;
+elseif (action = 3 完结?) then (是)
+  :2/1→3-已完结, 写 finalAmount/定责/批次;
+  if (finalAmount > approvedAmount?) then (是)
+    :记录 approvalId;
+    note right: TODO employee 审批中心回传
+  endif
+elseif (action = 4 驳回?) then (是)
+  :非3/5→4-已驳回;
+elseif (action = 5 关闭?) then (是)
+  :→5-已关闭;
+else (其他)
+  :抛 COMMON_400 未知动作;
+endif
+
+:closeTicket(result, responsibility);
+if (responsibility 为空?) then (是)
+  :抛 OMS_008 未定责不可完结;
+endif
+:工单→3-已完结;
+if (该订单无其他未完结工单?) then (是)
+  :订单 8-售后中→6-已完成;
+endif
+stop
+@enduml

@@ -1,0 +1,61 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #333333
+skinparam usecaseBackgroundColor #EDEDED
+skinparam packageBorderColor #333333
+skinparam rectangleBorderColor #333333
+skinparam arrowColor #333333
+left to right direction
+
+actor "门店仓管/理货员" as WH
+actor "店长/值班经理" as MGR
+actor "采购/总部运营" as HQ
+actor "订单域 fci-oms" as OMS
+actor "其他微服务\nfci-pur/fci-store/fci-omp/fci-art/fci-fin" as EXT
+
+rectangle "fci-stk 储鲜与损耗管控域（M03）" {
+  usecase "批次台账管理\n/batches" as UC1
+  usecase "库存汇总查询\n/inventories" as UC2
+  usecase "库存锁定/扣减/释放\n/contract/inventory/*" as UC3
+  usecase "渠道可售量计算\n/inventory/sellable" as UC4
+  usecase "报损与转制入账\n/waste、/waste-records" as UC5
+  usecase "批次正反向追溯\n/batches/{batchNo}/trace" as UC6
+  usecase "批次临期扫描/效期刷新\n/batches/near-expiry" as UC7
+  usecase "批次停售\n/batches/{batchNo}/stop-sale" as UC8
+  usecase "批次隔离与召回\n/recalls" as UC9
+  usecase "调拨申请/审批/出库/收货/差异\n/contract/transfers" as UC10
+  usecase "盘点单差异核算\n/stocktakes" as UC11
+  usecase "冷链温湿度采集/告警\n/cold-chain-records" as UC12
+  usecase "库存变动流水查询\n/inventory-logs" as UC13
+  usecase "验收入库生成批次\n/inner/stk/batch/*" as UC14
+  usecase "补货因子/可用量查询\n/inner/stk/**" as UC15
+}
+
+WH --> UC2
+WH --> UC5
+WH --> UC12
+WH --> UC13
+MGR --> UC1
+MGR --> UC3
+MGR --> UC5
+MGR --> UC6
+MGR --> UC7
+MGR --> UC8
+MGR --> UC9
+MGR --> UC10
+MGR --> UC11
+HQ --> UC4
+HQ --> UC7
+HQ --> UC10
+OMS --> UC3
+OMS --> UC9
+EXT --> UC14
+EXT --> UC15
+EXT --> UC6
+@enduml

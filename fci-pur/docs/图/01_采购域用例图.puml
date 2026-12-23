@@ -1,0 +1,55 @@
+@startuml 01_采购域用例图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+left to right direction
+skinparam packageStyle rectangle
+
+actor "采购专员\n(pur:po/supplier/inquiry\n/appointment:manage)" as Buyer
+actor "验收员/仓管\n(pur:receipt:manage)" as Receiver
+actor "财务/对账员\n(pur:claim/statement:manage)" as Fin
+actor "其他微服务\n(fci-stk 等)" as Sys
+
+rectangle "fci-pur 进货与供应商域（M02）" {
+  usecase "供应商档案保存/查询\n(编码唯一)" as UC_Supplier
+  usecase "证照登记/到期预警\n(verifyStatus、warnDays)" as UC_Cert
+  usecase "资质校验(BR-09)\n缺失/过期清单" as UC_Qual
+  usecase "创建采购单\n(BR-09 资质 + BR-07 审批)" as UC_CreatePo
+  usecase "下达/关闭/作废采购单" as UC_PoLife
+  usecase "采购单详情/分页查询" as UC_PoQuery
+  usecase "补货建议\n(安全库存+近销日均×3)" as UC_Replenish
+  usecase "提交到货验收\n(索证→定级→建批次→回写)" as UC_Receive
+  usecase "验收单详情/分页查询" as UC_ReceiptQuery
+  usecase "创建询价单/登记报价" as UC_Inquiry
+  usecase "询价定标\n(价格/账期/时效加权)" as UC_Award
+  usecase "创建退供索赔单" as UC_Claim
+  usecase "确认退供(回写评分)" as UC_ClaimConfirm
+  usecase "生成对账单\n(实收−索赔=应付)" as UC_Statement
+  usecase "登记账期付款" as UC_Pay
+  usecase "到货预约\n创建/确认/取消" as UC_Appt
+  usecase "供应商/采购单/验收单摘要\n与资质校验(内部Feign)" as UC_Inner
+}
+
+Buyer --> UC_Supplier
+Buyer --> UC_Cert
+Buyer --> UC_Qual
+Buyer --> UC_CreatePo
+Buyer --> UC_PoLife
+Buyer --> UC_PoQuery
+Buyer --> UC_Replenish
+Buyer --> UC_Inquiry
+Buyer --> UC_Award
+Buyer --> UC_Appt
+
+Receiver --> UC_Receive
+Receiver --> UC_ReceiptQuery
+Receiver --> UC_Qual
+Receiver --> UC_Claim
+
+Fin --> UC_Claim
+Fin --> UC_ClaimConfirm
+Fin --> UC_Statement
+Fin --> UC_Pay
+
+Sys --> UC_Inner
+@enduml

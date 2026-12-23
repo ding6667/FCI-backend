@@ -1,0 +1,30 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 会员持券状态机（crm_member_coupon.status）
+state "未使用 0" as S0
+state "使用中 1" as S1
+state "已使用 2" as S2
+state "已过期 3" as S3
+state "已退回 4\n(常量定义,代码未写入)" as S4
+
+[*] --> S0 : 发券 / 退券恢复
+S0 --> S1 : verify 核销校验 (CAS 0→1)
+S1 --> S2 : confirm 确认 / MQ order.paid
+S0 --> S3 : verify 发现 validTo<now
+S2 --> S0 : rollback 整单全额退且未过期
+S2 --> S3 : rollback 整单全额退但已过期
+S2 --> S4 : （CrmConstants.COUPON_ROLLED_BACK=4）
+S2 --> [*]
+
+note right of S4
+  COUPON_ROLLED_BACK=4 已定义，
+  但 CouponServiceImpl.rollback 仅落
+  0(未使用) 或 3(已过期)，从不停留于 4，
+  属设计遗留态。
+end note
+note bottom of S1
+  仅 status=0 允许 verify；
+  status!=0 时 verify 抛 MKT_006。
+  rollback 须 fullRefund=true，否则 MKT_009。
+end note
+@enduml

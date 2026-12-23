@@ -1,0 +1,89 @@
+@startuml
+' fci-oms 备货交付与售后域(M06) 用例图 —— 依据 controller 包真实端点
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+left to right direction
+
+actor "顾客(会员)" as Cust
+actor "门店店员" as Clerk
+actor "拣货员" as Picker
+actor "配送骑手" as Rider
+actor "售后客服" as Agent
+actor "其他限界上下文\n(STK/CRM/FIN/ART/OMP/EMP)" as Other
+
+rectangle "fci-oms 备货交付与售后域 (M06)" {
+  package "订单受理 /orders" {
+    usecase "创建订单" as UC1
+    usecase "查询订单详情/分页" as UC2
+    usecase "取消订单(仅待支付)" as UC3
+    usecase "自提核销" as UC4
+    usecase "状态流转日志" as UC5
+  }
+  package "拣货复核 /pick-tasks" {
+    usecase "开始拣货" as UC6
+    usecase "提交拣货结果(复秤补差)" as UC7
+    usecase "顾客确认补差" as UC8
+    usecase "缺货上报" as UC9
+    usecase "缺货等价替换" as UC10
+  }
+  package "配送签收 /deliveries" {
+    usecase "创建配送单" as UC11
+    usecase "派单" as UC12
+    usecase "骑手取货" as UC13
+    usecase "送达签收(超时判定)" as UC14
+    usecase "取消配送" as UC15
+  }
+  package "售后工单 /after-sales" {
+    usecase "创建售后工单" as UC16
+    usecase "处理工单(受理/提交/完结/驳回/关闭)" as UC17
+    usecase "核定责任与赔付标准" as UC18
+    usecase "工单闭环定责回写" as UC19
+    usecase "按批次查工单" as UC20
+  }
+  package "退款 /refunds" {
+    usecase "发起退款(幂等)" as UC21
+    usecase "退款结果回写" as UC22
+  }
+  package "赔付补偿 /compensations" {
+    usecase "创建赔付单(超标审批)" as UC23
+    usecase "执行发放" as UC24
+  }
+  package "内部接口 /inner/**" {
+    usecase "支付要素查询 payInfo" as UC25
+    usecase "支付回调 notifyPaid" as UC26
+    usecase "会员未完成单数/RFM" as UC27
+    usecase "订单摘要 getOrderBrief" as UC28
+  }
+}
+
+Cust --> UC1
+Cust --> UC2
+Cust --> UC3
+Cust --> UC4
+Cust --> UC16
+Clerk --> UC1
+Clerk --> UC2
+Clerk --> UC4
+Picker --> UC6
+Picker --> UC7
+Picker --> UC9
+Picker --> UC10
+Cust --> UC8
+Rider --> UC13
+Rider --> UC14
+Agent --> UC16
+Agent --> UC17
+Agent --> UC18
+Agent --> UC19
+Agent --> UC21
+Agent --> UC22
+Agent --> UC23
+Agent --> UC24
+Other --> UC25
+Other --> UC26
+Other --> UC27
+Other --> UC28
+Other --> UC20
+Other --> UC11
+Other --> UC12
+@enduml

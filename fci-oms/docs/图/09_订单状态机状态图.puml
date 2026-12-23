@@ -1,0 +1,40 @@
+@startuml
+' 订单状态机状态图 —— 严格按 OmsConstants + 各 ServiceImpl 真实 setStatus/CAS 转移
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+state "0-待支付" as S0
+state "2-待拣货" as S2
+state "3-拣货中" as S3
+state "4-配送中" as S4
+state "5-待自提" as S5
+state "6-已完成" as S6
+state "7-已取消" as S7
+state "8-售后中" as S8
+
+[*] --> S0 : create 落单(status=0)
+S0 --> S2 : notifyPaid 支付成功(配送单)
+S0 --> S5 : notifyPaid 支付成功(自提单)
+S0 --> S7 : cancel(仅待支付)
+S0 --> S7 : timeoutClose 支付超时(BR-16)
+S2 --> S3 : pickTask.start
+S3 --> S4 : submit/finishPick(配送单)
+S3 --> S5 : submit/finishPick(自提单)
+S4 --> S6 : delivery.arrive 签收
+S4 --> S8 : delivery.arrive 拒收
+S5 --> S6 : verifyPickup 自提核销
+S6 --> S8 : afterSale.create 发起售后
+S8 --> S6 : closeTicket 无其他未完结工单
+S7 --> [*]
+
+note right of S2
+  常量 1-已支付(ORDER_PAID)存在，
+  但 notifyPaid 直接 0→2/5，
+  1-已支付 不作为真实停留态。
+end note
+note bottom of S3
+  拣货任务状态机独立：
+  0待拣→1拣货中→2待顾客确认→3已复核，
+  分支 4-缺货挂起。
+end note
+@enduml

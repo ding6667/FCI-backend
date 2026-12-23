@@ -1,0 +1,58 @@
+@startuml 03_到货验收与跨域入库时序图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+autonumber
+
+actor "验收员" as U
+participant "GoodsReceiptController" as C
+participant "GoodsReceiptServiceImpl" as S
+participant "SupplierService" as SUP
+participant "RemoteArtService\n(fci-art)" as ART
+participant "PurchaseOrderRepository" as POR
+participant "RemoteStkBatchService\n(fci-stk)" as STK
+participant "GoodsReceiptRepository\n/ReceiptItemRepository" as R
+
+U -> C : POST /goods-receipts/receive (ReceiptCmd)
+C -> S : receiveGoods(cmd)
+S -> S : operatorEmpId = OperatorContext.currentEmpId()
+alt 未登录(null)
+  S --> C : throw COMMON_401
+end
+S -> SUP : checkQualification(supplierId, null)（BR-09 索证）
+alt !qualified（存在缺失或过期）
+  S --> C : throw PUR_004 索证不齐不得入库
+end
+opt poId != null
+  S -> POR : findById(poId)
+  alt 采购单状态 ∉ {2-已下达, 3-部分到货}
+    S --> C : throw COMMON_409 状态不允许收货
+  end
+end
+loop 每个验收明细行
+  S -> ART : getSku / listGradeStandards（异常→告警降级不阻断）
+  S -> S : net=gross−tare；qualified=net−扣重−拒收
+  alt qualified < 0
+    S --> C : throw COMMON_400 扣重与拒收超净重
+  else qualified > 0
+    S -> S : 组装 BatchCreateCmd 加入待建批次
+  end
+end
+alt 全部明细整批拒收(acceptedLines==0)
+  S -> R : save 验收单(status=3 整批拒收)
+  S -> R : saveItems
+  S --> C : throw PUR_005 整批拒收
+else 存在合格行
+  S -> R : save 验收单(status=2 部分拒收 或 1 合格入库)
+  loop 合格行逐行
+    S -> STK : createBatch(batchCmd)
+    STK --> S : BatchSummaryVO(batchId)
+    S -> STK : stockIn(changeType=1, refType=RECEIPT)
+  end
+  S -> R : saveItems(batchId 回填)
+  S -> S : writeBackPurchaseOrder：累加 arrivedQty/rejectedQty
+  S -> POR : save(采购单 status=4 已完成 或 3 部分到货)
+  S --> C : GoodsReceiptVO
+  C --> U : ApiResult.ok(vo)
+end
+@enduml

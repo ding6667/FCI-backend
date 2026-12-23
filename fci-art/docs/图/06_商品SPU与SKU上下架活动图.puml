@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+title 商品SPU / SKU 上下架判定（ProductServiceImpl / SkuServiceImpl）
+start
+:接收动作(入库 / 上架 / 下架);
+if (动作类型?) then (SPU onStock)
+  if (商品状态 == 0 草稿?) then (是)
+    :置 1 在库;
+  else (否)
+    :抛 ART_004;
+  endif
+elseif (动作类型?) then (SPU onShelf)
+  if (商品状态 为在库或已下架?) then (是)
+    :置 2 销售中;
+  else (否)
+    :抛 ART_004;
+  endif
+elseif (动作类型?) then (SPU offShelf)
+  if (商品状态 == 2 销售中?) then (是)
+    :置 3 已下架 (reason 未落库);
+  else (否)
+    :抛 ART_004;
+  endif
+elseif (动作类型?) then (SKU onShelf)
+  if (所属商品在售 且 SKU 为在库或已下架?) then (是)
+    :SKU 置 2 销售中;
+  else (否)
+    :抛 ART_004;
+  endif
+else (SKU offShelf)
+  if (SKU 状态 == 2 销售中?) then (是)
+    :SKU 置 3 已下架;
+  else (否)
+    :抛 ART_004;
+  endif
+endif
+note right
+  以代码为准：未校验 food_cert_flag(BR-09)、
+  未校验批次可用量、未触发渠道同步 ChannelSync、
+  未写 operation_log、未解绑陈列位。
+end note
+stop
+@enduml

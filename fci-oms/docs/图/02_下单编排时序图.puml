@@ -1,0 +1,71 @@
+@startuml
+' 下单编排时序图 —— 严格对照 OrderServiceImpl#create 真实实现（先落单再锁库+降级补偿）
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+autonumber
+participant "POS/小程序" as U
+participant "OrderController" as C
+participant "OrderServiceImpl" as S
+participant "StoreRemoteClient" as ST
+participant "ArtRemoteClient" as ART
+participant "OmpRemoteClient" as OMP
+participant "CrmRemoteClient" as CRM
+participant "StkRemoteClient" as STK
+participant "FinRemoteClient" as FIN
+participant "Repository(DB)" as DB
+
+U -> C : POST /orders (create)
+C -> S : create(OrderCreateCmd)
+S -> DB : findByIdempotencyKey / redis 占位
+alt 命中已存在订单
+  S --> C : 直接返回原 orderNo
+end
+
+S -> ST : brief(storeId)
+ST --> S : StoreBrief
+alt 门店为空或非营业(status!=1)
+  S --> C : 抛 ORD_001 门店不可用
+end
+
+loop 逐行 items
+  S -> ART : calcPrice(skuId, storeId, qty, memberId)
+  ART --> S : PriceCalcResultVO
+  alt sellable=false 或 计价不一致
+    S --> C : 抛 ART_007
+  end
+end
+
+S -> CRM : snapshot(memberId) 会员折扣复核
+note right: try-catch 降级，失败仅告警
+S -> FIN : creditUsed(channel) 渠道挂账额度
+note right: try-catch 降级
+S -> OMP : resolve(cmd) 平台来单映射
+note right: try-catch 降级（platformId/channel>=3 才调用）
+
+S -> DB : persistOrder 写 order/item/discount/status_log
+note right: 先落单以回填 orderId 给锁库
+
+loop 逐行 items
+  S -> STK : lockBatch(StkLockCmd 含 orderId)
+  STK --> S : LockResult[]
+  note right: stkLocked=true
+end
+
+opt memberCouponId>0
+  S -> CRM : verifyCouponByInstance(cmd)
+  note right: try-catch 降级，不阻断下单
+end
+
+S -> FIN : createPayment(PayCreateCmd)
+FIN --> S : PaymentVO(payNo)
+S -> DB : redis 写 orderNo(30min)
+S --> C : orderNo
+C --> U : ApiResult<String>
+
+alt 任一 RuntimeException
+  S -> CRM : rollbackCoupon(补偿退券)
+  S -> STK : releaseByOrder(补偿释放库存)
+  S -> DB : 删除 redis 幂等键
+  S --> C : 抛出原异常(本地事务回滚)
+end
+@enduml

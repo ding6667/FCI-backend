@@ -1,0 +1,54 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 优惠券核销时序图（verify 0→1 锁定，confirm 1→2 已用）
+actor "订单域/收银台\n(CouponController / InnerCrm / MQ order.paid)" as Caller
+participant "CouponServiceImpl" as S
+participant "MemberCouponMapper" as MC
+participant "CouponMapper" as CP
+
+== verify 核销校验（0→1）==
+Caller -> S : verify(CouponVerifyCmd) / verifyByInstance
+S -> MC : requireMemberCoupon(couponCode) / selectById
+alt 查无券
+  S --> Caller : MKT_001 券不存在
+end
+group doVerify
+  alt status=0 且 validTo<now
+    S -> MC : UPDATE status=3 已过期
+    S --> Caller : MKT_002 券已过期
+  else status=3 或 已过期
+    S --> Caller : MKT_002 券已过期
+  else status != 0 未使用
+    S --> Caller : MKT_006 券状态异常
+  end
+  S -> CP : requireCoupon(couponId)
+  alt orderAmount < thresholdAmount
+    S --> Caller : MKT_003 不满足门槛
+  end
+  alt channel 不在 channelLimit
+    S --> Caller : MKT_005 渠道不适用
+  end
+  alt stackable=0 且 promoApplied=true
+    S --> Caller : MKT_004 与活动互斥
+  end
+  S -> S : calcDiscount(orderAmount)
+  S -> MC : UPDATE status=1 使用中,discountAmount WHERE status=0
+  alt 更新行数==0 并发占用
+    S --> Caller : MKT_006 券状态异常
+  end
+  S --> Caller : CouponVerifyVO(discountAmount, payableAmount)
+end
+
+== confirm 核销确认（1→2）==
+Caller -> S : confirmUse / confirmUseByInstance
+S -> MC : requireMemberCoupon
+alt status==2 已使用
+  S --> Caller : 返回持券（幂等,不累加 used_num）
+end
+alt status != 1 使用中
+  S --> Caller : MKT_006 券状态异常
+end
+S -> MC : UPDATE status=2 已使用,useTime WHERE status=1
+S -> CP : used_num = used_num + 1
+S --> Caller : MemberCouponVO
+@enduml

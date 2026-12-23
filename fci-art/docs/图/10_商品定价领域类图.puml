@@ -1,0 +1,148 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam classAttributeIconSize 0
+hide circle
+
+title 商品与定价域领域类图（entity art_* 表 + Service 接口）
+
+package "entity（12 张 art_* 表）" {
+  class TCategory {
+    id: Long
+    parentId: Long
+    categoryCode: String
+    categoryName: String
+    levelNo: Integer
+    path: String
+    nearExpiryDays: Integer
+    status: Byte
+  }
+  class TBrand {
+    id: Long
+    brandName: String
+    supplierId: Long
+    isOwn: Byte
+    status: Byte
+  }
+  class TProduct {
+    id: Long
+    categoryId: Long
+    brandId: Long
+    productCode: String
+    productName: String
+    defaultGrade: String
+    foodCertFlag: Byte
+    status: Byte
+  }
+  class TSku {
+    id: Long
+    productId: Long
+    skuCode: String
+    barcode: String
+    weighType: Byte
+    tareWeight: BigDecimal
+    price: BigDecimal
+    costPrice: BigDecimal
+    memberPrice: BigDecimal
+    onlineFlag: Byte
+    status: Byte
+  }
+  class TPricePlan {
+    id: Long
+    skuId: Long
+    storeId: Long
+    batchId: Long
+    promoId: Long
+    priceType: Byte
+    price: BigDecimal
+    discountRate: BigDecimal
+    effectStart: Instant
+    effectEnd: Instant
+    priority: Integer
+    status: Byte
+  }
+  class TPromotion {
+    id: Long
+    promoNo: String
+    promoType: Byte
+    ruleJson: String
+    startTime: Instant
+    endTime: Instant
+    status: Byte
+  }
+  class TShelfPosition {
+    id: Long
+    storeId: Long
+    skuId: Long
+    positionCode: String
+    areaCode: String
+    status: Byte
+  }
+  class TArtRecipe {
+    id: Long
+    recipeNo: String
+    outputSkuId: Long
+    recipeName: String
+    lossRate: BigDecimal
+    status: Integer
+  }
+  class TArtRecipeItem {
+    id: Long
+    recipeId: Long
+    materialSkuId: Long
+    ratio: BigDecimal
+    lossRate: BigDecimal
+  }
+  class TArtCombo {
+    id: Long
+    comboNo: String
+    comboSkuId: Long
+    splitRule: String
+    status: Integer
+  }
+  class TArtComboItem {
+    id: Long
+    comboId: Long
+    skuId: Long
+    qty: BigDecimal
+    fixedPrice: BigDecimal
+  }
+  class TArtChangeLog {
+    id: Long
+    bizType: String
+    bizId: Long
+    refSkuId: Long
+    fieldName: String
+    beforeValue: String
+    afterValue: String
+  }
+}
+
+TCategory "0..1" --> "*" TProduct : parent/归类
+TBrand "0..1" --> "*" TProduct : brandId
+TProduct "1" --> "*" TSku : productId
+TSku "1" --> "*" TPricePlan : skuId
+TArtRecipe "1" *-- "*" TArtRecipeItem : recipeId
+TArtCombo "1" *-- "*" TArtComboItem : comboId
+
+package "service（接口，impl 实现）" {
+  interface ProductService
+  interface SkuService
+  interface PricePlanService
+  interface PricingService
+  interface CategoryService
+  interface BrandService
+  interface PromotionService
+  interface ShelfPositionService
+  interface RecipeService
+  interface ComboService
+  interface ArtChangeLogService
+}
+ProductService ..> TProduct
+SkuService ..> TSku
+PricePlanService ..> TPricePlan
+PricingService ..> TPricePlan
+RecipeService ..> TArtRecipe
+ComboService ..> TArtCombo
+ArtChangeLogService ..> TArtChangeLog
+@enduml

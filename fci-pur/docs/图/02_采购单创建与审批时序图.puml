@@ -1,0 +1,56 @@
+@startuml 02_采购单创建与审批时序图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+autonumber
+
+actor "采购专员" as U
+participant "PurchaseOrderController" as C
+participant "PurchaseOrderServiceImpl" as S
+participant "SupplierRepository" as SR
+participant "RemoteArtService\n(fci-art)" as ART
+participant "RemoteEmployeeService\n(fci-employee)" as EMP
+participant "RemoteStoreService\n(fci-store)" as STORE
+participant "OperatorContext" as OP
+participant "PurchaseOrderRepository\n/PurchaseOrderItemRepository" as R
+
+U -> C : POST /purchase-orders (PoCreateCmd)
+C -> S : create(cmd)
+S -> SR : findBySupplierCode(cmd.supplierCode)
+alt 供应商不存在 / 非合作中(≠1) / 未过审(≠1)
+  S --> C : throw PUR_001 供应商不可下单
+else 主体资质已过期(qualificationExpireDate<today)
+  S --> C : throw PUR_001 资质已过期
+else 可下单
+  loop 每个明细行 item
+    S -> ART : getSku(skuId)（异常/非在售→仅告警降级）
+    S -> S : 合计 totalAmount、taxAmount
+  end
+  opt approvalId != null（BR-07 超额审批）
+    S -> EMP : checkApproved(approvalId)
+    alt 返回 FALSE
+      S --> C : throw PUR_002 审批未通过
+    else 返回 null / 调用异常
+      S -> S : 告警并降级继续下单
+    end
+  end
+  S -> STORE : brief(storeId)
+  alt 门店不存在(返回 null)
+    S --> C : throw PUR_004 收货门店不存在
+  end
+  S -> OP : currentEmpId()
+  alt 未登录(null)
+    S --> C : throw COMMON_401
+  end
+  S -> R : save TPurchaseOrder(status=0 草稿)
+  S -> R : saveAll 明细(arrivedQty=0, rejectedQty=0)
+  S --> C : poNo
+  C --> U : ApiResult.ok(poNo)
+end
+
+note over S,R
+  以代码为准：create() 落库状态为 0-草稿，
+  需另调 POST /purchase-orders/{poNo}/release 才置 2-已下达；
+  创建无 Idempotency-Key 入参，未做营业日+行指纹判重。
+end note
+@enduml

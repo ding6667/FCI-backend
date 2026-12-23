@@ -1,0 +1,47 @@
+@startuml
+' 配送签收泳道图 —— 对照 DeliveryServiceImpl#create/dispatch/pickup/arrive/cancel
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+
+|门店/派单员|
+start
+:POST /deliveries 创建配送单;
+|OMS DeliveryService|
+:校验订单=4-配送中;
+if (订单非配送中?) then (是)
+  :抛 OMS_002;
+  stop
+endif
+:写 oms_delivery_order(status=0-待派单);
+note right: TODO OMP 运力择优(BR-20)
+|门店/派单员|
+:POST /{deliveryNo}/dispatch;
+|OMS DeliveryService|
+:0-待派单→1-已派单\n记 rider/package;
+|骑手|
+:POST /{deliveryNo}/pickup;
+|OMS DeliveryService|
+:1-已派单→3-配送中;
+note right: 2-取货中常量存在但未使用(pickup 直接 1→3)
+|骑手|
+:POST /{deliveryNo}/arrive;
+|OMS DeliveryService|
+:3-配送中→4-已送达\n计算 overtimeMinutes;
+if (签收状态 = 签收?) then (是)
+  |订单域|
+  :订单→6-已完成, 回写 arrive/finish;
+  note right: 超时→记 OVERTIME_COMP_PENDING(待接入)
+else (拒收)
+  |订单域|
+  :订单→8-售后中;
+endif
+|门店/派单员|
+:POST /{deliveryNo}/cancel;
+|OMS DeliveryService|
+if (状态=5已完成 或 6已取消?) then (是)
+  :抛 OMS_011;
+else (否)
+  :→6-已取消;
+endif
+stop
+@enduml

@@ -284,6 +284,11 @@ public class ApprovalServiceImpl implements ApprovalService {
 
 	@Override
 	public PageResult<ApprovalVO> pageApprovals(ApprovalQuery query) {
+		// 数据范围：非系统管理员只能查看分配给自己的审批单，避免店长/值班经理看到其他门店的待办。
+		Long currentEmpId = OperatorContext.currentEmpId();
+		if (currentEmpId != null && !employeeService.hasPermission(currentEmpId, "role:list")) {
+			query.setApproverEmpId(currentEmpId);
+		}
 		Pageable base = query.toPageable();
 		Pageable pageable = PageRequest.of(base.getPageNumber(), base.getPageSize(),
 				Sort.by(Sort.Direction.DESC, "id"));

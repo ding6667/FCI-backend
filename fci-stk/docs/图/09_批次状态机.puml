@@ -1,0 +1,45 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam stateBorderColor #333333
+skinparam stateBackgroundColor #EDEDED
+skinparam arrowColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+hide empty description
+
+state "0-在库" as S0
+state "1-临期" as S1
+state "2-折价中" as S2
+state "3-停售" as S3
+state "4-已清" as S4
+state "5-已报损" as S5
+
+[*] --> S0 : 验收生成批次(createBatchForReceipt/BatchServiceImpl.create)
+S0 --> S1 : refreshRemainingDays\n(flag=1 且原 status=0)
+S0 --> S2 : ART 折价下发(外部驱动, 本域只读候选)
+S0 --> S3 : markStopSale / 召回隔离
+S1 --> S3 : markStopSale / 召回隔离
+S2 --> S3 : markStopSale / 召回隔离
+S0 --> S4 : deduct 后 available=0 且 locked=0
+S1 --> S4 : deduct 后 available=0 且 locked=0
+S2 --> S4 : deduct 后 available=0 且 locked=0
+S0 --> S5 : recordWaste 后 available=0 且 locked=0
+S1 --> S5 : recordWaste 后 available=0 且 locked=0
+S3 --> [*]
+S4 --> [*]
+S5 --> [*]
+
+note right of S3
+  停售为终态式冻结；
+  代码无自动流转出口，
+  已锁定未扣减量由 releaseByOrder 逐单释放。
+end note
+note bottom of S1
+  status 2(折价中) 无本域写入点，
+  仅在 lockInventory 分摊时作为可售候选。
+end note
+@enduml

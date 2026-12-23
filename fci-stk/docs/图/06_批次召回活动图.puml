@@ -1,0 +1,37 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activityBorderColor #333333
+skinparam activityBackgroundColor #EDEDED
+skinparam activityDiamondBackgroundColor #F5F5F5
+skinparam activityDiamondBorderColor #333333
+skinparam arrowColor #333333
+
+start
+:create(RecallCreateCmd);
+:resolveBatch 按 batchId 优先，否则按 batchNo;
+if (batchId 与 batchNo 均为空?) then (是)
+  :抛 COMMON_400;
+  stop
+elseif (批次不存在?) then (是)
+  :抛 COMMON_404;
+  stop
+endif
+:统计 affectedOrderCount = listAffectedOrders().size()，异常降级 0;
+:新建 TRecall status=0 待处理;
+:sameBatch = findAllByBatchNo(batchNo);
+while (还有同批次号批次?) is (是)
+  :batch.status=3 停售;
+  :新建 TBatchFreeze freeze_status=1;
+endwhile (否)
+:return RecallVO;
+note right
+  advance 状态机：0→1→2；
+  任意未终结可→3 关闭；
+  非法迁移抛 COMMON_409。
+end note
+stop
+@enduml

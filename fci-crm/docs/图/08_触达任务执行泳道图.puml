@@ -1,0 +1,23 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 触达任务执行泳道图（MarketingServiceImpl）
+|#F2F2E6|运营(管理端)|
+start
+:创建触达任务 createTask\n(TAG 需 tagId, CUSTOM 需 crowdJson);
+:任务 status=0 待执行;
+:启动任务 startTask;
+|#E6EEF5|营销服务 MarketingService|
+:解析人群 resolveCrowdMemberIds\n(TAG 取最新 calc_date / CUSTOM 解析 memberIds);
+:逐会员生成待发送回执 sendStatus=0\n(已存在则跳过);
+if (任务含 couponId?) then (是)
+  :couponService.issue 批量发券\n(限领/售罄异常被忽略,不阻断);
+endif
+:任务 status=1 执行中;
+|#F0E6F5|外部通道(短信/订阅消息)|
+:实际发送;
+|#E6EEF5|营销服务 MarketingService|
+:reportReceipt 回执上报\n(sendStatus / arriveTime / convert);
+:结束任务 finishTask\n(status=1 执行中 → 2 已完成);
+:任务统计 taskStats\n(sent/failed/arrived/clicked/converted/cost);
+stop
+@enduml

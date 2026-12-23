@@ -1,0 +1,172 @@
+@startuml 10_采购域领域类图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 45
+
+title fci-pur 采购域领域类图（12 张 pur_ 表，字段取自 JPA 实体）
+
+package "供应商档案" {
+  class TSupplier <<pur_supplier>> {
+    id : Long
+    supplierCode : String
+    supplierName : String
+    supplierType : Byte
+    creditDays : Integer
+    quoteDiscount : BigDecimal
+    qualificationExpireDate : LocalDate
+    cooperationScore : BigDecimal
+    coopStatus : Byte
+    auditStatus : Byte
+  }
+  class TSupplierCertificate <<pur_supplier_certificate>> {
+    id : Long
+    supplierId : Long
+    certType : String
+    certNo : String
+    validFrom : LocalDate
+    validTo : LocalDate
+    verifyStatus : Byte
+    warnDays : Integer
+  }
+}
+
+package "采购与验收" {
+  class TPurchaseOrder <<pur_purchase_order>> {
+    id : Long
+    poNo : String
+    supplierId : Long
+    storeId : Long
+    orderType : Byte
+    expectArriveDate : LocalDate
+    totalAmount : BigDecimal
+    taxAmount : BigDecimal
+    arrivedAmount : BigDecimal
+    creditDays : Integer
+    approvalId : Long
+    creatorEmpId : Long
+    status : Byte
+  }
+  class TPurchaseOrderItem <<pur_purchase_order_item>> {
+    id : Long
+    poId : Long
+    skuId : Long
+    gradeRequired : String
+    purchaseQty : BigDecimal
+    taxPrice : BigDecimal
+    amount : BigDecimal
+    arrivedQty : BigDecimal
+    rejectedQty : BigDecimal
+  }
+  class TGoodsReceipt <<pur_goods_receipt>> {
+    id : Long
+    receiptNo : String
+    poId : Long
+    supplierId : Long
+    storeId : Long
+    arriveTime : LocalDateTime
+    totalNetWeight : BigDecimal
+    totalAmount : BigDecimal
+    certCheckStatus : Byte
+    status : Byte
+    operatorEmpId : Long
+  }
+  class TReceiptItem <<pur_receipt_item>> {
+    id : Long
+    receiptId : Long
+    skuId : Long
+    grade : String
+    grossWeight : BigDecimal
+    tareWeight : BigDecimal
+    netWeight : BigDecimal
+    deductionWeight : BigDecimal
+    rejectWeight : BigDecimal
+    batchId : Long
+  }
+}
+
+package "退供/对账/询价/预约" {
+  class TReturnClaim <<pur_return_claim>> {
+    id : Long
+    returnNo : String
+    supplierId : Long
+    receiptId : Long
+    skuId : Long
+    returnQty : BigDecimal
+    deductionAmount : BigDecimal
+    claimAmount : BigDecimal
+    totalAmount : BigDecimal
+    status : Byte
+    scoreDelta : BigDecimal
+  }
+  class TSupplierStatement <<pur_supplier_statement>> {
+    id : Long
+    statementNo : String
+    supplierId : Long
+    periodStart : LocalDate
+    periodEnd : LocalDate
+    receiptAmount : BigDecimal
+    claimAmount : BigDecimal
+    payableAmount : BigDecimal
+    paidAmount : BigDecimal
+    dueDate : LocalDate
+    status : Byte
+  }
+  class TSupplierPayment <<pur_supplier_payment>> {
+    id : Long
+    paymentNo : String
+    statementId : Long
+    supplierId : Long
+    amount : BigDecimal
+    payDate : LocalDate
+    status : Byte
+  }
+  class TInquiry <<pur_inquiry>> {
+    id : Long
+    inquiryNo : String
+    storeId : Long
+    skuId : Long
+    purchaseQty : BigDecimal
+    status : Byte
+    selectedSupplierId : Long
+  }
+  class TInquiryQuote <<pur_inquiry_quote>> {
+    id : Long
+    inquiryId : Long
+    supplierId : Long
+    unitPrice : BigDecimal
+    creditDays : Integer
+    leadTimeDays : Integer
+    score : BigDecimal
+    selected : Byte
+  }
+  class TDeliveryAppointment <<pur_delivery_appointment>> {
+    id : Long
+    appointmentNo : String
+    poId : Long
+    supplierId : Long
+    storeId : Long
+    arriveDate : LocalDate
+    timeWindow : String
+    status : Byte
+  }
+}
+
+TSupplier "1" --> "0..*" TSupplierCertificate : 证照
+TSupplier "1" --> "0..*" TPurchaseOrder : 采购单
+TPurchaseOrder "1" --> "1..*" TPurchaseOrderItem : 明细
+TPurchaseOrder "1" --> "0..*" TGoodsReceipt : 验收
+TGoodsReceipt "1" --> "1..*" TReceiptItem : 定级明细
+TSupplier "1" --> "0..*" TReturnClaim : 退供索赔
+TSupplier "1" --> "0..*" TSupplierStatement : 对账单
+TSupplierStatement "1" --> "0..*" TSupplierPayment : 付款
+TInquiry "1" --> "0..*" TInquiryQuote : 报价
+TSupplier "1" --> "0..*" TDeliveryAppointment : 到货预约
+
+note bottom
+  所有实体继承 AuditEntity(createTime, updateTime, isDeleted=0)。
+  实体间以 Long 标量逻辑外键关联，未使用 JPA 关联映射；跨域(skuId/storeId/batchId/empId)为逻辑外键。
+end note
+@enduml

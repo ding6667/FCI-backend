@@ -1,0 +1,68 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceParticipantBorderColor #333333
+skinparam sequenceParticipantBackgroundColor #EDEDED
+skinparam sequenceArrowColor #333333
+skinparam sequenceLifeLineBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+autonumber
+
+participant "RabbitMQ\nC-MQ-TRADE" as MQ
+participant "OrderTradeListener" as L
+participant "TradeEventConsumeService" as CS
+participant "StockContractServiceImpl" as S
+participant "InventoryLockRepository" as LR
+participant "BatchRepository" as BR
+participant "InventoryQtyAdjuster" as ADJ
+participant "InventoryLogRepository" as LOG
+
+== order.paid 扣减 ==
+MQ -> L : onOrderPaid(TradeEvent)
+L -> CS : beginConsume(eventId, consumer)
+alt 已成功消费
+  CS --> L : null
+  L -> MQ : basicAck 幂等跳过
+else 首次或重试
+  CS --> L : record
+  L -> LR : findByOrderIdAndStatus(orderId,0)
+  alt 无锁定记录
+    L -> MQ : warn 并 basicAck(已扣减/从未锁定)
+  else 存在锁定
+    L -> S : deductInventory(orderId,orderNo)
+    loop 每条 lock(status=0)
+      S -> BR : batch.locked-=qty / sold+=qty
+      opt available==0 且 locked==0
+        S -> BR : batch.status=4 已清
+      end
+      S -> ADJ : adjust(-qty,-qty,0) 在架与冻结同减
+      S -> LOG : 写流水 type=2 销售扣减
+      S -> LR : lock.deductedQty=qty / status=1 已扣减
+    end
+    L -> CS : markSuccess
+    L -> MQ : basicAck
+  end
+end
+
+== order.cancelled 释放 ==
+MQ -> L : onOrderCancelled(TradeEvent)
+L -> CS : beginConsume(eventId, consumer)
+L -> S : releaseByOrder(orderId, reason)
+loop 每条 lock(status=0)
+  S -> BR : batch.locked-=qty / available+=qty
+  S -> ADJ : adjust(0,-qty,0) 冻结量回落
+  S -> LOG : 写流水 type=4 释放
+  S -> LR : lock.releasedQty=qty / status=2 / releaseReason
+end
+S --> L : 释放行数
+L -> MQ : basicAck
+note over L
+  失败 markFailure 累计重试；
+  retries<3 basicNack(requeue=true)，
+  否则 basicNack(requeue=false) 转死信
+end note
+@enduml

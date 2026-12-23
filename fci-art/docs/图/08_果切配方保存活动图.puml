@@ -1,0 +1,28 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+title 果切配方保存（RecipeServiceImpl.save）
+start
+if (outputSkuId 存在?) then (否)
+  :抛 COMMON_404 产出SKU不存在; stop
+endif
+:validateItems 校验;
+if (占比/损耗率∈[0,1] 且 合计≈1 容差0.01?) then (否)
+  :抛 COMMON_400; stop
+endif
+if (新建?) then (是)
+  :recipeNo 空则生成 RC+时间+随机;
+  if (recipeNo 已存在?) then (是)
+    :抛 COMMON_400 编号已存在; stop
+  endif
+else (修改)
+  :查配方(不存在抛 COMMON_404);
+endif
+:保存配方头;
+:deleteByRecipeId 整体替换明细;
+while (遍历 items) is (还有明细)
+  :校验 materialSkuId 存在(否则抛 COMMON_404)\n并保存原料明细(ratio/lossRate);
+endwhile (结束)
+:返回 recipeId;
+stop
+@enduml

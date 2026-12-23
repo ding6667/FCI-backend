@@ -1,0 +1,58 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activityBorderColor #333333
+skinparam activityBackgroundColor #EDEDED
+skinparam activityDiamondBackgroundColor #F5F5F5
+skinparam activityDiamondBorderColor #333333
+skinparam arrowColor #333333
+
+start
+:recordWaste(WasteRecordSaveCmd);
+if (approvalId 非空?) then (是)
+  :checkApproved(approvalId);
+  if (结果为 FALSE?) then (未通过)
+    :抛 INV_006 报损审批未通过;
+    stop
+  else (TRUE 或 null 降级)
+  endif
+else (否)
+  if (approvalNo 非空?) then (是)
+    :getApprovalByNo(approvalNo);
+    if (brief 为空?) then (是)
+      :抛 STK_001 审批单不存在;
+      stop
+    elseif (approveResult≠1?) then (是)
+      :抛 INV_006 报损审批未通过;
+      stop
+    endif
+  else (否)
+    :抛 STK_001 报损未经审批;
+    stop
+  endif
+endif
+:load TBatch(batchId);
+if (batch==null?) then (是)
+  :抛 COMMON_404 批次不存在;
+  stop
+endif
+if (batch.available < wasteQty?) then (是)
+  :抛 STK_002 损耗量超过在库量;
+  stop
+endif
+:unitCost = batch.costPrice ? FIN.latestCost;
+:batch.available-=wasteQty; batch.wasteQty+=wasteQty;
+if (available==0 且 locked==0?) then (是)
+  :batch.status=5 已报损;
+endif
+:adjust 汇总在架 -= wasteQty;
+:wasteAmount = wasteQty×unitCost (HALF_UP);
+:save TWasteRecord(handleStatus=0);
+:writeLog type=7 报损;
+:reportBatchWaste 上报 FIN(失败仅告警不阻断);
+:return record.id;
+stop
+@enduml

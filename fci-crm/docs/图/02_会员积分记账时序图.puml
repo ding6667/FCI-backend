@@ -1,0 +1,39 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 会员积分调整时序图（MemberServiceImpl.changePoints）
+actor "调用方\n(管理端 / InnerCrm addPoints)" as Caller
+participant "MemberController" as C
+participant "MemberServiceImpl" as S
+participant "PointsRecordMapper" as PR
+participant "MemberMapper" as M
+participant "MemberLevelConfigMapper" as L
+
+Caller -> C : POST /members/{id}/points (PointsChangeCmd)
+C -> S : changePoints(memberId, cmd)
+S -> M : requireMember(memberId) selectById
+alt 会员不存在
+  S --> Caller : BizException MBR_001
+end
+alt status != 1 正常
+  S --> Caller : BizException MBR_005 会员已冻结或注销
+end
+alt pointsChange 为 null 或 0
+  S --> Caller : BizException MBR_003 变动积分为0
+end
+S -> PR : 查重 (memberId+source+changeType+refNo)
+alt 命中重复流水
+  S --> Caller : 返回已有 PointsRecordVO（幂等）
+end
+S -> S : before=pointsBalance; after=before+change
+alt after < 0
+  S --> Caller : BizException MBR_003 积分余额不足
+end
+S -> PR : insert PointsRecord(before/after/expireDate)
+S -> S : 若 EARN 且 >0: growth+=change; total+=change
+S -> L : resolveLevelCode(growth) 升级不降级
+S -> M : update Member SET pointsBalance=after WHERE pointsBalance=before
+alt 更新行数==0 并发改动
+  S --> Caller : BizException MBR_003 积分余额并发变更,请重试
+end
+S --> Caller : PointsRecordVO
+@enduml

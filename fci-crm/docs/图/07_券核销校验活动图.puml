@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 券核销校验活动图（CouponServiceImpl.doVerify）
+start
+:requireMemberCoupon(couponCode / Id);
+if (券存在?) then (否)
+  :抛 MKT_001 券不存在;
+  stop
+endif
+if (status=0 且 validTo<now?) then (是)
+  :置 status=3 已过期;
+  :抛 MKT_002 已过期;
+  stop
+endif
+if (status=3 或 已过期?) then (是)
+  :抛 MKT_002 已过期;
+  stop
+endif
+if (status != 0 未使用?) then (是)
+  :抛 MKT_006 券状态异常;
+  stop
+endif
+:requireCoupon(couponId);
+if (订单金额 < 门槛?) then (是)
+  :抛 MKT_003 不满足门槛;
+  stop
+endif
+if (渠道不在 channelLimit?) then (是)
+  :抛 MKT_005 渠道不适用;
+  stop
+endif
+if (stackable=0 且 promoApplied?) then (是)
+  :抛 MKT_004 与活动互斥;
+  stop
+endif
+:calcDiscount(orderAmount);
+:CAS UPDATE status=1 使用中 WHERE status=0;
+if (更新行数==0?) then (是)
+  :抛 MKT_006 并发占用;
+  stop
+endif
+:返回 CouponVerifyVO(抵扣额/应付额);
+stop
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam stateBorderColor #333333
+skinparam stateBackgroundColor #EDEDED
+skinparam arrowColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #333333
+hide empty description
+
+state "0-申请中" as I0
+state "1-已开具" as I1
+state "2-开具失败" as I2
+state "3-已红冲" as I3
+state "4-已作废" as I4
+
+[*] --> I0 : apply 开票申请
+I0 --> I1 : issue 回填 1-已开具
+I0 --> I2 : issue 回填 2-开具失败
+I0 --> I4 : voidInvoice 作废
+I2 --> I4 : voidInvoice 作废
+I1 --> I3 : redFlush 红冲
+I1 --> [*]
+I3 --> [*]
+I4 --> [*]
+
+note right of I1
+  issue: 仅 0-申请中 可回填(1/2)；
+  redFlush: 仅 1-已开具 可红冲；
+  voidInvoice: 仅 0/2 可作废，否则 INV_002。
+end note
+@enduml

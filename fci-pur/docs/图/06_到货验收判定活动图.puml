@@ -1,0 +1,54 @@
+@startuml 06_到货验收判定活动图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+
+title 到货验收净重/扣重/拒收判定（GoodsReceiptServiceImpl.receiveGoods）
+
+start
+:提交 ReceiptCmd(含多条明细);
+partition "单行判定（逐明细）" {
+  :net = grossWeight − tareWeight (scale=3);
+  :qualified = net − deductionWeight − rejectWeight;
+  if (qualified < 0?) then (是)
+    :抛 COMMON_400 扣重与拒收超净重;
+    stop
+  else (否)
+  endif
+  if (reject>0 或 qualified==0?) then (是)
+    :计为拒收行;
+  else (否)
+    :计为合格行;
+  endif
+  if (qualified > 0?) then (是)
+    :组装 BatchCreateCmd 等待建批次;
+  else (否)
+  endif
+}
+
+partition "整单判定" {
+  if (合格行数 == 0?) then (是)
+    :验收单 status=3 整批拒收;
+    :落库验收单与明细(抛 PUR_005);
+    stop
+  else (否)
+  endif
+  if (拒收行数 > 0?) then (是)
+    :status=2 部分拒收;
+  else (否)
+    :status=1 合格入库;
+  endif
+}
+
+partition "跨域入库与回写" {
+  :合格行逐行调用 STK createBatch + stockIn(type=1);
+  :batchId 回填 t_receipt_item;
+  :回写采购单明细 arrivedQty/rejectedQty;
+  if (全部明细已到齐?) then (是)
+    :采购单 status=4 已完成;
+  else (否)
+    :采购单 status=3 部分到货;
+  endif
+}
+stop
+@enduml

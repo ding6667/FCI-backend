@@ -1,0 +1,57 @@
+@startuml 04_供应商对账付款时序图
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 140
+skinparam shadowing false
+autonumber
+
+actor "财务/对账员" as U
+participant "SupplierStatementController" as C
+participant "SupplierStatementServiceImpl" as S
+participant "SupplierStatementRepository" as SSR
+participant "GoodsReceiptRepository" as GR
+participant "ReturnClaimRepository" as RC
+participant "SupplierRepository" as SR
+participant "SupplierPaymentRepository" as PR
+
+== 生成对账单 ==
+U -> C : POST /supplier-statements:generate (cmd)
+C -> S : generate(cmd, idempotencyKey)
+alt periodStart > periodEnd
+  S --> C : throw COMMON_400 期间非法
+end
+S -> SSR : findBySupplierIdAndPeriodStartAndPeriodEnd(...)
+alt 已存在同周期对账单
+  S --> C : 幂等返回首次结果
+end
+S -> SR : findById(supplierId)
+alt 供应商不存在
+  S --> C : throw COMMON_404
+end
+S -> GR : findBySupplierIdAndArriveTimeBetween(...)
+S -> S : receiptAmount = 状态∈{1合格,2部分拒收} 的 totalAmount 汇总
+S -> RC : findBySupplierIdAndStatusAndCreateTimeBetween(status=1已确认)
+S -> S : claimAmount = 已确认退供 totalAmount 汇总
+S -> S : payable = max(receiptAmount − claimAmount, 0)；dueDate = periodEnd + creditDays
+S -> SSR : save(status=0 待付款)
+S --> C : SupplierStatementVO
+C --> U : ApiResult.ok(vo)
+
+== 登记付款 ==
+U -> C : POST /supplier-statements/{statementNo}:pay (cmd)
+C -> S : pay(statementNo, cmd, idempotencyKey)
+S -> SSR : findByStatementNo(statementNo)
+alt 不存在
+  S --> C : throw COMMON_404
+end
+alt 已结清(status==2)
+  S --> C : throw COMMON_409 已结清
+end
+alt amount > (payable − paid)
+  S --> C : throw COMMON_400 付款超过应付余额
+end
+S -> PR : save TSupplierPayment(status=1 成功)
+S -> S : paid += amount；status = paid>=payable ? 2 已结清 : 1 部分付款
+S -> SSR : save
+S --> C : SupplierStatementVO
+C --> U : ApiResult.ok(vo)
+@enduml

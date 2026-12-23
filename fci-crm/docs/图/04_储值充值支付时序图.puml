@@ -1,0 +1,44 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+title 储值充值/支付时序图（乐观锁 CAS + ref_no 幂等）
+actor "管理端" as Caller
+participant "MemberBalanceServiceImpl" as S
+participant "MemberBalanceMapper" as B
+participant "MemberBalanceRecordMapper" as R
+
+== recharge 充值（含赠送）==
+Caller -> S : recharge(memberId, RechargeCmd)
+S -> S : requireActiveMember（非正常 MBR_005）
+alt amount<0 或 gift<0 或 (amount+gift)<=0
+  S --> Caller : COMMON_400 金额非法
+end
+S -> R : existsRecord(memberId,1,refNo)
+alt 已存在同 ref_no 流水
+  S --> Caller : getBalance（幂等返回）
+end
+S -> B : getOrCreateAccount
+loop MAX_CAS_RETRY=3
+  S -> B : applyDelta(id, version, delta)
+  alt 更新行数>0
+    S -> R : insertRecord(充值/赠送流水)
+    S --> Caller : BalanceVO
+  else 更新行数==0
+    S -> B : reload(id) 重取 version
+  end
+end
+S --> Caller : COMMON_409 并发更新,请重试
+
+== pay 支付扣款 ==
+Caller -> S : pay(memberId, BalancePayCmd)
+S -> R : existsRecord(memberId,2,refNo)
+alt 已存在
+  S --> Caller : getBalance（幂等）
+end
+S -> B : findAccount
+alt 无账户 或 after=before-amount<0
+  S --> Caller : MBR_003 储值余额不足
+end
+S -> B : applyDelta(id,version,-amount)
+S -> R : insertRecord(消费流水)
+S --> Caller : BalanceVO
+@enduml

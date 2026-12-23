@@ -1,0 +1,34 @@
+@startuml
+skinparam defaultFontName "Microsoft YaHei"
+skinparam dpi 145
+title 礼盒组合拆价（ComboServiceImpl.splitPrice）
+start
+:查组合;
+if (组合存在?) then (否)
+  :抛 COMMON_404; stop
+endif
+:查组合明细;
+if (明细为空?) then (是)
+  :抛 COMMON_400 组合无明细; stop
+endif
+if (totalPrice 为空?) then (是)
+  :取组合SKU标准售价;
+  if (取不到价?) then (是)
+    :抛 COMMON_400 无法取价; stop
+  endif
+endif
+if (total < 0?) then (是)
+  :抛 COMMON_400 总价不能为负; stop
+endif
+if (splitRule == FIXED?) then (是)
+  :各明细 allocated = fixedPrice(缺省0)\nweight=0;
+  :返回（FIXED 不保证合计=总价）; stop
+endif
+:计算权重\nBY_QTY => qty；BY_PRICE => sku.price*qty;
+if (totalWeight <= 0?) then (是)
+  :抛 COMMON_400 权重为0; stop
+endif
+:非末项 allocated = total*weight/totalWeight\n(2位 HALF_UP)；末项 = 剩余(尾差归末项);
+:返回（合计 = 礼盒总价）;
+stop
+@enduml

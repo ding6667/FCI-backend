@@ -1,0 +1,29 @@
+@startuml
+skinparam dpi 145
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontColor #000000
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activityBorderColor #333333
+skinparam activityBackgroundColor #EDEDED
+skinparam activityDiamondBackgroundColor #F5F5F5
+skinparam activityDiamondBorderColor #333333
+skinparam swimlaneBorderColor #333333
+skinparam arrowColor #333333
+
+|收银日结岗|
+start
+:发起日结实收查询\nGET /inner/fin/payments/received;
+|FIN 支付服务(fci-fin)|
+:PaymentServiceImpl.sumReceived(storeId,bizDate,channel);
+:SUM(pay_amount - refund_amount)\n pay_status∈{2 成功,4 部分退款}\n 按 create_time 范围过滤（防索引失效）;
+:返回 BigDecimal 实收合计（已扣退款）;
+|ETL 数据来源(订单/库存域)|
+:POST /inner/fin/reports/daily-sales\nBiServiceImpl.upsertDailySales\n幂等键 日期+门店+SKU+渠道;
+:POST /inner/fin/reports/batch-waste\nBiServiceImpl.upsertBatchWaste\n幂等键 日期+批次;
+|BI 分析岗|
+:GET /bi/dashboard 经营看板\n销售额/毛利/损耗/临期/热销;
+:GET /reports/metrics/{code} 与 :drill\n指标取值与多维度下钻;
+:POST /reports/refresh-etl\n重算宽表 grossProfit 与 lossRatio（幂等）;
+stop
+@enduml

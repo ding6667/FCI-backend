@@ -451,7 +451,7 @@ doc.para(
 doc.h2("5.2  数据表清单（12 张）")
 doc.para(
     "库 fci_retail，表前缀 art_，无物理外键（跨表以逻辑外键关联），Hibernate ddl-auto=none，JSON 列（spec_json/rule_json/scope_json）"
-    "以 String 映射、应用层序列化。下表列出 12 张表的中文名与关键唯一键（依据 docs/sql/02_ART_商品与定价.sql 与 docs/ddl/fci_art_prod_ext.sql）。",
+    "以 String 映射、应用层序列化。下表列出 12 张表的中文名与关键唯一键（依据 docs/sql/02_ART_商品与定价.sql）。",
     indent=True,
 )
 doc.table(

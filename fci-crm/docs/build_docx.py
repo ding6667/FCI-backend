@@ -96,7 +96,7 @@ doc.para(
     "fci.trade 的 order.paid / order.cancelled 驱动核券、加积分与退券。",
     indent=True,
 )
-doc.bullet("运行依赖：MySQL 8（fci_retail 库，需先执行 docs/ddl 下建表脚本与等级种子数据）、Redis（内部签名防重放）、Nacos（注册/配置）、RabbitMQ（交易事件）。")
+doc.bullet("运行依赖：MySQL 8（fci_retail 库，需先执行 docs/sql 下建表脚本与统一 seed）、Redis（内部签名防重放）、Nacos（注册/配置）、RabbitMQ（交易事件）。")
 doc.bullet("权限模型：会员 member:manage/member:view/member:points；优惠券 coupon:manage/coupon:view/coupon:verify；营销 marketing:manage/marketing:view；行为 behavior:collect/behavior:view/behavior:consent。")
 doc.bullet("内部接口保护：/inner/crm/** 不经过 @PreAuthorize，由 fci-security 的 InnerAuthFilter 校验签名与 nonce，网关不对外暴露该前缀。")
 
@@ -323,8 +323,8 @@ doc.para(
 )
 doc.h2("5.2  数据表清单（13 张 crm_ 表 + 1 张 MQ 表）")
 doc.para(
-    "库为 fci_retail 或独立 fci_crm；DDL 权威文件见 docs/ddl/fci_crm.sql、fci_crm_behavior.sql、"
-    "fci_crm_member_balance.sql。下表列出全部表及关键唯一键/外键说明。",
+    "库为 fci_retail；DDL 权威文件见 docs/sql/08_CRM_会员经营与促销.sql。"
+    "下表列出全部表及关键唯一键/索引说明。",
     indent=True,
 )
 ddl_rows = [

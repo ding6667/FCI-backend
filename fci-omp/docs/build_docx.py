@@ -273,7 +273,7 @@ h1("4  「设计文档 vs 代码」一致性核对表")
 para("以代码为准逐项核对需求/设计/契约文档中的设计点与 UML 图，结论如下。凡标「不一致/部分一致」的，均给出以代码为准的修正说明。")
 chk_rows = [
     ["平台档案 CRUD\n(92 §2.5 / 类图02、09)", "PlatformController /platforms；PlatformServiceImpl；omp_platform",
-     "部分一致", "行为一致；表名文档类图写作 t_platform，代码/omp-ddl 为 omp_platform，以 omp_ 前缀为准"],
+     "部分一致", "行为一致；表名文档类图写作 t_platform，代码/DDL 为 omp_platform，以 omp_ 前缀为准"],
     ["mapSku「建立或更新」\n(93 / omp-interface §3.2)", "PlatformMappingServiceImpl.mapSku",
      "不一致", "代码仅「新建」：重复映射因唯一键冲突抛 COMMON_409，无更新分支；priceDiffLimit 固定 2.00，storeId 取自 OperatorContext"],
     ["resolve 映射缺失挂起\n(93 BR-29 / §3.4)", "PlatformMappingServiceImpl.resolve",
@@ -298,7 +298,7 @@ chk_rows = [
      "部分一致", "提交/回复/查询/删除已实现；issueType!=NONE 的 OMS 工单为 TODO（ticketId=null）；错误码复用错配：评价不存在用 OMP_006、评分越界用 OMP_005"],
     ["order.paid 刷新渠道可售\n(活动图02/04、系统设计§)", "OrderTradeListener；OrderPaidConsumeService；RabbitTradeConfig",
      "一致", "代码完整落地：订阅 q.omp.order-paid(topic fci.trade, ORDER_PAID)、幂等表(event_id,consumer)去重、逐行 publishSellable、重试3次进死信 dlq.fci.trade"],
-    ["表名前缀\n(类图02/09)", "entity/*；docs/omp-ddl.md",
+    ["表名前缀\n(类图02/09)", "entity/*；docs/sql/06_OMP_线上商城.sql",
      "不一致", "文档类图用 t_channel_alloc / t_platform_sku_mapping / t_delivery_area / t_platform；代码与权威 DDL 用 omp_ 前缀，以 omp_ 为准"],
     ["内部 Feign 契约 sellable\n(C-OMP-API@1)", "InnerOmpController /inner/omp/sellable",
      "一致", "返回 ApiResult<ChannelSellable>，未配置「SKU+门店+渠道」返回 ok(null)；另落地 ratio/off-shelf/resolve/publish-sellable 共5个内部端点"],
@@ -319,7 +319,7 @@ for b in [
 
 # ============================ 5 数据模型 ============================
 h1("5  类图与数据模型")
-para("类结构见 3.10；本节给出实体与物理表的映射及关键字段口径（源自 entity 类注解与 docs/omp-ddl.md）。另 note：TradeEventConsume 映射共享表 t_trade_event_consume。", space_after=4)
+para("类结构见 3.10；本节给出实体与物理表的映射及关键字段口径（源自 entity 类注解与 docs/sql/06_OMP_线上商城.sql）。另 note：TradeEventConsume 映射共享表 t_trade_event_consume。", space_after=4)
 dm_rows = [
     ["Platform", "omp_platform", "id(PK)、platform_code(UK)、platform_name、api_type、app_id、commission_rate、auto_accept、sync_status、last_sync_time、status"],
     ["PlatformSkuMapping", "omp_platform_sku_mapping", "id(PK)、platform_id、platform_sku_id、platform_shop_id、sku_id、store_id、platform_price、price_diff_limit、mapping_status、last_sync_time、hang_reason；UK(platform_id,platform_sku_id,store_id)"],

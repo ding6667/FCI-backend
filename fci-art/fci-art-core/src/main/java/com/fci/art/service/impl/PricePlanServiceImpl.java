@@ -15,6 +15,7 @@ import com.fci.art.security.OperatorContext;
 import com.fci.art.service.PricePlanService;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.api.service.RemoteEmployeeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +46,8 @@ public class PricePlanServiceImpl implements PricePlanService {
 	private final ProductRepository productRepository;
 
 	private final ArtChangeLogService artChangeLogService;
+
+	private final RemoteEmployeeService remoteEmployeeService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -93,6 +96,20 @@ public class PricePlanServiceImpl implements PricePlanService {
 		plan.setPriority(cmd.getPriority() == null ? 1 : cmd.getPriority());
 		plan.setApprovalId(cmd.getApprovalId());
 		plan.setOperatorEmpId(operatorEmpId);
+		// 改价超 20% 必须提供已通过的审批单（BR-14 成本保护/审批留痕）
+		if (beforePrice != null && beforePrice.signum() > 0 && plan.getPrice() != null) {
+			boolean needApproval = plan.getPrice().subtract(beforePrice).abs()
+					.compareTo(beforePrice.multiply(new BigDecimal("0.20"))) > 0;
+			if (needApproval) {
+				if (cmd.getApprovalId() == null) {
+					throw new BizException(ArtConstants.ERR_PRICE_PLAN_INVALID, "改价幅度超过20%，须先提交审批并携带 approvalId");
+				}
+				Boolean approved = remoteEmployeeService.checkApproved(String.valueOf(cmd.getApprovalId())).getData();
+				if (!Boolean.TRUE.equals(approved)) {
+					throw new BizException(ArtConstants.ERR_PRICE_PLAN_INVALID, "改价审批未通过，禁止生效");
+				}
+			}
+		}
 		plan.setStatus(cmd.getStatus() == null ? ArtConstants.PRICE_PLAN_ACTIVE : cmd.getStatus().byteValue());
 		plan.setUpdateTime(Instant.now());
 		pricePlanRepository.save(plan);

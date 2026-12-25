@@ -53,12 +53,11 @@
 ### 3.3 业务 REST（管理后台/POS 直连或经网关 `/api/pur/**`）
 见直连 Swagger，全部接口带 `@Operation`/`@Parameter` 默认值示例。
 
-## 4. 数据库定义调整（相对 docs/sql/03_PUR）
+## 4. 数据库定义（统一 DDL 口径）
 
-调整后 DDL 见本目录 `ddl-adjusted.sql`，与 docs/sql 原文的差异：
-- **移除跨域物理外键 9 个**（各域表虽在统一库 `fci_retail` 内，仍按契约不做跨域物理外键）：`fk_purchase_order_store_id`（store_store）、`fk_purchase_order_approval_id`（employee_approval_record）、`fk_purchase_order_creator_emp_id`（employee_employee）、`fk_purchase_order_item_sku_id`（art_sku）、`fk_goods_receipt_store_id`、`fk_goods_receipt_operator_emp_id`、`fk_goods_receipt_approver_emp_id`、`fk_receipt_item_sku_id`、`fk_receipt_item_batch_id`（stk_batch 属 STK 域）→ 全部降级为**逻辑外键**（列与索引保留）
-- **保留同库外键 6 个**（supplier_certificate→supplier、purchase_order→supplier、purchase_order_item→purchase_order、goods_receipt→po/supplier、receipt_item→receipt）
-- 补充实体映射缺口：`pur_goods_receipt.po_id`、`pur_purchase_order.supplier_id` 等关联列在实体层以标量 Long 字段映射
+统一 DDL 见 `docs/sql/03_PUR_进货与供应商.sql`（由本机 fci_retail 实际结构导出）：
+- 全项目统一不使用物理外键，跨域引用一律为**逻辑外键**（列与索引保留）；
+- 补充实体映射缺口：`pur_goods_receipt.po_id`、`pur_purchase_order.supplier_id` 等关联列在实体层以标量 Long 字段映射。
 
 ## 5. 分表策略声明（当前不分表）
 

@@ -1,7 +1,7 @@
 # fci-fin 模块说明（FIN 账务与经营分析）
 
 负责范围：支付流水与回调、退款、渠道对账、发票、SKU 成本、BI 指标与经营报表。
-库：`fci_retail`（调整版 DDL 见 [docs/ddl/fci_fin.sql](ddl/fci_fin.sql)）。端口 9102，直接 Swagger：`http://localhost:9102/swagger-ui.html`。
+库：`fci_retail`（DDL 见 [docs/sql/09_FIN_账务与经营分析.sql](../../docs/sql/09_FIN_账务与经营分析.sql)）。端口 9102，直接 Swagger：`http://localhost:9102/swagger-ui.html`。
 
 ## 1. 数据表（7 + 1 张）
 
@@ -81,7 +81,7 @@ Swagger 直连时在 Authorize 弹窗填 `X-User-Id` 与 `X-Perms`（逗号分�
 
 ## 7. 运行前置
 
-- MySQL 8：执行 `docs/ddl/fci_fin.sql`（含 BI 指标种子数据）。
+- MySQL 8：执行 `docs/sql/09_FIN_账务与经营分析.sql`；测试数据执行 `docs/sql/fci_retail_seed.sql`。
 - Redis：`fci-security` 的 `InnerAuthFilter` 依赖 `StringRedisTemplate`，未接 Redis 无法启动。
 - Nacos：单机直测可关闭 `spring.cloud.nacos.discovery.enabled`。
 - JDK 17。
@@ -107,6 +107,6 @@ docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml up -d --build
 ```
 
 - MySQL 宿主端口映射为 **3307**（3306 常被本机 MySQL 占用），容器间仍走 `mysql-shared:3306`；
-- MySQL 数据卷首次初始化时自动追加执行 `docs/ddl/fci_fin.sql`（含 `CREATE DATABASE IF NOT EXISTS`，可重复导入）；
+- MySQL 数据卷首次初始化时执行统一脚本 `docs/sql/fci_retail_schema.sql`（可重复导入）。
 - 就绪检查：`curl http://localhost:9102/actuator/health`；Swagger：`http://localhost:9102/swagger-ui.html`；
 - 重置数据：`docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml down -v`（连同团队库一起重建）。

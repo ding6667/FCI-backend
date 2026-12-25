@@ -23,6 +23,7 @@ import com.fci.crm.mapper.MemberCouponMapper;
 import com.fci.crm.mapper.MemberLevelConfigMapper;
 import com.fci.crm.mapper.MemberMapper;
 import com.fci.crm.mapper.PointsRecordMapper;
+import com.fci.crm.remote.RemoteOrderService;
 import com.fci.crm.security.OperatorContext;
 import com.fci.crm.service.MemberService;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,8 @@ public class MemberServiceImpl implements MemberService {
 	private final MemberLevelConfigMapper levelConfigMapper;
 
 	private final MemberCouponMapper memberCouponMapper;
+
+	private final RemoteOrderService remoteOrderService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -152,7 +155,10 @@ public class MemberServiceImpl implements MemberService {
 		if (activeCoupons != null && activeCoupons > 0) {
 			throw new BizException(CrmErrors.MBR_004, CrmErrors.MEMBER_ASSET_NOT_CLEARED);
 		}
-		// TODO(跨模块): 调 fci-order 校验未完成订单，命中则拒绝注销；契约见 docs/crm-module.md
+		Long unfinished = remoteOrderService.countUnfinishedOrders(memberId).getData();
+		if (unfinished != null && unfinished > 0) {
+			throw new BizException(CrmErrors.MBR_004, "存在未完成订单，不能注销");
+		}
 		memberMapper.update(null, Wrappers.<Member>lambdaUpdate()
 			.eq(Member::getId, memberId)
 			.set(Member::getStatus, CrmConstants.MEMBER_CANCELLED)

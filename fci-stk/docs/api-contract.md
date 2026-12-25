@@ -87,13 +87,11 @@
 | `POST /contract/batches/{batchNo}/stop-sale` | 停售 |
 | `POST /contract/transfers` + `/{transferNo}/approve|ship|receive|diff` | 调拨工作流 |
 
-## 4. 数据库定义调整（相对 docs/sql/04_STK）
+## 4. 数据库定义（统一 DDL 口径）
 
-调整后 DDL 见本目录 `ddl-adjusted.sql`：
-- **移除跨库物理外键 29 个**（art_sku/store_store/store_shelf_position/employee_employee/employee_approval_record 及 PUR 库三表引用）→ 逻辑外键，列与索引保留
-- **保留同库外键 6 个**（inventory_lock→batch、inventory_log→batch、transfer_item→transfer_order/batch、stocktake_item→stocktake、waste_record→batch）
-- 实体映射采用对象关联（`@ManyToOne TBatch batch`），与既有 STK 代码一致
-- `infra/sql/fci_stk.sql`（Docker 初始化）与 `ddl-adjusted.sql` 结构一致，已验证
+统一 DDL 见 `docs/sql/04_STK_储鲜与损耗管控.sql`（由本机 fci_retail 实际结构导出）：
+- 全项目统一不使用物理外键，跨域引用一律为**逻辑外键**（列与索引保留）；
+- 实体映射采用对象关联（`@ManyToOne TBatch batch`），与既有 STK 代码一致。
 
 ## 5. 分表策略声明（当前不分表）
 

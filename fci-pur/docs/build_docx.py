@@ -153,7 +153,7 @@ md.figure(fig("10_采购域领域类图.png"), "图 5-1  fci-pur 采购域领域
     "依据 fci-pur-core 现有 JPA 实体绘制，按“供应商档案 / 采购与验收 / 退供·对账·询价·预约”三个包分组，共 12 个实体，每个实体标注真实表名与主键及核心业务字段（编码、状态、金额、重量、账期等）。实体间为一对多逻辑聚合：Supplier 聚合证照/采购单/退供/对账/预约，PurchaseOrder 聚合明细并派生验收单，GoodsReceipt 聚合定级明细，Statement 聚合付款，Inquiry 聚合报价。所有实体继承 AuditEntity（createTime/updateTime/isDeleted），跨域列（skuId/storeId/batchId/empId）为 Long 逻辑外键、无 JPA 关联映射，与代码一致。",
 ])
 md.h2("5.2  数据表清单（12 张）")
-md.para("库为统一库 fci_retail，DDL 权威文件见 docs/sql/12_PUR_scm_ext.sql 与 docs/ddl-adjusted.sql；实体只读消费既有表，物理列名遵循默认命名策略。12 张表及关键唯一键/索引如下：", indent=True)
+md.para("库为统一库 fci_retail，DDL 权威文件见 docs/sql/03_PUR_进货与供应商.sql；实体只读消费既有表，物理列名遵循默认命名策略。12 张表及关键唯一键/索引如下：", indent=True)
 md.table(
     ["#", "表名", "中文含义", "关键唯一键 / 索引"],
     [

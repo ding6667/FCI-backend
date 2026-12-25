@@ -51,7 +51,7 @@ doc.para(
     "Spring Data JPA ＋ MySQL（mysql-connector-j）、Spring Security（@PreAuthorize 方法级鉴权）、"
     "Spring Cloud OpenFeign ＋ Nacos（服务发现与配置）、Spring AMQP（RabbitMQ 交易事件消费）、"
     "Redis、springdoc-openapi（Swagger UI）、Hutool 工具库与 Lombok。数据访问以实体只读/写消费，"
-    "物理表由 docs/ddl 下的 DDL 维护，实体通过 @Table 映射到 stk_ 前缀表。",
+    "物理表由 docs/sql/04_STK_储鲜与损耗管控.sql 维护，实体通过 @Table 映射到 stk_ 前缀表。",
     indent=True,
 )
 
@@ -362,7 +362,7 @@ doc.para(
 
 doc.h2("5.2  数据表清单（12 张）")
 doc.para(
-    "库 fci-retail，DDL 权威文件 docs/ddl/ddl-adjusted.sql 与 docs/ddl/fci_stk_inv_ext.sql。"
+    "库 fci_retail，DDL 权威文件 docs/sql/04_STK_储鲜与损耗管控.sql。"
     "实体物理列名依赖 JPA 默认策略（驼峰转下划线）。审计口径：多数表继承 AuditEntity（含 create_time/update_time/is_deleted），"
     "stk_inventory_log 继承 CreateOnlyEntity（仅插入，无 update_time/is_deleted）。",
     indent=True,

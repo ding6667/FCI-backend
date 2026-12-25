@@ -1,13 +1,13 @@
 # fci-crm 模块说明（CRM 会员经营与促销）
 
 负责范围：会员档案与等级、积分记账、优惠券发放/核销/退券、标签圈选与触达任务。
-库：`fci_retail`（调整版 DDL 见 [docs/ddl/fci_crm.sql](ddl/fci_crm.sql)）。端口 9101，直接 Swagger：`http://localhost:9101/swagger-ui.html`。
+库：`fci_retail`（DDL 见 [docs/sql/08_CRM_会员经营与促销.sql](../../docs/sql/08_CRM_会员经营与促销.sql)）。端口 9101，直接 Swagger：`http://localhost:9101/swagger-ui.html`。
 
 ## 1. 数据表（9 张）
 
 `crm_member`、`crm_member_level_config`、`crm_points_record`、`crm_coupon`、`crm_member_coupon`、`crm_tag`、`crm_member_tag`、`crm_outreach_task`、`crm_outreach_receipt`。
 
-测试数据见 [docs/seed/crm_seed.sql](seed/crm_seed.sql)，导入顺序为 SYS→ART→PUR→STK→STORE→OMP→OMS→CRM→FIN。
+测试数据见统一 [docs/sql/fci_retail_seed.sql](../../docs/sql/fci_retail_seed.sql)（覆盖全部 99 张表）。
 
 调整版 DDL 相对实验四设计稿只做了一处分库适配：移除指向其他库（`store_store`、`employee_employee`、`employee_approval_record`、`art_promotion`）的物理外键，改为逻辑外键；模块内部外键（会员↔积分/券/标签/触达）保留。
 
@@ -66,7 +66,7 @@
 
 ## 6. 运行前置
 
-- MySQL 8：先执行 `docs/ddl/fci_crm.sql`（含等级种子数据）。
+- MySQL 8：先执行 `docs/sql/08_CRM_会员经营与促销.sql`；测试数据执行 `docs/sql/fci_retail_seed.sql`。
 - Redis：`fci-security` 的 `InnerAuthFilter` 依赖 `StringRedisTemplate`（防重放缓存），未接 Redis 时模块无法启动，本地联调需先起 Redis。
 - Nacos：用于注册/配置；单机直测可在 `application.yml` 中关闭 `spring.cloud.nacos.discovery.enabled`。
 - JDK 17。
@@ -90,6 +90,6 @@ docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml up -d --build
 ```
 
 - MySQL 宿主端口映射为 **3307**（3306 常被本机 MySQL 占用），容器间仍走 `mysql-shared:3306`；
-- MySQL 数据卷首次初始化时自动追加执行 `docs/ddl/fci_crm.sql`（含 `CREATE DATABASE IF NOT EXISTS`，可重复导入）；
+- MySQL 数据卷首次初始化时执行统一脚本 `docs/sql/fci_retail_schema.sql`（可重复导入）。
 - 就绪检查：`curl http://localhost:9101/actuator/health`；Swagger：`http://localhost:9101/swagger-ui.html`；
 - 重置数据：`docker compose -f docker-compose.yml -f docker-compose.crm-fin.yml down -v`（连同团队库一起重建）。

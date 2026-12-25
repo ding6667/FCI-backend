@@ -208,7 +208,7 @@ add_picture_smart(os.path.join(IMG, "09_证照到期预警与齐证检查活动�
 h1("4  「设计文档 vs 代码」一致性核对")
 para("下表逐条列出权威设计文档（需求/设计说明书、UML 模型集、接口契约、类图、泳道图）中的设计点，与 fci-store-core 现有代码比对，标注是否一致，并给出以代码为准的修正说明。", indent=True)
 chk_rows = [
-    ["表命名前缀", "类图08 用 t_store/t_counter…", "实体 @Table 为 store_store/store_counter…（store-ddl.md 10 张）", "否(命名口径)", "统一为 store_ 前缀：store_store、store_store_license、store_food_safety_ledger、store_counter、store_counter_shift、store_cashier_shift_detail、store_shift_handover、store_weighing_record、store_daily_settlement、store_reservation"],
+    ["表命名前缀", "类图08 用 t_store/t_counter…", "实体 @Table 为 store_store/store_counter…（docs/sql/05_STORE_门店运营与收银.sql 10 张）", "否(命名口径)", "统一为 store_ 前缀：store_store、store_store_license、store_food_safety_ledger、store_counter、store_counter_shift、store_cashier_shift_detail、store_shift_handover、store_weighing_record、store_daily_settlement、store_reservation"],
     ["营业状态变更updateBusinessStatus", "契约含停业前置订单校验+联动ChannelSync+权限", "StoreServiceImpl 仅 findById 后 setStatus", "部分", "代码仅落 status；跨域渠道联动与订单前置校验降级未实现，权限点 store:status:update"],
     ["齐证检查checkLicenses", "契约“证照与食安台账齐证检查”", "仅查 store_store_license 统计过期/临期", "部分", "未联动食安台账缺日判定；参数 bizDate 由 Date 收敛为 LocalDate"],
     ["称重回写订单", "契约 recordWeighing 回写 t_order_item.net_weight/pay_amount", "代码显式降级跳过（跨域无写契约）", "否", "以代码为准：不跨域直写 OMS 表，保留 TODO 待 OMS 提供回写契约"],

@@ -17,6 +17,8 @@
         <spring-boot.version>3.3.13</spring-boot.version>
         <spring-cloud.version>2023.0.6</spring-cloud.version>
         <spring-cloud-alibaba.version>2023.0.3.2</spring-cloud-alibaba.version>
+        <!-- 顾客端「问果」AI（Spring AI OpenAI Chat + Tool Calling） -->
+        <spring-ai.version>1.0.0</spring-ai.version>
 
         <springdoc.version>2.6.0</springdoc.version>
         <fci.version>1.0.0</fci.version>
@@ -42,6 +44,13 @@
                 <groupId>com.alibaba.cloud</groupId>
                 <artifactId>spring-cloud-alibaba-dependencies</artifactId>
                 <version>${spring-cloud-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

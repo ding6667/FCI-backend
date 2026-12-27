@@ -85,6 +85,17 @@ public class MarketingController {
 		return ApiResult.ok(marketingService.refreshTags(cmd));
 	}
 
+	@PostMapping("/outreach-tasks/{taskId}/visits/{memberId}")
+	@PreAuthorize("hasAuthority('marketing:manage')")
+	@Operation(summary = "记录会员回访结果（沉睡/流失召回闭环）")
+	public ApiResult<Void> reportVisit(@PathVariable Long taskId, @PathVariable Long memberId,
+			@RequestBody java.util.Map<String, Object> body) {
+		Integer visitStatus = body.get("visitStatus") == null ? 1 : Integer.valueOf(String.valueOf(body.get("visitStatus")));
+		marketingService.reportVisit(taskId, memberId, visitStatus,
+				body.get("visitResult") == null ? null : String.valueOf(body.get("visitResult")));
+		return ApiResult.ok();
+	}
+
 	@PostMapping("/outreach-tasks")
 	@PreAuthorize("hasAuthority('marketing:manage')")
 	@Operation(summary = "创建触达任务（预算校验 TODO 审批中心）")

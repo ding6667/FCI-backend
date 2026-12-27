@@ -11,6 +11,7 @@ import com.fci.oms.dto.AfterSaleTicketVO;
 import com.fci.oms.entity.TOrder;
 import com.fci.oms.repository.OrderRepository;
 import com.fci.oms.service.AfterSaleService;
+import com.fci.oms.service.MallOrderQueryService;
 import com.fci.oms.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -47,6 +48,8 @@ public class InnerOrderController {
 	private final OrderService orderService;
 
 	private final AfterSaleService afterSaleService;
+
+	private final MallOrderQueryService mallOrderQueryService;
 
 	@GetMapping("/inner/order/pay-info")
 	@Operation(summary = "订单支付要素（FIN 支付前校验）")
@@ -124,6 +127,25 @@ public class InnerOrderController {
 	public ApiResult<List<AfterSaleTicketVO>> listTicketsByBatch(
 			@Parameter(description = "批次号", example = "B20261208-101-S01-001") @RequestParam("batchNo") String batchNo) {
 		return ApiResult.ok(afterSaleService.listTicketsByBatch(batchNo));
+	}
+
+	@GetMapping("/inner/oms/orders/by-no/{orderNo}")
+	@Operation(summary = "I13 按订单号取订单摘要（顾客端发票开具前校验）")
+	public ApiResult<java.util.Map<String, Object>> orderByNo(@PathVariable("orderNo") String orderNo) {
+		return ApiResult.ok(mallOrderQueryService.innerByNo(orderNo));
+	}
+
+	@GetMapping("/inner/oms/orders/finished")
+	@Operation(summary = "I14 会员已完成订单摘要列表（顾客端可开票订单）")
+	public ApiResult<List<java.util.Map<String, Object>>> finishedOrders(@RequestParam("memberId") Long memberId) {
+		return ApiResult.ok(mallOrderQueryService.innerFinished(memberId));
+	}
+
+	@GetMapping("/inner/oms/orders/recent")
+	@Operation(summary = "I16 会员最近订单（供 AI 问果只读查询）")
+	public ApiResult<List<java.util.Map<String, Object>>> recentOrders(@RequestParam("memberId") Long memberId,
+			@RequestParam(value = "limit", required = false, defaultValue = "5") Integer limit) {
+		return ApiResult.ok(mallOrderQueryService.innerRecent(memberId, limit == null ? 5 : limit));
 	}
 
 	private Long resolveMemberId(String pathMemberId, Long paramMemberId) {

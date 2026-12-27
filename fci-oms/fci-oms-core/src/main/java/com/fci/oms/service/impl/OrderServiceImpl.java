@@ -50,6 +50,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -116,6 +117,8 @@ public class OrderServiceImpl implements OrderService {
 
 	private final StringRedisTemplate stringRedisTemplate;
 
+	private final JdbcTemplate jdbcTemplate;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public String create(OrderCreateCmd cmd) {
@@ -161,6 +164,8 @@ public class OrderServiceImpl implements OrderService {
 			if (store.status() != null && !Integer.valueOf(1).equals(store.status())) {
 				throw new BizException("ORD_001", "门店非营业状态，暂不可下单：" + cmd.getStoreId());
 			}
+			validateDeliveryArea(cmd);
+			Long fulfillmentWarehouseId = resolveWarehouseId(cmd.getStoreId());
 			for (OrderItemCmd item : cmd.getItems()) {
 				PriceCalcResultVO price = artRemoteClient.calcPrice(item.getSkuId(), cmd.getStoreId(), item.getQty(),
 						memberId);
@@ -180,7 +185,7 @@ public class OrderServiceImpl implements OrderService {
 			resolvePlatformMapping(cmd);
 
 			// 先落单再锁库：库存锁定记录需回填 orderId，支付扣减、取消释放与订单支付事件均按 orderId 关联
-			TOrder order = persistOrder(cmd, orderNo, memberId, idempotencyKey);
+			TOrder order = persistOrder(cmd, orderNo, memberId, idempotencyKey, fulfillmentWarehouseId);
 			createdOrderId = order.getId();
 
 			for (OrderItemCmd item : cmd.getItems()) {
@@ -202,6 +207,8 @@ public class OrderServiceImpl implements OrderService {
 					verifyCmd.setMemberId(memberId);
 					verifyCmd.setOrderAmount(calcReceivable(cmd));
 					verifyCmd.setChannel(resolveChannelCode(cmd.getChannel()));
+					// BUG-4：携带会员价/活动价/临期折价的行视为已参与活动，不可叠加券须被拒绝
+					verifyCmd.setPromoApplied(hasPromoApplied(cmd.getItems()));
 					CouponVerifyVO verifyVO = crmRemoteClient.verifyCouponByInstance(verifyCmd);
 					if (verifyVO != null) {
 						couponVerified = true;
@@ -238,6 +245,22 @@ public class OrderServiceImpl implements OrderService {
 			}
 			throw ex;
 		}
+	}
+
+	/**
+	 * 行优惠类型任一为会员价(1)/活动价(2)/临期折价(5) 即视为已参与活动（与顾客端试算 promoApplied 口径一致）。
+	 */
+	private boolean hasPromoApplied(List<OrderItemCmd> items) {
+		if (items == null) {
+			return false;
+		}
+		for (OrderItemCmd item : items) {
+			Integer type = item.getDiscountType();
+			if (type != null && (type == 1 || type == 2 || type == 5)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	@Override
@@ -437,7 +460,42 @@ public class OrderServiceImpl implements OrderService {
 			.orElseThrow(() -> new BizException(OmsConstants.ERR_ORDER_NOT_FOUND, "订单不存在：" + orderId));
 	}
 
-	private TOrder persistOrder(OrderCreateCmd cmd, String orderNo, Long memberId, String idempotencyKey) {
+	/**
+	 * 下单履约方式校验：即时配送需落在门店配送范围内，超范围阻断下单。
+	 */
+	private void validateDeliveryArea(OrderCreateCmd cmd) {
+		if (cmd.getOrderType() == null || cmd.getOrderType() != OmsConstants.ORDER_TYPE_DELIVERY) {
+			return;
+		}
+		List<java.util.Map<String, Object>> areas = jdbcTemplate.queryForList(
+				"SELECT radius_km FROM omp_delivery_area WHERE store_id=? AND status=1", cmd.getStoreId());
+		if (areas.isEmpty()) {
+			throw new BizException("ORD_004", "当前门店未配置配送范围，不能下配送单");
+		}
+		if (cmd.getDeliveryDistanceKm() != null) {
+			boolean covered = areas.stream().anyMatch(row -> row.get("radius_km") != null
+					&& new BigDecimal(String.valueOf(row.get("radius_km")))
+						.compareTo(cmd.getDeliveryDistanceKm()) >= 0);
+			if (!covered) {
+				throw new BizException("ORD_004", "配送地址超出门店配送范围");
+			}
+		}
+	}
+
+	/**
+	 * 按履约路由策略解析门店/中心仓，未配置时默认门店直发（仓ID=门店ID）。
+	 */
+	private Long resolveWarehouseId(Long storeId) {
+		List<java.util.Map<String, Object>> policies = jdbcTemplate.queryForList(
+				"SELECT warehouse_id FROM oms_fulfillment_policy WHERE store_id=? AND status=1 "
+						+ "ORDER BY priority LIMIT 1", storeId);
+		if (policies.isEmpty() || policies.get(0).get("warehouse_id") == null) {
+			return storeId;
+		}
+		return Long.valueOf(String.valueOf(policies.get(0).get("warehouse_id")));
+	}
+
+	private TOrder persistOrder(OrderCreateCmd cmd, String orderNo, Long memberId, String idempotencyKey, Long fulfillmentWarehouseId) {
 		Instant now = Instant.now();
 		BigDecimal goodsAmount = BigDecimal.ZERO;
 		BigDecimal discountAmount = BigDecimal.ZERO;
@@ -459,6 +517,7 @@ public class OrderServiceImpl implements OrderService {
 		order.setMemberId(memberId);
 		order.setStoreId(cmd.getStoreId());
 		order.setPlatformId(cmd.getPlatformId() == null ? 0L : cmd.getPlatformId());
+		order.setFulfillmentWarehouseId(fulfillmentWarehouseId);
 		order.setChannel(cmd.getChannel().byteValue());
 		order.setOrderType(cmd.getOrderType() == null ? OmsConstants.ORDER_TYPE_DELIVERY : cmd.getOrderType().byteValue());
 		order.setStatus(OmsConstants.ORDER_UNPAID);
@@ -485,6 +544,16 @@ public class OrderServiceImpl implements OrderService {
 		order.setUpdateTime(now);
 		order.setIsDeleted((byte) 0);
 		orderRepository.save(order);
+		if (order.getId() == null) {
+			// 兜底：个别环境下 IDENTITY 主键回填时机不稳定，这里强制 flush 并回查，保证明细能拿到 orderId
+			log.warn("persistOrder 主键未回填，flush 回查 orderNo={}", orderNo);
+			orderRepository.flush();
+			if (order.getId() == null) {
+				final String no = orderNo;
+				order = orderRepository.findByOrderNo(no).orElse(order);
+			}
+			log.warn("persistOrder 回查后 orderId={}", order.getId());
+		}
 
 		int seq = 0;
 		for (OrderItemCmd itemCmd : cmd.getItems()) {

@@ -49,6 +49,9 @@ public final class MemberDtos {
 		@Schema(description = "注册门店ID，散客线上注册可为空", example = "1001")
 		private Long registerStoreId;
 
+		@Schema(description = "短信验证码（注册前发送并校验）", example = "123456")
+		private String verificationCode;
+
 	}
 
 	@Data

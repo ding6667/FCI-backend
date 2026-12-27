@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.fci.crm.security.HeaderAuthenticationFilter;
+import com.fci.security.web.MemberHeaderAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.context.annotation.Bean;
@@ -32,12 +33,15 @@ public class CrmModuleConfig {
 
 	private final HeaderAuthenticationFilter headerAuthenticationFilter;
 
+	private final MemberHeaderAuthenticationFilter memberHeaderAuthenticationFilter;
+
 	@Bean
 	public SecurityFilterChain crmSecurityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
-			.addFilterBefore(headerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+			.addFilterBefore(headerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+			.addFilterAfter(memberHeaderAuthenticationFilter, HeaderAuthenticationFilter.class);
 		return http.build();
 	}
 

@@ -42,4 +42,24 @@ public interface MemberService {
 
 	List<MemberLevelVO> listLevels();
 
+	/**
+	 * 顾客端注册（验证码已由 fci-auth 校验）：已存在手机号抛 MBR_002。
+	 */
+	com.fci.crm.dto.MallDtos.MemberBriefVO registerMall(MemberRegisterCmd cmd);
+
+	/**
+	 * 会员简报（不存在返回 null）。
+	 */
+	com.fci.crm.dto.MallDtos.MemberBriefVO brief(Long memberId);
+
+	/**
+	 * 按手机号取会员简报（不存在返回 null）。
+	 */
+	com.fci.crm.dto.MallDtos.MemberBriefVO briefByPhone(String phone);
+
+	/**
+	 * 按手机号取会员简报（不存在抛 MBR_001）。
+	 */
+	com.fci.crm.dto.MallDtos.MemberBriefVO requireBriefByPhone(String phone);
+
 }

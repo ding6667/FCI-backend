@@ -97,6 +97,14 @@ public class TBatch extends AuditEntity {
     @Column(name = "discount_rate", precision = 5, scale = 4)
     private BigDecimal discountRate;
 
+    /** 检测糖度（°，验收录入，顾客端溯源展示）。 */
+    @Column(name = "sugar_degree", precision = 4, scale = 1)
+    private BigDecimal sugarDegree;
+
+    /** 农残快检结果（合格/不合格，验收录入）。 */
+    @Column(name = "pesticide_result", length = 16)
+    private String pesticideResult;
+
     @Column(name = "cost_price", precision = 10, scale = 2)
     private BigDecimal costPrice;
 

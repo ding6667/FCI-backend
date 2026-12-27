@@ -3,6 +3,7 @@ package com.fci.employee.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.employee.service.PayrollService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -24,35 +25,14 @@ import java.util.Map;
 public class EmployeeExtController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final PayrollService payrollService;
 
     @PostMapping("/payrolls")
     @PreAuthorize("hasAuthority('employee:edit')")
-    @Operation(summary = "生成工资单（简化算薪：基本工资+加班-扣款+提成）")
+    @Operation(summary = "生成工资单（基础工资+加班+提成-扣款，写工资流水）")
     public ApiResult<Long> createPayroll(@RequestBody Map<String, Object> body) {
-        Long employeeId = asLong(body.get("employeeId"));
-        if (employeeId == null) {
-            throw new BizException(ErrorCode.COMMON_400, "employeeId 必填");
-        }
-        String period = str(body.get("period"));
-        if (period == null || period.isBlank()) {
-            period = LocalDateTime.now().toLocalDate().toString().substring(0, 7);
-        }
-        BigDecimal base = asDecimal(body.get("baseSalary"));
-        BigDecimal commission = asDecimal(body.get("commissionAmount"));
-        BigDecimal deduction = asDecimal(body.get("deductionAmount"));
-        int attendanceDays = asInt(body.get("attendanceDays"));
-        int overtimeMinutes = asInt(body.get("overtimeMinutes"));
-        BigDecimal overtimePay = BigDecimal.valueOf(overtimeMinutes).multiply(new BigDecimal("0.5"));
-        BigDecimal gross = base.add(commission).add(overtimePay);
-        BigDecimal net = gross.subtract(deduction);
-        String payrollNo = "PAY" + System.currentTimeMillis();
-        jdbcTemplate.update("INSERT INTO employee_payroll(payroll_no,employee_id,store_id,period,base_salary,"
-                        + "attendance_days,overtime_minutes,commission_amount,deduction_amount,gross_amount,net_amount,"
-                        + "status,create_time,update_time,is_deleted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
-                payrollNo, employeeId, asLong(body.get("storeId")), period, base, attendanceDays, overtimeMinutes,
-                commission, deduction, gross, net, 0, LocalDateTime.now(), LocalDateTime.now());
-        Long id = jdbcTemplate.queryForObject("SELECT id FROM employee_payroll WHERE payroll_no=?", Long.class, payrollNo);
-        return ApiResult.ok(id);
+        Map<String, Object> result = payrollService.createPayroll(body);
+        return ApiResult.ok(((Number) result.get("id")).longValue());
     }
 
     @GetMapping("/payrolls")
@@ -60,29 +40,14 @@ public class EmployeeExtController {
     @Operation(summary = "工资单查询")
     public ApiResult<List<Map<String, Object>>> payrolls(@RequestParam(required = false) String period,
                                                           @RequestParam(required = false) Long employeeId) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM employee_payroll WHERE is_deleted=0");
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (period != null && !period.isBlank()) {
-            sql.append(" AND period=?");
-            args.add(period);
-        }
-        if (employeeId != null) {
-            sql.append(" AND employee_id=?");
-            args.add(employeeId);
-        }
-        sql.append(" ORDER BY id DESC");
-        return ApiResult.ok(jdbcTemplate.queryForList(sql.toString(), args.toArray()));
+        return ApiResult.ok(payrollService.listPayroll(period, employeeId));
     }
 
     @PostMapping("/payrolls/{id}:pay")
     @PreAuthorize("hasAuthority('employee:edit')")
-    @Operation(summary = "工资单发放（置为已发放）")
+    @Operation(summary = "工资单发放（状态流转并记工资流水）")
     public ApiResult<Void> payPayroll(@PathVariable Long id) {
-        int n = jdbcTemplate.update("UPDATE employee_payroll SET status=2,pay_time=?,update_time=? WHERE id=? AND status<>2",
-                LocalDateTime.now(), LocalDateTime.now(), id);
-        if (n == 0) {
-            throw new BizException(ErrorCode.COMMON_409, "工资单不存在或已发放");
-        }
+        payrollService.payPayroll(id, null);
         return ApiResult.ok();
     }
 

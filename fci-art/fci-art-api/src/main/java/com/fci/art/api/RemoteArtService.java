@@ -4,6 +4,8 @@ import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.math.BigDecimal;
@@ -59,5 +61,33 @@ public interface RemoteArtService {
 			@RequestParam(value = "categoryId", required = false) Long categoryId,
 			@RequestParam(value = "pageNo", required = false, defaultValue = "1") Integer pageNo,
 			@RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize);
+
+	/**
+	 * I1 SKU 完整详情（顾客端目录/详情/购物车装配）。
+	 */
+	@GetMapping("/inner/art/skus/{skuId}/detail")
+	ApiResult<SkuDetailVO> getSkuDetail(@PathVariable("skuId") Long skuId);
+
+	/**
+	 * I2 可售 SKU 检索（关键词/分类/分页），仅销售中且线上可见。
+	 */
+	@GetMapping("/inner/art/skus/search")
+	ApiResult<com.fci.common.api.PageResult<SkuDetailVO>> searchSkus(@RequestParam("storeId") Long storeId,
+			@RequestParam(value = "keyword", required = false) String keyword,
+			@RequestParam(value = "categoryId", required = false) Long categoryId,
+			@RequestParam(value = "pageNo", required = false, defaultValue = "1") Integer pageNo,
+			@RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize);
+
+	/**
+	 * I3 启用分类列表。
+	 */
+	@GetMapping("/inner/art/categories")
+	ApiResult<java.util.List<CategoryBriefVO>> listCategories();
+
+	/**
+	 * I4 按 skuId 批量取详情（缺失的不返回）。
+	 */
+	@PostMapping("/inner/art/skus/batch")
+	ApiResult<java.util.List<SkuDetailVO>> batchSkuDetail(@RequestBody java.util.List<Long> skuIds);
 
 }

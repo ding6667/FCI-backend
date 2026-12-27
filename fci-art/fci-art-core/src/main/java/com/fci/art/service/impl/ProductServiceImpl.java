@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,6 +48,8 @@ public class ProductServiceImpl implements ProductService {
 	private final BrandRepository brandRepository;
 
 	private final ArtChangeLogService artChangeLogService;
+
+	private final JdbcTemplate jdbcTemplate;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -162,9 +165,19 @@ public class ProductServiceImpl implements ProductService {
 	public void offShelf(Long id, String reason) {
 		TProduct product = requireProduct(id);
 		requireTransition(product, ArtConstants.STATUS_ON_SALE, ArtConstants.STATUS_OFF_SHELF, "下架");
+		Integer inTransit = jdbcTemplate.queryForObject(
+				"SELECT COUNT(*) FROM oms_order o JOIN oms_order_item i ON i.order_id=o.id "
+						+ "JOIN art_sku s ON s.id=i.sku_id WHERE s.product_id=? AND o.is_deleted=0 "
+						+ "AND o.status IN (1,2,3,4,5)", Integer.class, id);
+		if (inTransit != null && inTransit > 0) {
+			throw new BizException(ArtConstants.ERR_PRODUCT_STATUS_INVALID,
+					"商品存在 " + inTransit + " 条在途订单，禁止直接下架；请先处理在途订单或记录强制下架原因");
+		}
 		product.setStatus(ArtConstants.STATUS_OFF_SHELF);
 		product.setUpdateTime(Instant.now());
 		productRepository.save(product);
+		artChangeLogService.record("PRODUCT", id, null, "status", String.valueOf(ArtConstants.STATUS_ON_SALE),
+				String.valueOf(ArtConstants.STATUS_OFF_SHELF), reason);
 	}
 
 	private TProduct requireProduct(Long id) {

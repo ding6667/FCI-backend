@@ -3,6 +3,7 @@ package com.fci.crm.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.crm.service.GroupBuyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,87 +26,42 @@ import java.util.Map;
 public class CrmExtController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final GroupBuyService groupBuyService;
 
     @GetMapping("/group-buys")
     @PreAuthorize("hasAuthority('marketing:view')")
     @Operation(summary = "团购活动列表")
     public ApiResult<List<Map<String, Object>>> groupBuys(@RequestParam(required = false) Long storeId,
                                                           @RequestParam(required = false) Integer status) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM crm_group_buy WHERE 1=1");
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (storeId != null) {
-            sql.append(" AND store_id=?");
-            args.add(storeId);
-        }
-        if (status != null) {
-            sql.append(" AND status=?");
-            args.add(status);
-        }
-        sql.append(" ORDER BY id DESC LIMIT 200");
-        return ApiResult.ok(jdbcTemplate.queryForList(sql.toString(), args.toArray()));
+        return ApiResult.ok(groupBuyService.list(storeId, status));
     }
 
     @PostMapping("/group-buys")
     @PreAuthorize("hasAuthority('marketing:manage')")
     @Operation(summary = "开团（团长发起，设置目标件数与团购价）")
     public ApiResult<Long> createGroupBuy(@RequestBody Map<String, Object> body) {
-        String groupNo = "GB" + System.currentTimeMillis();
-        jdbcTemplate.update("INSERT INTO crm_group_buy(group_no,sku_id,store_id,leader_member_id,target_qty,joined_qty,"
-                        + "group_price,status,expire_time,create_time,update_time) VALUES(?,?,?,?,?,0,?,0,?,?,?)",
-                groupNo, asLong(body.get("skuId")), asLong(body.get("storeId")), asLong(body.get("leaderMemberId")),
-                asInt(body.get("targetQty")), asDecimal(body.get("groupPrice")), str(body.get("expireTime")),
-                LocalDateTime.now(), LocalDateTime.now());
-        return ApiResult.ok(jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class));
+        return ApiResult.ok(groupBuyService.create(body));
     }
 
     @PostMapping("/group-buys/{id}:join")
     @PreAuthorize("hasAuthority('member:manage')")
     @Operation(summary = "参团（累计件数，达到目标自动成团）")
     public ApiResult<Map<String, Object>> joinGroupBuy(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        Map<String, Object> group = jdbcTemplate.queryForMap("SELECT * FROM crm_group_buy WHERE id=?", id);
-        if (((Number) group.get("status")).intValue() != 0) {
-            throw new BizException(ErrorCode.COMMON_409, "团购已结束");
-        }
-        Long memberId = asLong(body.get("memberId"));
-        int qty = Math.max(asInt(body.get("qty")), 1);
-        List<Map<String, Object>> exists = jdbcTemplate.queryForList(
-                "SELECT * FROM crm_group_member WHERE group_id=? AND member_id=?", id, memberId);
-        if (exists.isEmpty()) {
-            jdbcTemplate.update("INSERT INTO crm_group_member(group_id,member_id,qty,pay_amount,join_time) VALUES(?,?,?,?,?)",
-                    id, memberId, qty, asDecimal(body.get("payAmount")), LocalDateTime.now());
-        } else {
-            jdbcTemplate.update("UPDATE crm_group_member SET qty=qty+?,pay_amount=pay_amount+? WHERE group_id=? AND member_id=?",
-                    qty, asDecimal(body.get("payAmount")), id, memberId);
-        }
-        jdbcTemplate.update("UPDATE crm_group_buy SET joined_qty=joined_qty+?,update_time=? WHERE id=?",
-                qty, LocalDateTime.now(), id);
-        Integer joined = jdbcTemplate.queryForObject("SELECT joined_qty FROM crm_group_buy WHERE id=?", Integer.class, id);
-        Integer target = jdbcTemplate.queryForObject("SELECT target_qty FROM crm_group_buy WHERE id=?", Integer.class, id);
-        boolean success = joined != null && target != null && joined >= target;
-        if (success) {
-            jdbcTemplate.update("UPDATE crm_group_buy SET status=1,update_time=? WHERE id=?", LocalDateTime.now(), id);
-            generateCommission(id);
-        }
-        return ApiResult.ok(Map.of("groupId", id, "joinedQty", joined == null ? 0 : joined,
-                "targetQty", target == null ? 0 : target, "success", success));
+        return ApiResult.ok(groupBuyService.join(id, body));
     }
 
     @PostMapping("/group-buys/{id}:complete")
     @PreAuthorize("hasAuthority('marketing:manage')")
     @Operation(summary = "强制成团并生成团长佣金（10%）")
     public ApiResult<Map<String, Object>> completeGroupBuy(@PathVariable Long id) {
-        jdbcTemplate.update("UPDATE crm_group_buy SET status=1,update_time=? WHERE id=? AND status=0",
-                LocalDateTime.now(), id);
-        int count = generateCommission(id);
-        return ApiResult.ok(Map.of("groupId", id, "commissionRows", count));
+        return ApiResult.ok(groupBuyService.complete(id));
     }
 
     @GetMapping("/group-buys/{id}/commissions")
     @PreAuthorize("hasAuthority('marketing:view')")
     @Operation(summary = "团购佣金明细")
     public ApiResult<List<Map<String, Object>>> commissions(@PathVariable Long id) {
-        return ApiResult.ok(jdbcTemplate.queryForList(
-                "SELECT * FROM crm_commission WHERE group_id=? ORDER BY id", id));
+        return ApiResult.ok(groupBuyService.commissions(id));
     }
 
     @GetMapping("/growth-records")
@@ -165,25 +121,7 @@ public class CrmExtController {
         return ApiResult.ok(Map.of("approvalNo", approvalNo, "status", "PENDING", "mock", true));
     }
 
-    private int generateCommission(Long groupId) {
-        Map<String, Object> group = jdbcTemplate.queryForMap("SELECT * FROM crm_group_buy WHERE id=?", groupId);
-        Long leaderId = group.get("leader_member_id") == null ? null : ((Number) group.get("leader_member_id")).longValue();
-        if (leaderId == null) {
-            return 0;
-        }
-        BigDecimal total = jdbcTemplate.queryForObject(
-                "SELECT COALESCE(SUM(pay_amount),0) FROM crm_group_member WHERE group_id=?", BigDecimal.class, groupId);
-        BigDecimal commission = (total == null ? BigDecimal.ZERO : total).multiply(new BigDecimal("0.10"))
-                .setScale(2, java.math.RoundingMode.HALF_UP);
-        Integer exists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM crm_commission WHERE group_id=? AND member_id=?", Integer.class, groupId, leaderId);
-        if (exists != null && exists > 0) {
-            return 0;
-        }
-        jdbcTemplate.update("INSERT INTO crm_commission(group_id,member_id,commission_amount,status,create_time) "
-                + "VALUES(?,?,?,0,?)", groupId, leaderId, commission, LocalDateTime.now());
-        return 1;
-    }
+
 
     private static String str(Object o) {
         return o == null ? null : String.valueOf(o);

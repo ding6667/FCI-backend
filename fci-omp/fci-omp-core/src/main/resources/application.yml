@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: fci-omp
+  # 问果 AI：不走 Spring AI 官方 OpenAI 自动装配（它要求密钥写在 spring.ai.openai.api-key），
+  # 由 com.fci.omp.ai.MallAiModelConfig 直接从环境变量 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL_NAME 构建模型，
+  # 配置文件不出现任何密钥。
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
   cloud:
     nacos:
       server-addr: ${NACOS_ADDR:127.0.0.1:8848}
@@ -23,11 +34,14 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:123456}
   jpa:
+    show-sql: true
     hibernate:
       ddl-auto: none
     open-in-view: false
     properties:
       hibernate:
+        format_sql: true
+        use_sql_comments: true
         jdbc:
           time_zone: Asia/Shanghai
   rabbitmq:
@@ -49,9 +63,44 @@ fci:
     base-url: ${STORE_URL:http://localhost:9300}
   omp:
     base-url: ${OMP_URL:http://localhost:9400}
+    # 本地静态资源目录（商品展示图等），相对路径以后端根目录为基准：resource/products/<skuId>.jpg
+    # 经 OMP 映射为 /m/res/**，网关对外 /api/omp/m/res/**；可用 OMP_RESOURCE_DIR 覆盖
+    resource-dir: ${OMP_RESOURCE_DIR:resource}
+    # 问果 AI（Spring AI 流式 + 只读工具）。密钥/端点/模型只从环境变量读取：
+    #   OPENAI_API_KEY（必填，为空则 /m/ai/status 返回 enabled=false，前端回退本地挑果规则）
+    #   OPENAI_BASE_URL（可选，默认 https://api.openai.com；可带 /v1 结尾）
+    #   OPENAI_MODEL_NAME（可选，未设置时按端点兜底：百炼 qwen-plus / 其它 gpt-4o-mini）
+    ai:
+      enabled: ${MALL_AI_ENABLED:true}
+      max-history-messages: 12
+      history-message-max-chars: 600
+      max-input-chars: 800
+      timeout-seconds: 90
+      max-reco-items: 6
+    mall:
+      weather-text: ${MALL_WEATHER_TEXT:成都 · 多云转晴 18–26℃，午后偏干}
+      arrive-text: ${MALL_ARRIVE_TEXT:06:00 到仓}
+      default-store-id: ${MALL_DEFAULT_STORE_ID:101}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+logging:
+  level:
+    root: INFO
+    com.fci: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE
+    org.springframework.amqp: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.transaction: DEBUG

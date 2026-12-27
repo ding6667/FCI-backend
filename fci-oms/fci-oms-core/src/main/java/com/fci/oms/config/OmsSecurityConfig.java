@@ -1,6 +1,7 @@
 package com.fci.oms.config;
 
 import com.fci.oms.security.HeaderAuthenticationFilter;
+import com.fci.security.web.MemberHeaderAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,12 +24,15 @@ public class OmsSecurityConfig {
 
 	private final HeaderAuthenticationFilter headerAuthenticationFilter;
 
+	private final MemberHeaderAuthenticationFilter memberHeaderAuthenticationFilter;
+
 	@Bean
 	public SecurityFilterChain omsSecurityFilterChain(HttpSecurity http) throws Exception {
 		http.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
-			.addFilterBefore(headerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+			.addFilterBefore(headerAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+			.addFilterAfter(memberHeaderAuthenticationFilter, HeaderAuthenticationFilter.class);
 		return http.build();
 	}
 

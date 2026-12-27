@@ -3,6 +3,7 @@ package com.fci.stk.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.stk.service.StockDisposalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ import java.util.Map;
 public class StkExtController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final StockDisposalService stockDisposalService;
 
     @PostMapping("/stocktakes/{id}:confirm")
     @PreAuthorize("hasAuthority('stk:stocktake:manage')")
@@ -89,6 +91,13 @@ public class StkExtController {
         }
         jdbcTemplate.update("UPDATE stk_stocktake SET status=2,update_time=? WHERE id=?", LocalDateTime.now(), id);
         return ApiResult.ok(Map.of("stocktakeNo", stocktakeNo, "adjustedItems", adjusted));
+    }
+
+    @PostMapping("/waste-records:dispose")
+    @PreAuthorize("hasAuthority('stk:waste:manage')")
+    @Operation(summary = "临期/异常库存统一处置（折价/转制/停售/报损）")
+    public ApiResult<Map<String, Object>> disposeWaste(@RequestBody Map<String, Object> body) {
+        return ApiResult.ok(stockDisposalService.dispose(body));
     }
 
     @PostMapping("/waste-records:reprocess")

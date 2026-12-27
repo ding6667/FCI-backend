@@ -3,6 +3,8 @@ package com.fci.store.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.store.service.SettlementService;
+import com.fci.store.service.StoreAfterSaleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,29 @@ import java.util.Map;
 public class StoreExtController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final SettlementService settlementService;
+    private final StoreAfterSaleService storeAfterSaleService;
+
+    @PostMapping("/checkout")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "收银结算：会员识别、优惠计算与发起支付")
+    public ApiResult<Map<String, Object>> checkout(@RequestBody Map<String, Object> body) {
+        return ApiResult.ok(settlementService.checkout(body));
+    }
+
+    @PostMapping("/checkout:combined")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "组合支付：按支付明细逐笔发起渠道支付")
+    public ApiResult<Map<String, Object>> checkoutCombined(@RequestBody Map<String, Object> body) {
+        return ApiResult.ok(settlementService.checkoutCombined(body));
+    }
+
+    @PostMapping("/payment-callback")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "支付回调：落 FIN 支付结果并推进订单已支付")
+    public ApiResult<Boolean> paymentCallback(@RequestBody Map<String, Object> body) {
+        return ApiResult.ok(settlementService.handlePaymentCallback(body));
+    }
 
     @PostMapping("/offline-trades")
     @PreAuthorize("hasAuthority('store:settlement')")
@@ -77,15 +102,35 @@ public class StoreExtController {
 
     @PostMapping("/after-sales:proxy")
     @PreAuthorize("hasAuthority('store:settlement')")
-    @Operation(summary = "店内退换货受理代理（同库写入 OMS 售后工单）")
+    @Operation(summary = "店内退换货受理（独立售后 Service，含退款测算/审批/库存回写）")
     public ApiResult<String> proxyAfterSale(@RequestBody Map<String, Object> body) {
-        String ticketNo = "AS" + System.currentTimeMillis();
-        jdbcTemplate.update("INSERT INTO oms_after_sale_ticket(ticket_no,order_id,member_id,store_id,type,source_channel,"
-                        + "apply_reason,final_amount,status,create_time,update_time,is_deleted) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
-                ticketNo, asLong(body.get("orderId")), asLong(body.get("memberId")), asLong(body.get("storeId")),
-                asInt(body.get("type")) == 0 ? 1 : asInt(body.get("type")), 1, str(body.get("reason")),
-                asDecimal(body.get("amount")), 0, LocalDateTime.now(), LocalDateTime.now());
-        return ApiResult.ok(ticketNo);
+        Map<String, Object> result = storeAfterSaleService.accept(body);
+        return ApiResult.ok(String.valueOf(result.get("ticketNo")));
+    }
+
+    @PostMapping("/after-sales/{ticketId}:refund-preview")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "退货退款测算")
+    public ApiResult<Map<String, Object>> refundPreview(@PathVariable Long ticketId,
+                                                        @RequestBody(required = false) Map<String, Object> body) {
+        BigDecimal requested = body == null ? null : asDecimal(body.get("requestedAmount"));
+        return ApiResult.ok(storeAfterSaleService.refundPreview(ticketId, requested));
+    }
+
+    @PostMapping("/after-sales/{ticketId}:approve")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "退货审批校验")
+    public ApiResult<Boolean> approveAfterSale(@PathVariable Long ticketId,
+                                               @RequestBody Map<String, Object> body) {
+        return ApiResult.ok(storeAfterSaleService.approve(ticketId, asLong(body.get("approvalId")),
+                asLong(body.get("approverEmpId"))));
+    }
+
+    @PostMapping("/after-sales/{ticketId}:stock-back")
+    @PreAuthorize("hasAuthority('store:settlement')")
+    @Operation(summary = "退货库存回写与流水登记")
+    public ApiResult<Integer> afterSaleStockBack(@PathVariable Long ticketId) {
+        return ApiResult.ok(storeAfterSaleService.writeBackStock(ticketId));
     }
 
     @GetMapping("/shifts:schedule-check")

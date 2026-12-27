@@ -27,6 +27,13 @@ public class FinRemoteClient {
 		return RemoteCallSupport.unwrap(remoteFinService.getPayment(payNo), "查询支付流水");
 	}
 
+	/**
+	 * 按订单ID取最新支付单（顾客端提交订单返回 payNo）。
+	 */
+	public PaymentVO getPaymentByOrder(Long orderId) {
+		return RemoteCallSupport.unwrap(remoteFinService.getPaymentByOrder(orderId), "按订单查询支付流水");
+	}
+
 	public CreditUsedVO creditUsed(String channel) {
 		return RemoteCallSupport.unwrap(remoteFinService.creditUsed(channel), "渠道挂账额度");
 	}

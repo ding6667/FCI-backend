@@ -46,4 +46,15 @@ public interface CouponService {
 
 	List<MemberCouponVO> listUsable(Long memberId, Long storeId, BigDecimal orderAmount);
 
+	/**
+	 * 确认订单-优惠券可选列表（含不可用原因，不锁券）；口径与核销校验一致。
+	 */
+	List<com.fci.crm.dto.MallDtos.CouponOptionVO> options(Long memberId, BigDecimal orderAmount, boolean promoApplied,
+			String channel);
+
+	/**
+	 * 券按实例解锁（1-使用中 → 0-未使用），用于下单失败补偿；非使用中状态忽略。
+	 */
+	void unlockByInstance(Long memberCouponId);
+
 }

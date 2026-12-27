@@ -3,6 +3,7 @@ package com.fci.stk.api;
 import com.fci.common.api.ApiResult;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -51,5 +52,23 @@ public interface RemoteStkBatchService {
 	 */
 	@GetMapping("/inner/stk/replenish-factors")
 	ApiResult<java.util.List<ReplenishFactor>> replenishFactors(@RequestParam("storeId") Long storeId);
+
+	/**
+	 * I9 该 SKU×门店 剩余效期最近的可用批次（无可用批次 data=null）。
+	 */
+	@GetMapping("/inner/stk/batches/nearest")
+	ApiResult<NearestBatchVO> nearestBatch(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId);
+
+	/**
+	 * I10 批次冷链温度区间摘要。
+	 */
+	@GetMapping("/inner/stk/cold-chain/summary")
+	ApiResult<ColdChainSummaryVO> coldChainSummary(@RequestParam("batchId") Long batchId);
+
+	/**
+	 * I17 批次溯源护照（批次信息 + 4 段时间线 + 4 格检测，供 AI 问果只读查询）。
+	 */
+	@GetMapping("/inner/stk/batches/{batchNo}/passport")
+	ApiResult<java.util.Map<String, Object>> batchPassport(@PathVariable("batchNo") String batchNo);
 
 }

@@ -35,6 +35,11 @@
             <artifactId>fci-employee-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-crm-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

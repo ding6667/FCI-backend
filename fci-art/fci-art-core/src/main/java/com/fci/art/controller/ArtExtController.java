@@ -25,6 +25,26 @@ public class ArtExtController {
 
     private final JdbcTemplate jdbcTemplate;
 
+    @GetMapping("/grade-standards:aggregate")
+    @PreAuthorize("hasAuthority('art:product:view')")
+    @Operation(summary = "分级标准聚合：按分类/等级汇总规格、重量、糖度、外观合格率与SKU数量")
+    public ApiResult<List<Map<String, Object>>> aggregateGradeStandards(@RequestParam(required = false) Long categoryId) {
+        String sql = "SELECT g.category_id,g.grade_code,g.grade_name,g.min_weight,g.max_weight,g.min_sugar,"
+                + "g.max_sugar,g.appearance_pass_rate,g.price_factor,COUNT(s.id) sku_count,"
+                + "MIN(s.tare_weight) min_tare_weight,MAX(s.tare_weight) max_tare_weight "
+                + "FROM art_grade_standard g LEFT JOIN art_sku s ON s.grade=g.grade_code AND s.is_deleted=0 "
+                + "LEFT JOIN art_product p ON p.id=s.product_id AND p.is_deleted=0 AND p.category_id=g.category_id "
+                + "WHERE g.is_deleted=0";
+        java.util.List<Object> args = new java.util.ArrayList<>();
+        if (categoryId != null) {
+            sql += " AND g.category_id=?";
+            args.add(categoryId);
+        }
+        sql += " GROUP BY g.category_id,g.grade_code,g.grade_name,g.min_weight,g.max_weight,g.min_sugar,"
+                + "g.max_sugar,g.appearance_pass_rate,g.price_factor ORDER BY g.category_id,g.grade_code";
+        return ApiResult.ok(jdbcTemplate.queryForList(sql, args.toArray()));
+    }
+
     @GetMapping("/grade-standards")
     @PreAuthorize("hasAuthority('art:product:view')")
     @Operation(summary = "分级标准查询（按分类）")

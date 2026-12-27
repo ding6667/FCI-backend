@@ -1,6 +1,9 @@
 package com.fci.art.service.impl;
 
 import com.fci.art.api.PriceCalcResultVO;
+import com.fci.common.api.ApiResult;
+import com.fci.crm.api.RemoteCrmService;
+import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.art.constant.ArtConstants;
 import com.fci.art.dto.PricePlanSaveCmd;
 import com.fci.art.dto.PricePlanVO;
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -48,6 +52,8 @@ public class PricePlanServiceImpl implements PricePlanService {
 	private final ArtChangeLogService artChangeLogService;
 
 	private final RemoteEmployeeService remoteEmployeeService;
+
+	private final RemoteCrmService remoteCrmService;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -174,7 +180,7 @@ public class PricePlanServiceImpl implements PricePlanService {
 			.filter(p -> sid.equals(p.getStoreId()) || p.getStoreId() == 0L)
 			.sorted(Comparator.comparing(TPricePlan::getPriority))
 			.toList();
-		// TODO(CRM 会员域)：memberId 非空且无会员价方案时，按会员等级折扣率实时折算（BR-05）
+		// BR-05：无会员价/活动价/临期价方案时，按 CRM 会员等级折扣率实时折算（折扣率 < 1 才生效）
 		if (!candidates.isEmpty()) {
 			TPricePlan hit = candidates.get(0);
 			result.setUnitPrice(hit.getPrice());
@@ -186,7 +192,30 @@ public class PricePlanServiceImpl implements PricePlanService {
 			result.setUnitPrice(sku.getMemberPrice());
 			result.setDiscountType(ArtConstants.PRICE_TYPE_MEMBER);
 		}
+		else if (memberId != null && memberId > 0 && sku.getPrice() != null) {
+			BigDecimal rate = memberDiscountRate(memberId);
+			if (rate != null && rate.compareTo(BigDecimal.ZERO) > 0 && rate.compareTo(BigDecimal.ONE) < 0) {
+				result.setUnitPrice(sku.getPrice().multiply(rate).setScale(2, RoundingMode.HALF_UP));
+				result.setDiscountType(ArtConstants.PRICE_TYPE_MEMBER);
+			}
+		}
 		return result;
+	}
+
+	/**
+	 * 取会员等级折扣率；CRM 不可达或会员不存在时返回 null（按原价，不阻断计价）。
+	 */
+	private BigDecimal memberDiscountRate(Long memberId) {
+		try {
+			ApiResult<MemberSnapshotVO> snapshot = remoteCrmService.snapshot(memberId);
+			if (snapshot == null || !ApiResult.SUCCESS_CODE.equals(snapshot.getCode()) || snapshot.getData() == null) {
+				return null;
+			}
+			return snapshot.getData().getDiscountRate();
+		}
+		catch (RuntimeException e) {
+			return null;
+		}
 	}
 
 	private PricePlanVO toVO(TPricePlan plan) {

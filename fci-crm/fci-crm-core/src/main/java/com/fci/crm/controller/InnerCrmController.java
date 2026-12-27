@@ -10,10 +10,19 @@ import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
 import com.fci.crm.dto.MarketingDtos.ReceiptReportCmd;
+import com.fci.crm.dto.MallDtos.CouponOptionVO;
+import com.fci.crm.dto.MallDtos.CouponUnlockCmd;
+import com.fci.crm.dto.MallDtos.MemberBriefVO;
+import com.fci.crm.dto.MallDtos.MemberCouponBriefVO;
+import com.fci.crm.dto.MallDtos.MemberWalletVO;
+import com.fci.crm.dto.MallMemberDtos.CouponWalletItemVO;
+import com.fci.crm.dto.MallMemberDtos.MemberProfileVO;
+import com.fci.crm.dto.MemberDtos.MemberRegisterCmd;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
 import com.fci.crm.dto.MemberDtos.PointsRecordVO;
 import com.fci.crm.service.CouponService;
+import com.fci.crm.service.MallMemberService;
 import com.fci.crm.service.MarketingService;
 import com.fci.crm.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,6 +56,8 @@ public class InnerCrmController {
 	private final CouponService couponService;
 
 	private final MarketingService marketingService;
+
+	private final MallMemberService mallMemberService;
 
 	@GetMapping("/members/{id}/snapshot")
 	@Operation(summary = "会员资产快照（订单域核价）")
@@ -105,6 +116,92 @@ public class InnerCrmController {
 	@Operation(summary = "整单退款退券")
 	public ApiResult<MemberCouponVO> rollback(@Valid @RequestBody CouponRollbackCmd cmd) {
 		return ApiResult.ok(couponService.rollback(cmd));
+	}
+
+	@PostMapping("/members/register")
+	@Operation(summary = "顾客端会员注册（验证码已由 fci-auth 校验）")
+	public ApiResult<MemberBriefVO> register(@Valid @RequestBody MemberRegisterCmd cmd) {
+		return ApiResult.ok(memberService.registerMall(cmd));
+	}
+
+	@GetMapping("/members/by-phone")
+	@Operation(summary = "按手机号取会员简报（不存在返回 data=null）")
+	public ApiResult<MemberBriefVO> memberByPhone(@RequestParam("phone") String phone) {
+		return ApiResult.ok(memberService.briefByPhone(phone));
+	}
+
+	@GetMapping("/members/{id}/brief")
+	@Operation(summary = "按会员 ID 取会员简报（不存在返回 data=null）")
+	public ApiResult<MemberBriefVO> memberBrief(@PathVariable("id") Long id) {
+		return ApiResult.ok(memberService.brief(id));
+	}
+
+	@GetMapping("/coupons/options")
+	@Operation(summary = "确认订单-优惠券可选列表（含不可用原因，不锁券）")
+	public ApiResult<List<CouponOptionVO>> couponOptions(@RequestParam("memberId") Long memberId,
+			@RequestParam("orderAmount") java.math.BigDecimal orderAmount,
+			@RequestParam(value = "promoApplied", required = false, defaultValue = "false") Boolean promoApplied,
+			@RequestParam(value = "storeId", required = false) Long storeId,
+			@RequestParam(value = "channel", required = false, defaultValue = "MINI") String channel) {
+		return ApiResult.ok(couponService.options(memberId, orderAmount, Boolean.TRUE.equals(promoApplied), channel));
+	}
+
+	@PostMapping("/coupons/unlock")
+	@Operation(summary = "券按实例解锁（1-使用中 → 0-未使用）")
+	public ApiResult<Void> unlockCoupon(@RequestBody CouponUnlockCmd cmd) {
+		couponService.unlockByInstance(cmd.getMemberCouponId());
+		return ApiResult.ok();
+	}
+
+	@GetMapping("/members/{id}/addresses")
+	@Operation(summary = "会员收货地址列表（订单域引用）")
+	public ApiResult<List<com.fci.crm.dto.MallDtos.MemberAddressVO>> memberAddresses(@PathVariable("id") Long id) {
+		return ApiResult.ok(mallMemberService.addressesApi(id));
+	}
+
+	@GetMapping("/members/{id}/wallet")
+	@Operation(summary = "会员资产摘要（积分/等级/成长值/可用券数，供 AI 问果只读查询）")
+	public ApiResult<MemberWalletVO> memberWallet(@PathVariable("id") Long id) {
+		MemberProfileVO p = mallMemberService.profile(id);
+		MemberWalletVO vo = new MemberWalletVO();
+		vo.setMemberId(p.getMemberId());
+		vo.setNickname(p.getNickname());
+		vo.setLevelCode(p.getLevelCode());
+		vo.setLevelName(p.getLevelName());
+		vo.setDiscountRate(p.getDiscountRate());
+		vo.setPointsRate(p.getPointsRate());
+		vo.setPointsBalance(p.getPointsBalance());
+		vo.setPointsTotal(p.getPointsTotal());
+		vo.setGrowthValue(p.getGrowthValue());
+		vo.setNextLevelName(p.getNextLevelName());
+		vo.setGrowthToNext(p.getGrowthToNext());
+		vo.setUsableCouponCount(p.getUsableCouponCount());
+		return ApiResult.ok(vo);
+	}
+
+	@GetMapping("/members/{id}/coupons")
+	@Operation(summary = "会员券包列表（供 AI 问果只读查询）")
+	public ApiResult<List<MemberCouponBriefVO>> memberCoupons(@PathVariable("id") Long id,
+			@RequestParam(value = "status", required = false) Integer status) {
+		com.fci.common.api.PageResult<CouponWalletItemVO> page = mallMemberService.wallet(id, status, 1, 50);
+		List<CouponWalletItemVO> rows = page == null || page.getRecords() == null ? List.of() : page.getRecords();
+		List<MemberCouponBriefVO> out = new java.util.ArrayList<>();
+		for (CouponWalletItemVO r : rows) {
+			MemberCouponBriefVO vo = new MemberCouponBriefVO();
+			vo.setMemberCouponId(r.getMemberCouponId());
+			vo.setCouponName(r.getCouponName());
+			vo.setCouponType(r.getCouponType());
+			vo.setDiscountAmount(r.getDiscountAmount());
+			vo.setDiscountRate(r.getDiscountRate());
+			vo.setThresholdAmount(r.getThresholdAmount());
+			vo.setScopeText(r.getScopeText());
+			vo.setValidToText(r.getValidToText());
+			vo.setStatus(r.getStatus());
+			vo.setStatusText(r.getStatusText());
+			vo.setRestrictionText(r.getRestrictionText());
+			out.add(vo);
+		}
+		return ApiResult.ok(out);
 	}
 
 	@PostMapping("/outreach/receipt")

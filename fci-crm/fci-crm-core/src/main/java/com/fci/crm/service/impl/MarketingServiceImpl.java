@@ -514,6 +514,24 @@ public class MarketingServiceImpl implements MarketingService {
 	}
 
 	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void reportVisit(Long taskId, Long memberId, Integer visitStatus, String visitResult) {
+		OutreachReceipt receipt = outreachReceiptMapper.selectOne(Wrappers.<OutreachReceipt>lambdaQuery()
+			.eq(OutreachReceipt::getTaskId, taskId)
+			.eq(OutreachReceipt::getMemberId, memberId)
+			.last("LIMIT 1"));
+		if (receipt == null) {
+			throw new BizException(CrmErrors.MKT_001, "触达回执不存在");
+		}
+		OutreachReceipt patch = new OutreachReceipt();
+		patch.setId(receipt.getId());
+		patch.setVisitStatus(visitStatus == null ? 1 : visitStatus);
+		patch.setVisitResult(visitResult);
+		patch.setVisitTime(LocalDateTime.now());
+		outreachReceiptMapper.updateById(patch);
+	}
+
+	@Override
 	public void reportReceipt(ReceiptReportCmd cmd) {
 		OutreachReceipt receipt = outreachReceiptMapper.selectOne(Wrappers.<OutreachReceipt>lambdaQuery()
 			.eq(OutreachReceipt::getTaskId, cmd.getTaskId())

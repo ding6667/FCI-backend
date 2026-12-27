@@ -47,6 +47,8 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
     public static final String HEADER_USER_NAME = "X-User-Name";
     public static final String HEADER_STORE_ID = "X-Store-Id";
     public static final String HEADER_PERMS = "X-Perms";
+    public static final String HEADER_MEMBER_ID = "X-Member-Id";
+    public static final String HEADER_MEMBER_NAME = "X-Member-Name";
 
     private static final String INNER_HEADER_PREFIX = "X-Inner-";
     private static final String AUTHORIZATION = "Authorization";
@@ -81,6 +83,8 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
                     headers.remove(HEADER_USER_NAME);
                     headers.remove(HEADER_STORE_ID);
                     headers.remove(HEADER_PERMS);
+                    headers.remove(HEADER_MEMBER_ID);
+                    headers.remove(HEADER_MEMBER_NAME);
                     headers.set(HEADER_TRACE_ID, traceId);
                 })
                 .build();
@@ -103,8 +107,21 @@ public class JwtAuthGatewayFilter implements GlobalFilter, Ordered {
             return writeError(exchange, ErrorCode.AUTH_004, traceId);
         }
 
+        boolean member = payload.isMember();
         ServerHttpRequest authenticated = sanitized.mutate()
                 .headers(headers -> {
+                    if (member) {
+                        // 会员令牌：只注入会员身份头，不注入 X-User-*（避免被员工侧接口当成员工）
+                        headers.remove(HEADER_USER_ID);
+                        headers.remove(HEADER_USER_NAME);
+                        headers.remove(HEADER_STORE_ID);
+                        headers.remove(HEADER_PERMS);
+                        headers.set(HEADER_MEMBER_ID, String.valueOf(payload.empId()));
+                        if (payload.name() != null) {
+                            headers.set(HEADER_MEMBER_NAME, URLEncoder.encode(payload.name(), StandardCharsets.UTF_8));
+                        }
+                        return;
+                    }
                     headers.set(HEADER_USER_ID, String.valueOf(payload.empId()));
                     if (payload.name() != null) {
                         // HTTP 头按 ISO-8859-1 传输，中文名需编码；下游 CurrentUserResolver 负责解码。

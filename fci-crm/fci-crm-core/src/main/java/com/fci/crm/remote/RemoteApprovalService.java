@@ -2,6 +2,7 @@ package com.fci.crm.remote;
 
 import com.fci.common.api.ApiResult;
 import com.fci.crm.remote.dto.ApprovalSubmitDTO;
+import com.fci.employee.api.EmployeeFeignInnerConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
  *
  * @author 韩德沛 2400580417
  */
-@FeignClient(contextId = "remoteApprovalService", name = "fci-employee", path = "")
+@FeignClient(contextId = "remoteApprovalService", name = "fci-employee",
+		url = "${fci.employee.base-url:http://localhost:9100}",
+		path = "", configuration = EmployeeFeignInnerConfig.class)
 public interface RemoteApprovalService {
 
 	/**

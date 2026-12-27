@@ -1,5 +1,6 @@
 server:
-  port: 9000
+  # 本机 9000/9001 可能被 WSL 端口转发占用，默认 9002，可用环境变量 AUTH_PORT 覆盖
+  port: ${AUTH_PORT:9002}
 
 spring:
   application:
@@ -29,9 +30,33 @@ fci:
     secret: ${FCI_INNER_SECRET:fci-inner-secret-please-change}
   employee:
     base-url: ${EMPLOYEE_URL:http://localhost:9100}
+  crm:
+    base-url: ${CRM_URL:http://localhost:9101}
+  auth:
+    mall:
+      sms:
+        mock: ${MALL_SMS_MOCK:true}
+      newcomer-coupon-ids: ${MALL_NEWCOMER_COUPON_IDS:9001,9004}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+logging:
+  level:
+    root: INFO
+    com.fci: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE
+    org.springframework.amqp: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.transaction: DEBUG

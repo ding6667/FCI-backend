@@ -33,6 +33,10 @@ public interface RemoteFinService {
 	@GetMapping("/inner/fin/payments/{payNo}")
 	ApiResult<PaymentVO> getPayment(@PathVariable("payNo") String payNo);
 
+	/** 按订单ID查最新支付单（顾客端提交订单后取 payNo）。 */
+	@GetMapping("/inner/fin/payments/by-order")
+	ApiResult<PaymentVO> getPaymentByOrder(@RequestParam("orderId") Long orderId);
+
 	/** SKU 最新成本（订单域算毛利、定价参考）。 */
 	@GetMapping("/inner/fin/sku-costs/latest")
 	ApiResult<SkuCostVO> latestCost(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId);

@@ -55,6 +55,23 @@ public class InnerFinController {
 		return ApiResult.ok(paymentService.getByPayNo(payNo));
 	}
 
+	@GetMapping("/payments/by-order")
+	@Operation(summary = "I12 按订单ID查最新支付单（顾客端提交订单后取 payNo）")
+	public ApiResult<PaymentVO> paymentByOrder(
+			@Parameter(description = "订单ID", example = "1") @RequestParam("orderId") Long orderId) {
+		java.util.List<PaymentVO> list = paymentService.getByOrder(orderId);
+		if (list == null || list.isEmpty()) {
+			return ApiResult.ok(null);
+		}
+		PaymentVO latest = list.get(0);
+		for (PaymentVO vo : list) {
+			if (vo.getId() != null && (latest.getId() == null || vo.getId() > latest.getId())) {
+				latest = vo;
+			}
+		}
+		return ApiResult.ok(latest);
+	}
+
 	@GetMapping("/payments/received")
 	@Operation(summary = "日结：按门店+营业日+渠道汇总实收")
 	public ApiResult<java.math.BigDecimal> sumReceived(

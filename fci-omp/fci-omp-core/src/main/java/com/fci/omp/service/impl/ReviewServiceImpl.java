@@ -59,9 +59,16 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(ReviewSaveCmd cmd) {
+        if (cmd.getOrderId() == null || cmd.getMemberId() == null || cmd.getSkuId() == null) {
+            throw new BizException("OMP_005", "订单、会员、SKU不能为空");
+        }
         validateScore(cmd.getScoreQuality());
         validateScore(cmd.getScoreDelivery());
         validateScore(cmd.getScoreService());
+        if (reviewRepository.existsByMemberIdAndOrderIdAndSkuId(
+                cmd.getMemberId(), cmd.getOrderId(), cmd.getSkuId())) {
+            throw new BizException("OMP_005", "该订单商品已评价，请勿重复提交");
+        }
 
         Review entity = new Review();
         entity.setOrderId(cmd.getOrderId());

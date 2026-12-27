@@ -56,6 +56,10 @@ public class JwtTokenService {
     public static final String CLAIM_STORE_ID = "storeId";
     public static final String CLAIM_ROLES = "roles";
     public static final String CLAIM_PERMS = "perms";
+    public static final String CLAIM_TYP = "typ";
+    public static final String TYP_EMP = "EMP";
+    public static final String TYP_MEMBER = "MEMBER";
+    public static final String PERM_MALL_MEMBER = "MALL_MEMBER";
 
     private static final String PRIVATE_KEY_FILE = "jwt-private.pem";
     private static final String PUBLIC_KEY_FILE = "jwt-public.pem";
@@ -93,6 +97,39 @@ public class JwtTokenService {
                 .claim(CLAIM_STORE_ID, storeId)
                 .claim(CLAIM_ROLES, roles == null ? List.of() : roles)
                 .claim(CLAIM_PERMS, permissions == null ? List.of() : permissions)
+                .claim(CLAIM_TYP, TYP_EMP)
+                .build();
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(material.kid())
+                .type(JOSEObjectType.JWT)
+                .build();
+        SignedJWT jwt = new SignedJWT(header, claims);
+        try {
+            jwt.sign(new RSASSASigner(material.privateKey()));
+        } catch (JOSEException e) {
+            throw new IllegalStateException("JWT 签发失败", e);
+        }
+        return jwt.serialize();
+    }
+
+    /**
+     * 顾客端会员令牌：subject=memberId，typ=MEMBER，权限固定 MALL_MEMBER。
+     */
+    public String signMember(long memberId, String nickname) {
+        KeyMaterial material = material();
+        if (material.privateKey() == null) {
+            throw new IllegalStateException("当前 JwtTokenService 处于验证模式，无法签发令牌");
+        }
+        Instant now = Instant.now();
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .subject(String.valueOf(memberId))
+                .issuer(properties.getIssuer())
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plus(accessTtl())))
+                .jwtID(UUID.randomUUID().toString())
+                .claim(CLAIM_TYP, TYP_MEMBER)
+                .claim(CLAIM_NAME, nickname)
+                .claim(CLAIM_PERMS, List.of(PERM_MALL_MEMBER))
                 .build();
         JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .keyID(material.kid())
@@ -130,13 +167,15 @@ public class JwtTokenService {
             if (issuer != null && !issuer.isBlank() && !issuer.equals(claims.getIssuer())) {
                 throw new BizException(ErrorCode.AUTH_004);
             }
+            String typ = claims.getStringClaim(CLAIM_TYP);
             return new TokenPayload(
                     parseEmpId(claims.getSubject()),
                     claims.getStringClaim(CLAIM_NAME),
                     claims.getLongClaim(CLAIM_STORE_ID),
                     claims.getStringListClaim(CLAIM_ROLES),
                     claims.getStringListClaim(CLAIM_PERMS),
-                    claims.getJWTID());
+                    claims.getJWTID(),
+                    typ == null || typ.isBlank() ? TYP_EMP : typ);
         } catch (ParseException | JOSEException e) {
             throw new BizException(ErrorCode.AUTH_004);
         }
@@ -156,7 +195,11 @@ public class JwtTokenService {
     }
 
     public record TokenPayload(long empId, String name, Long storeId, List<String> roles,
-                               List<String> permissions, String jti) {
+                               List<String> permissions, String jti, String typ) {
+
+        public boolean isMember() {
+            return TYP_MEMBER.equals(typ);
+        }
     }
 
     private record KeyMaterial(PrivateKey privateKey, RSAPublicKey publicKey, String kid) {

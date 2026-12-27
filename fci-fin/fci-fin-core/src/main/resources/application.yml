@@ -41,9 +41,29 @@ springdoc:
 fci:
   inner:
     secret: ${FCI_INNER_SECRET:fci-inner-secret-please-change}
+  fin:
+    mall:
+      mock-pay: ${MALL_MOCK_PAY:true}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+logging:
+  level:
+    root: INFO
+    com.fci: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE
+    org.springframework.amqp: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.transaction: DEBUG

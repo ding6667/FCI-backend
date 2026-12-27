@@ -3,6 +3,7 @@ package com.fci.crm;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
 /**
  * 会员经营与促销域启动类（端口 9101，库 fci_crm）。
@@ -15,6 +16,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 @SpringBootApplication(scanBasePackages = "com.fci.crm")
 @MapperScan("com.fci.crm.mapper")
+@EnableFeignClients(basePackages = "com.fci.crm.remote")
 public class CrmApplication {
 
 	public static void main(String[] args) {

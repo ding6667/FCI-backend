@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 public interface ReviewRepository extends JpaRepository<Review, Long>,
         JpaSpecificationExecutor<Review> {
 
+    boolean existsByMemberIdAndOrderIdAndSkuId(Long memberId, Long orderId, Long skuId);
+
     @Modifying
     @Query("update Review x set x.isDeleted = 1 where x.id = :id")
     int softDelete(@Param("id") Long id);

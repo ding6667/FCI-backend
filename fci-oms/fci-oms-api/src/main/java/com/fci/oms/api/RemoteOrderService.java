@@ -42,4 +42,23 @@ public interface RemoteOrderService {
 	ApiResult<Void> notifyPaid(@RequestParam("orderId") Long orderId, @RequestParam("payNo") String payNo,
 			@RequestParam("amount") BigDecimal amount);
 
+	/**
+	 * 按订单号取订单摘要（I13，顾客端发票开具前校验）。
+	 */
+	@GetMapping("/inner/oms/orders/by-no/{orderNo}")
+	ApiResult<java.util.Map<String, Object>> orderByNo(@PathVariable("orderNo") String orderNo);
+
+	/**
+	 * 会员已完成订单摘要列表（I14，顾客端可开票订单）。
+	 */
+	@GetMapping("/inner/oms/orders/finished")
+	ApiResult<java.util.List<java.util.Map<String, Object>>> finishedOrders(@RequestParam("memberId") Long memberId);
+
+	/**
+	 * 会员最近订单（供 AI 问果只读查询，limit 1–10）。
+	 */
+	@GetMapping("/inner/oms/orders/recent")
+	ApiResult<java.util.List<java.util.Map<String, Object>>> recentOrders(@RequestParam("memberId") Long memberId,
+			@RequestParam(value = "limit", required = false, defaultValue = "5") Integer limit);
+
 }

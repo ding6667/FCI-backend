@@ -144,7 +144,7 @@ fci:
   jwt:
     public-key-path: ${FCI_JWT_PUBLIC_KEY:./keys/jwt-public.pem}
   gateway:
-    whitelist: /auth/**,/swagger/**,/swagger-ui/**,/swagger-ui.html,/v3/api-docs/**,/test/**
+    whitelist: /auth/**,/api/fin/payments/callback,/api/omp/m/res/**,/swagger/**,/swagger-ui/**,/swagger-ui.html,/v3/api-docs/**,/test/**
 
 springdoc:
   swagger-ui:
@@ -179,3 +179,20 @@ management:
     web:
       exposure:
         include: health,info,metrics,prometheus
+
+logging:
+  level:
+    root: INFO
+    com.fci: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.jdbc.core: DEBUG
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE
+    org.springframework.amqp: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.transaction: DEBUG

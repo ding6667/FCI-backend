@@ -7,6 +7,10 @@ import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
+import com.fci.crm.dto.MallDtos.CouponOptionVO;
+import com.fci.crm.dto.MallDtos.CouponUnlockCmd;
+import com.fci.crm.dto.MallDtos.MemberAddressVO;
+import com.fci.crm.dto.MallDtos.MemberBriefVO;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
 import com.fci.crm.dto.MemberDtos.PointsRecordVO;
@@ -55,6 +59,38 @@ public class CrmRemoteClient {
 	 */
 	public PointsRecordVO addPoints(Long memberId, PointsChangeCmd cmd) {
 		return RemoteCallSupport.unwrap(remoteCrmService.addPoints(memberId, cmd), "积分变动");
+	}
+
+	/**
+	 * 会员简报（等级名称、折扣率、积分倍率）；不存在返回 null。
+	 */
+	public MemberBriefVO memberBrief(Long memberId) {
+		return RemoteCallSupport.unwrap(remoteCrmService.memberBrief(memberId), "会员简报");
+	}
+
+	/**
+	 * 会员收货地址（默认在前）。
+	 */
+	public java.util.List<MemberAddressVO> memberAddresses(Long memberId) {
+		return RemoteCallSupport.unwrap(remoteCrmService.memberAddresses(memberId), "会员地址");
+	}
+
+	/**
+	 * 优惠券可选列表（含不可用原因）。
+	 */
+	public java.util.List<CouponOptionVO> couponOptions(Long memberId, java.math.BigDecimal orderAmount, boolean promoApplied,
+			Long storeId, String channel) {
+		return RemoteCallSupport.unwrap(
+				remoteCrmService.couponOptions(memberId, orderAmount, promoApplied, storeId, channel), "优惠券列表");
+	}
+
+	/**
+	 * 券按实例解锁（1-使用中 → 0-未使用），多门店拆单失败补偿。
+	 */
+	public void unlockCouponByInstance(Long memberCouponId) {
+		CouponUnlockCmd cmd = new CouponUnlockCmd();
+		cmd.setMemberCouponId(memberCouponId);
+		RemoteCallSupport.unwrap(remoteCrmService.unlockCouponByInstance(cmd), "优惠券解锁");
 	}
 
 }

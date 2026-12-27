@@ -41,6 +41,21 @@
             <artifactId>fci-art-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-stk-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-crm-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fci</groupId>
+            <artifactId>fci-oms-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -67,6 +82,13 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+
+        <!-- 顾客端「问果」AI：Spring AI OpenAI ChatClient（流式输出 + Tool Calling）
+             OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL_NAME 一律从环境变量读取，配置里不写任何密钥 -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
         </dependency>
 
         <dependency>

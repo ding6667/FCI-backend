@@ -12,6 +12,7 @@ import com.fci.crm.dto.MemberDtos.MemberVO;
 import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
 import com.fci.crm.dto.MemberDtos.PointsRecordVO;
 import com.fci.crm.service.MemberService;
+import com.fci.crm.service.VerificationCodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,9 +41,18 @@ public class MemberController {
 
 	private final MemberService memberService;
 
+	private final VerificationCodeService verificationCodeService;
+
+	@PostMapping("/verification-code")
+	@PreAuthorize("hasAuthority('member:manage')")
+	@Operation(summary = "发送会员注册短信验证码（mock 短信）")
+	public ApiResult<String> sendVerificationCode(@RequestParam String phone) {
+		return ApiResult.ok(verificationCodeService.sendCode(phone));
+	}
+
 	@PostMapping
 	@PreAuthorize("hasAuthority('member:manage')")
-	@Operation(summary = "会员注册（手机号幂等）")
+	@Operation(summary = "会员注册（手机号幂等，校验短信验证码）")
 	public ApiResult<MemberVO> register(@Valid @RequestBody MemberRegisterCmd cmd) {
 		return ApiResult.ok(memberService.register(cmd));
 	}

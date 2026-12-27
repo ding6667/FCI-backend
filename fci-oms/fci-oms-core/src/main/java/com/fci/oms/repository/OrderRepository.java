@@ -26,6 +26,10 @@ public interface OrderRepository extends JpaRepository<TOrder, Long> {
 
 	Page<TOrder> findByStatus(Byte status, Pageable pageable);
 
+	Page<TOrder> findByMemberIdAndStatusIn(Long memberId, java.util.Collection<Byte> statuses, Pageable pageable);
+
+	List<TOrder> findByMemberIdAndStatusInOrderByCreateTimeDesc(Long memberId, java.util.Collection<Byte> statuses);
+
 	List<TOrder> findByStatusAndExpirePayTimeBefore(Byte status, Instant expirePayTimeBefore);
 
 	long countByMemberIdAndStatusIn(Long memberId, java.util.Collection<Byte> statuses);

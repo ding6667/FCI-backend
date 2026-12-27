@@ -48,6 +48,12 @@ public class OutreachReceipt implements Serializable {
 
 	private BigDecimal cost;
 
+	private Integer visitStatus;
+
+	private String visitResult;
+
+	private LocalDateTime visitTime;
+
 	@TableField(fill = FieldFill.INSERT)
 	private LocalDateTime createTime;
 

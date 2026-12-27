@@ -47,6 +47,11 @@ public class CouponServiceImpl implements CouponService {
 
 	private static final DateTimeFormatter CODE_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+	/** 4 位随机数字后缀：同一秒内连续发多张券时避免券码/券模板编号撞唯一键 */
+	private static String random4() {
+		return String.format("%04d", java.util.concurrent.ThreadLocalRandom.current().nextInt(10000));
+	}
+
 	private final CouponMapper couponMapper;
 
 	private final MemberCouponMapper memberCouponMapper;
@@ -57,7 +62,7 @@ public class CouponServiceImpl implements CouponService {
 	public CouponVO createTemplate(CouponTemplateCmd cmd) {
 		validateTemplate(cmd);
 		Coupon coupon = new Coupon();
-		coupon.setCouponNo("C" + LocalDateTime.now().format(CODE_FMT) + System.currentTimeMillis() % 1000);
+		coupon.setCouponNo("C" + LocalDateTime.now().format(CODE_FMT) + random4());
 		fillTemplate(coupon, cmd);
 		coupon.setIssuedNum(0);
 		coupon.setUsedNum(0);
@@ -135,7 +140,7 @@ public class CouponServiceImpl implements CouponService {
 			MemberCoupon mc = new MemberCoupon();
 			mc.setMemberId(memberId);
 			mc.setCouponId(coupon.getId());
-			mc.setCouponCode("MC" + now.format(CODE_FMT) + memberId);
+			mc.setCouponCode("MC" + now.format(CODE_FMT) + memberId + "-" + random4());
 			mc.setReceiveTime(now);
 			mc.setReceiveChannel(StringUtils.hasText(cmd.getChannel()) ? cmd.getChannel() : "MKT");
 			if (coupon.getValidType() != null && coupon.getValidType() == 2) {
@@ -344,6 +349,137 @@ public class CouponServiceImpl implements CouponService {
 			.setSql("used_num = used_num - 1"));
 		MemberCoupon updated = memberCouponMapper.selectById(mc.getId());
 		return toVO(updated, couponMapper.selectById(mc.getCouponId()));
+	}
+
+	@Override
+	public List<com.fci.crm.dto.MallDtos.CouponOptionVO> options(Long memberId, BigDecimal orderAmount,
+			boolean promoApplied, String channel) {
+		if (memberId == null) {
+			return List.of();
+		}
+		BigDecimal base = orderAmount == null ? BigDecimal.ZERO : orderAmount;
+		String ch = StringUtils.hasText(channel) ? channel.trim() : "MINI";
+		List<MemberCoupon> rows = memberCouponMapper.selectList(Wrappers.<MemberCoupon>lambdaQuery()
+			.eq(MemberCoupon::getMemberId, memberId)
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
+			.ge(MemberCoupon::getValidTo, LocalDateTime.now()));
+		if (rows.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, Coupon> coupons = loadCoupons(rows);
+		List<com.fci.crm.dto.MallDtos.CouponOptionVO> result = new ArrayList<>();
+		for (MemberCoupon mc : rows) {
+			Coupon coupon = coupons.get(mc.getCouponId());
+			if (coupon == null) {
+				continue;
+			}
+			com.fci.crm.dto.MallDtos.CouponOptionVO vo = new com.fci.crm.dto.MallDtos.CouponOptionVO();
+			vo.setMemberCouponId(mc.getId());
+			vo.setCouponName(coupon.getCouponName());
+			vo.setCouponType(coupon.getCouponType());
+			vo.setDiscountAmount(calcDiscount(coupon, base));
+			vo.setDiscountRate(coupon.getDiscountRate());
+			vo.setThresholdAmount(coupon.getThresholdAmount());
+			vo.setScopeText(scopeText(coupon));
+			vo.setValidToText(validToText(mc.getValidTo()));
+			String restriction = restrictionText(coupon);
+			vo.setRestrictionText(restriction.isEmpty() ? null : restriction);
+			String reason = null;
+			if (coupon.getThresholdAmount() != null && base.compareTo(coupon.getThresholdAmount()) < 0) {
+				BigDecimal gap = coupon.getThresholdAmount().subtract(base).max(BigDecimal.ZERO)
+					.setScale(2, RoundingMode.HALF_UP);
+				reason = "还差 ¥" + gap.toPlainString() + " 可用";
+			}
+			else if (!channelAllowed(coupon, ch)) {
+				reason = "仅限小程序渠道使用（MKT_005）";
+			}
+			else if (coupon.getStackable() != null && coupon.getStackable() == 0 && promoApplied) {
+				reason = "与会员价互斥，不可叠加（MKT_004）";
+			}
+			vo.setUsable(reason == null);
+			vo.setReason(reason);
+			result.add(vo);
+		}
+		result.sort((a, b) -> {
+			if (!a.getUsable().equals(b.getUsable())) {
+				return Boolean.TRUE.equals(a.getUsable()) ? -1 : 1;
+			}
+			return b.getDiscountAmount().compareTo(a.getDiscountAmount());
+		});
+		return result;
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void unlockByInstance(Long memberCouponId) {
+		if (memberCouponId == null) {
+			return;
+		}
+		MemberCoupon mc = memberCouponMapper.selectById(memberCouponId);
+		if (mc == null || mc.getStatus() == null || mc.getStatus() != CrmConstants.COUPON_IN_USE) {
+			return;
+		}
+		memberCouponMapper.update(null, Wrappers.<MemberCoupon>lambdaUpdate()
+			.eq(MemberCoupon::getId, memberCouponId)
+			.eq(MemberCoupon::getStatus, CrmConstants.COUPON_IN_USE)
+			.set(MemberCoupon::getStatus, CrmConstants.COUPON_UNUSED)
+			.set(MemberCoupon::getDiscountAmount, null)
+			.set(MemberCoupon::getOrderId, null));
+	}
+
+	private boolean channelAllowed(Coupon coupon, String channel) {
+		if (!StringUtils.hasText(coupon.getChannelLimit()) || !StringUtils.hasText(channel)) {
+			return true;
+		}
+		return List.of(coupon.getChannelLimit().split(",")).stream()
+			.map(String::trim)
+			.anyMatch(c -> c.equalsIgnoreCase(channel));
+	}
+
+	private String scopeText(Coupon coupon) {
+		StringBuilder sb = new StringBuilder();
+		Integer scopeType = coupon.getScopeType();
+		if (scopeType == null || scopeType == 1) {
+			sb.append("全场通用");
+		}
+		else if (scopeType == 2) {
+			sb.append("指定品类");
+		}
+		else {
+			sb.append("指定商品");
+		}
+		if (StringUtils.hasText(coupon.getChannelLimit())) {
+			if (channelAllowed(coupon, "MINI")) {
+				sb.append(" · 小程序");
+			}
+			else {
+				sb.append(" · 仅限").append(coupon.getChannelLimit().trim()).append("渠道");
+			}
+		}
+		return sb.toString();
+	}
+
+	private String restrictionText(Coupon coupon) {
+		List<String> parts = new ArrayList<>();
+		if (coupon.getStackable() != null && coupon.getStackable() == 0) {
+			parts.add("与会员价互斥，不可叠加");
+		}
+		if (StringUtils.hasText(coupon.getChannelLimit()) && !channelAllowed(coupon, "MINI")) {
+			parts.add("仅限小程序渠道使用");
+		}
+		return String.join("；", parts);
+	}
+
+	private String validToText(LocalDateTime validTo) {
+		if (validTo == null) {
+			return "";
+		}
+		LocalDateTime now = LocalDateTime.now();
+		if (validTo.getYear() == now.getYear()) {
+			return "有效期至 " + String.format("%02d-%02d", validTo.getMonthValue(), validTo.getDayOfMonth());
+		}
+		return "有效期至 " + String.format("%04d-%02d-%02d", validTo.getYear(), validTo.getMonthValue(),
+				validTo.getDayOfMonth());
 	}
 
 	private void validateTemplate(CouponTemplateCmd cmd) {

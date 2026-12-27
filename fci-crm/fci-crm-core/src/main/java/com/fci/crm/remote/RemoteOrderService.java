@@ -2,6 +2,7 @@ package com.fci.crm.remote;
 
 import com.fci.common.api.ApiResult;
 import com.fci.crm.remote.dto.MemberOrderStatDTO;
+import com.fci.oms.api.OmsFeignInnerConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,7 +14,9 @@ import org.springframework.web.bind.annotation.PathVariable;
  *
  * @author 韩德沛 2400580417
  */
-@FeignClient(contextId = "remoteOrderService", name = "fci-oms", path = "/inner/order")
+@FeignClient(contextId = "remoteOrderService", name = "fci-oms",
+		url = "${fci.oms.base-url:http://localhost:9600}",
+		path = "/inner/order", configuration = OmsFeignInnerConfig.class)
 public interface RemoteOrderService {
 
 	/**

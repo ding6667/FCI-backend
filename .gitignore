@@ -40,3 +40,7 @@ build/
 logs/
 keys/
 /.codeartsdoer/
+
+### python cache ###
+__pycache__/
+*.pyc

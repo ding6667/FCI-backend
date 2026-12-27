@@ -3,6 +3,7 @@ package com.fci.omp.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.omp.service.PlatformOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ import java.util.Random;
 public class OmpExtController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final PlatformOrderService platformOrderService;
 
     @GetMapping("/cart")
     @Operation(summary = "查询购物车（按会员+门店）")
@@ -36,7 +38,8 @@ public class OmpExtController {
         }
         Long cartId = ((Number) carts.get(0).get("id")).longValue();
         List<Map<String, Object>> items = jdbcTemplate.queryForList(
-                "SELECT ci.*,s.sku_name,s.price FROM omp_cart_item ci LEFT JOIN art_sku s ON s.id=ci.sku_id WHERE ci.cart_id=?",
+                // BUG-1 修复：art_sku 无 sku_name 列，改取 sku_code 作为名称；顾客端请使用 /m/cart（MallCartService）
+                "SELECT ci.*,s.sku_code AS sku_name,s.price FROM omp_cart_item ci LEFT JOIN art_sku s ON s.id=ci.sku_id WHERE ci.cart_id=?",
                 cartId);
         return ApiResult.ok(Map.of("cartId", cartId, "items", items));
     }
@@ -134,16 +137,29 @@ public class OmpExtController {
     @PreAuthorize("hasAuthority('omp:platform')")
     @Operation(summary = "第三方平台拉单（mock 随机订单）")
     public ApiResult<Map<String, Object>> mockPull(@RequestParam(required = false) Long platformId) {
-        Random random = new Random();
-        String orderNo = "PLAT" + System.currentTimeMillis();
-        return ApiResult.ok(Map.of(
-                "platformId", platformId == null ? 1 : platformId,
-                "platformOrderNo", orderNo,
-                "skuId", 1 + random.nextInt(10),
-                "qty", 1 + random.nextInt(3),
-                "amount", BigDecimal.valueOf(10 + random.nextInt(90)).setScale(2),
-                "status", "WAIT_ACCEPT",
-                "mock", true));
+        return ApiResult.ok(platformOrderService.pull(platformId));
+    }
+
+    @PostMapping("/platform-orders/{platformOrderNo}:accept")
+    @PreAuthorize("hasAuthority('omp:platform')")
+    @Operation(summary = "第三方平台订单接单确认")
+    public ApiResult<Boolean> acceptPlatformOrder(@PathVariable String platformOrderNo) {
+        return ApiResult.ok(platformOrderService.accept(platformOrderNo));
+    }
+
+    @PostMapping("/platform-orders/{platformOrderNo}:callback")
+    @PreAuthorize("hasAuthority('omp:platform')")
+    @Operation(summary = "第三方平台订单状态回传")
+    public ApiResult<Boolean> callbackPlatformOrder(@PathVariable String platformOrderNo,
+                                                    @RequestParam Integer status) {
+        return ApiResult.ok(platformOrderService.callback(platformOrderNo, status));
+    }
+
+    @PostMapping("/platform-orders:retry-failed")
+    @PreAuthorize("hasAuthority('omp:platform')")
+    @Operation(summary = "第三方平台订单失败重试")
+    public ApiResult<Integer> retryPlatformOrders() {
+        return ApiResult.ok(platformOrderService.retryFailed());
     }
 
     private static String str(Object o) {

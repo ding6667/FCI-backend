@@ -349,3 +349,17 @@ CREATE TABLE IF NOT EXISTS `employee_payroll` (
   UNIQUE KEY `uk_payroll_no` (`payroll_no`),
   KEY `idx_payroll_emp_period` (`employee_id`,`period`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工工资单（简化算薪，三期能力基础）';
+
+
+-- 工资单流水（薪酬核算状态变更）
+CREATE TABLE IF NOT EXISTS `employee_payroll_log` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `payroll_id` BIGINT NOT NULL COMMENT '工资单ID',
+  `action` VARCHAR(20) NOT NULL COMMENT '动作：CREATE/PAY/ADJUST',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已核算 2已发放',
+  `remark` VARCHAR(255) NULL COMMENT '备注',
+  `operator_emp_id` BIGINT NULL COMMENT '操作人',
+  `create_time` DATETIME NOT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_payroll_log` (`payroll_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工工资单流水';

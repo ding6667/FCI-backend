@@ -46,4 +46,6 @@ public interface MarketingService {
 
 	void reportReceipt(ReceiptReportCmd cmd);
 
+	void reportVisit(Long taskId, Long memberId, Integer visitStatus, String visitResult);
+
 }

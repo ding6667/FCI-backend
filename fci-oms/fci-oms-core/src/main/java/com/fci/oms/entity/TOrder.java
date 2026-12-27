@@ -39,6 +39,9 @@ public class TOrder {
     @Column(name = "platform_id", nullable = false)
     private Long platformId;
 
+    @Column(name = "fulfillment_warehouse_id")
+    private Long fulfillmentWarehouseId;
+
     @NotNull
     @Column(name = "channel", nullable = false)
     private Byte channel;

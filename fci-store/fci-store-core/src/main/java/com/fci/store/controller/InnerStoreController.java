@@ -3,6 +3,9 @@ package com.fci.store.controller;
 import com.fci.common.api.ApiResult;
 import com.fci.store.api.dto.StoreBrief;
 import com.fci.store.api.dto.StoreDelivery;
+import com.fci.store.api.dto.StoreMallBrief;
+import com.fci.store.entity.Store;
+import com.fci.store.repository.StoreRepository;
 import com.fci.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -29,6 +33,8 @@ import java.util.List;
 public class InnerStoreController {
 
     private final StoreService storeService;
+
+    private final StoreRepository storeRepository;
 
     @GetMapping("/brief")
     @Operation(summary = "按 ID 查询门店简报")
@@ -49,6 +55,32 @@ public class InnerStoreController {
     public ApiResult<StoreDelivery> delivery(
             @Parameter(description = "门店 ID", example = "1") @RequestParam(value = "storeId", required = false, defaultValue = "1") Long storeId) {
         return ApiResult.ok(storeService.findDelivery(storeId));
+    }
+
+    @GetMapping("/mall-brief")
+    @Operation(summary = "I11 门店顾客端展示简报（不存在返回 data=null）")
+    public ApiResult<StoreMallBrief> mallBrief(@RequestParam(value = "id", required = false) Long id) {
+        if (id == null) {
+            return ApiResult.ok(null);
+        }
+        return ApiResult.ok(storeRepository.findById(id).map(InnerStoreController::toMallBrief).orElse(null));
+    }
+
+    @GetMapping("/mall-list")
+    @Operation(summary = "营业中门店列表（顾客端门店切换）")
+    public ApiResult<List<StoreMallBrief>> mallList() {
+        List<StoreMallBrief> list = storeRepository.findAll().stream()
+                .filter(s -> Integer.valueOf(1).equals(s.getStatus()))
+                .sorted(Comparator.comparing(Store::getId))
+                .map(InnerStoreController::toMallBrief)
+                .toList();
+        return ApiResult.ok(list);
+    }
+
+    private static StoreMallBrief toMallBrief(Store s) {
+        return new StoreMallBrief(s.getId(), s.getStoreName(), s.getAddress(), s.getBusinessHours(),
+                Integer.valueOf(1).equals(s.getSupportsDelivery()), Integer.valueOf(1).equals(s.getSupportsPickup()),
+                s.getStatus(), s.getLongitude(), s.getLatitude());
     }
 
 }

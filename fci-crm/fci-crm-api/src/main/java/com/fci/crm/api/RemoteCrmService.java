@@ -9,6 +9,11 @@ import com.fci.crm.dto.CouponDtos.CouponVerifyByInstanceCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyCmd;
 import com.fci.crm.dto.CouponDtos.CouponVerifyVO;
 import com.fci.crm.dto.CouponDtos.MemberCouponVO;
+import com.fci.crm.dto.MallDtos.CouponOptionVO;
+import com.fci.crm.dto.MallDtos.CouponUnlockCmd;
+import com.fci.crm.dto.MallDtos.MemberAddressVO;
+import com.fci.crm.dto.MallDtos.MemberBriefVO;
+import com.fci.crm.dto.MemberDtos.MemberRegisterCmd;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
 import com.fci.crm.dto.MemberDtos.PointsRecordVO;
@@ -86,5 +91,59 @@ public interface RemoteCrmService {
 	 */
 	@PostMapping("/inner/crm/coupons/rollback")
 	ApiResult<MemberCouponVO> rollbackCoupon(@RequestBody CouponRollbackCmd cmd);
+
+	/**
+	 * 顾客端会员注册（验证码已在 fci-auth 校验）：已存在返回 MBR_002。
+	 */
+	@PostMapping("/inner/crm/members/register")
+	ApiResult<MemberBriefVO> registerMember(@RequestBody MemberRegisterCmd cmd);
+
+	/**
+	 * 按手机号取会员简报（顾客端登录）。
+	 */
+	@GetMapping("/inner/crm/members/by-phone")
+	ApiResult<MemberBriefVO> memberByPhone(@RequestParam("phone") String phone);
+
+	/**
+	 * 按会员 ID 取会员简报（刷新令牌/令牌重建）。
+	 */
+	@GetMapping("/inner/crm/members/{id}/brief")
+	ApiResult<MemberBriefVO> memberBrief(@PathVariable("id") Long memberId);
+
+	/**
+	 * 确认订单-优惠券可选列表（含不可用原因，不锁券）。
+	 */
+	@GetMapping("/inner/crm/coupons/options")
+	ApiResult<java.util.List<CouponOptionVO>> couponOptions(@RequestParam("memberId") Long memberId,
+			@RequestParam("orderAmount") java.math.BigDecimal orderAmount,
+			@RequestParam(value = "promoApplied", required = false, defaultValue = "false") Boolean promoApplied,
+			@RequestParam(value = "storeId", required = false) Long storeId,
+			@RequestParam(value = "channel", required = false, defaultValue = "MINI") String channel);
+
+	/**
+	 * 券按实例解锁（1-使用中 → 0-未使用），用于多门店拆单提交失败补偿。
+	 */
+	@PostMapping("/inner/crm/coupons/unlock")
+	ApiResult<Void> unlockCouponByInstance(@RequestBody CouponUnlockCmd cmd);
+
+	/**
+	 * 会员收货地址列表（订单域试算/提交取默认地址）。
+	 */
+	@GetMapping("/inner/crm/members/{id}/addresses")
+	ApiResult<java.util.List<MemberAddressVO>> memberAddresses(@PathVariable("id") Long memberId);
+
+	/**
+	 * 会员资产摘要（积分/等级/成长值/可用券数，供 AI 问果只读查询）。
+	 */
+	@GetMapping("/inner/crm/members/{id}/wallet")
+	ApiResult<com.fci.crm.dto.MallDtos.MemberWalletVO> memberWallet(@PathVariable("id") Long memberId);
+
+	/**
+	 * 会员券包列表（status 为空返回全部，供 AI 问果只读查询）。
+	 */
+	@GetMapping("/inner/crm/members/{id}/coupons")
+	ApiResult<java.util.List<com.fci.crm.dto.MallDtos.MemberCouponBriefVO>> memberCoupons(
+			@PathVariable("id") Long memberId,
+			@RequestParam(value = "status", required = false) Integer status);
 
 }

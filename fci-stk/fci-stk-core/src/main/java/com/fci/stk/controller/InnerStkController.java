@@ -5,8 +5,10 @@ import com.fci.common.api.ApiResult;
 import com.fci.stk.api.AvailableQty;
 import com.fci.stk.api.BatchCreateCmd;
 import com.fci.stk.api.BatchSummaryVO;
+import com.fci.stk.api.ColdChainSummaryVO;
 import com.fci.stk.api.InventoryItem;
 import com.fci.stk.api.LockedQty;
+import com.fci.stk.api.NearestBatchVO;
 import com.fci.stk.api.ReplenishFactor;
 import com.fci.stk.api.StkDeductCmd;
 import com.fci.stk.api.StkLockCmd;
@@ -14,10 +16,15 @@ import com.fci.stk.api.StkReleaseCmd;
 import com.fci.stk.api.StockAdjustCmd;
 import com.fci.stk.dto.vo.BatchVO;
 import com.fci.stk.dto.vo.LockResult;
+import com.fci.stk.entity.TBatch;
+import com.fci.stk.entity.TColdChainRecord;
 import com.fci.stk.entity.TInventory;
 import com.fci.stk.entity.TInventoryLock;
+import com.fci.stk.repository.BatchRepository;
+import com.fci.stk.repository.ColdChainRecordRepository;
 import com.fci.stk.repository.InventoryLockRepository;
 import com.fci.stk.repository.InventoryRepository;
+import com.fci.stk.service.BatchPassportService;
 import com.fci.stk.service.BatchService;
 import com.fci.stk.service.contract.BatchLifecycleService;
 import com.fci.stk.service.contract.StockContractService;
@@ -65,6 +72,12 @@ public class InnerStkController {
 	private final InventoryRepository inventoryRepository;
 
 	private final InventoryLockRepository inventoryLockRepository;
+
+	private final BatchRepository batchRepository;
+
+	private final ColdChainRecordRepository coldChainRecordRepository;
+
+	private final BatchPassportService batchPassportService;
 
 	@PostMapping("/inner/stk/batch/create")
 	@Operation(summary = "验收合格行生成批次（BR-12，批次号由库存域生成）")
@@ -183,6 +196,57 @@ public class InnerStkController {
 	@Operation(summary = "整单释放库存（取消/超时，返回释放行数）")
 	public ApiResult<Integer> releaseByOrder(@Valid @RequestBody StkReleaseCmd cmd) {
 		return ApiResult.ok(stockContractService.releaseByOrder(cmd.getOrderId(), cmd.getReason()));
+	}
+
+	@GetMapping("/inner/stk/batches/nearest")
+	@Operation(summary = "I9 该 SKU×门店 剩余效期最近的可用批次（无可用批次 data=null）")
+	public ApiResult<NearestBatchVO> nearestBatch(@RequestParam("skuId") Long skuId, @RequestParam("storeId") Long storeId) {
+		if (skuId == null || storeId == null) {
+			return ApiResult.ok(null);
+		}
+		TBatch hit = batchRepository.findBySkuIdAndStoreIdOrderByExpireDateAsc(skuId, storeId).stream()
+			.filter(b -> b.getStatus() != null && b.getStatus() != 3 && b.getStatus() != 4 && b.getStatus() != 5)
+			.filter(b -> b.getAvailableQty() != null && b.getAvailableQty().signum() > 0)
+			.findFirst()
+			.orElse(null);
+		if (hit == null) {
+			return ApiResult.ok(null);
+		}
+		boolean near = (hit.getNearExpiryFlag() != null && hit.getNearExpiryFlag() == 1)
+				|| (hit.getStatus() != null && (hit.getStatus() == 1 || hit.getStatus() == 2));
+		return ApiResult.ok(new NearestBatchVO(hit.getId(), hit.getBatchNo(), hit.getRemainingDays(), hit.getExpireDate(),
+				near, hit.getDiscountRate(), hit.getStatus() == null ? null : hit.getStatus().intValue()));
+	}
+
+	@GetMapping("/inner/stk/cold-chain/summary")
+	@Operation(summary = "I10 批次冷链温度区间摘要")
+	public ApiResult<ColdChainSummaryVO> coldChainSummary(@RequestParam("batchId") Long batchId) {
+		if (batchId == null) {
+			return ApiResult.ok(null);
+		}
+		List<TColdChainRecord> records = coldChainRecordRepository.query(null, null, batchId, null, null);
+		if (records == null || records.isEmpty()) {
+			return ApiResult.ok(null);
+		}
+		java.math.BigDecimal min = null;
+		java.math.BigDecimal max = null;
+		int alerts = 0;
+		for (TColdChainRecord r : records) {
+			if (r.getTemperature() != null) {
+				min = min == null ? r.getTemperature() : min.min(r.getTemperature());
+				max = max == null ? r.getTemperature() : max.max(r.getTemperature());
+			}
+			if (r.getAlertFlag() != null && r.getAlertFlag() == 1) {
+				alerts++;
+			}
+		}
+		return ApiResult.ok(new ColdChainSummaryVO(min, max, alerts, records.size()));
+	}
+
+	@GetMapping("/inner/stk/batches/{batchNo}/passport")
+	@Operation(summary = "I17 批次溯源护照（供 AI 问果只读查询）")
+	public ApiResult<Object> batchPassport(@PathVariable("batchNo") String batchNo) {
+		return ApiResult.ok(batchPassportService.passport(batchNo));
 	}
 
 }

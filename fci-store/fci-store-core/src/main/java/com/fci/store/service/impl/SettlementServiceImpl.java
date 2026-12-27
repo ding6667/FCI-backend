@@ -5,6 +5,10 @@ import com.fci.common.exception.BizException;
 import com.fci.crm.api.RemoteCrmService;
 import com.fci.crm.dto.MemberDtos.MemberSnapshotVO;
 import com.fci.employee.api.service.RemoteEmployeeService;
+import com.fci.fin.api.RemoteFinService;
+import com.fci.fin.dto.PaymentDtos.PayCallbackDTO;
+import com.fci.fin.dto.PaymentDtos.PayCreateCmd;
+import com.fci.fin.dto.PaymentDtos.PaymentVO;
 import com.fci.oms.api.OrderBriefVO;
 import com.fci.oms.api.RemoteOrderService;
 import com.fci.store.dto.vo.DailySettlementVO;
@@ -33,7 +37,10 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
@@ -64,6 +71,7 @@ public class SettlementServiceImpl implements SettlementService {
     private final RemoteOrderService remoteOrderService;
     private final RemoteEmployeeService remoteEmployeeService;
     private final FinSettlementClient finSettlementClient;
+    private final RemoteFinService remoteFinService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -392,6 +400,124 @@ public class SettlementServiceImpl implements SettlementService {
             return 2;
         }
         return 3;
+    }
+
+    @Override
+    public Map<String, Object> checkout(Map<String, Object> body) {
+        Long orderId = asLong(body.get("orderId"));
+        if (orderId == null) {
+            throw new BizException("STR_001", "订单ID不能为空");
+        }
+        OrderBriefVO brief = remoteOrderService.getOrderBrief(orderId).getData();
+        if (brief == null) {
+            throw new BizException("STR_002", "订单不存在");
+        }
+        if (brief.getStatus() != null && brief.getStatus() != 0) {
+            throw new BizException("STR_003", "订单当前状态不可收银");
+        }
+        Long memberId = asLong(body.get("memberId"));
+        BigDecimal orderAmount = nz(brief.getOrderAmount());
+        BigDecimal discountRate = BigDecimal.ONE;
+        if (memberId != null && memberId > 0) {
+            MemberSnapshotVO member = remoteCrmService.snapshot(memberId).getData();
+            if (member != null && member.getDiscountRate() != null) {
+                discountRate = member.getDiscountRate();
+            }
+        }
+        BigDecimal payable = orderAmount.multiply(discountRate).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal discount = orderAmount.subtract(payable).setScale(2, RoundingMode.HALF_UP);
+        PayCreateCmd cmd = new PayCreateCmd();
+        cmd.setOrderId(orderId);
+        cmd.setPayChannel(asInt(body.getOrDefault("payChannel", 2)));
+        cmd.setPayAmount(payable);
+        cmd.setStoreId(asLong(body.get("storeId")));
+        cmd.setCounterId(asLong(body.get("counterId")));
+        cmd.setMemberId(memberId == null ? 0L : memberId);
+        PaymentVO payment = remoteFinService.createPayment(cmd).getData();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("orderId", orderId);
+        result.put("orderAmount", orderAmount);
+        result.put("discountRate", discountRate);
+        result.put("discountAmount", discount);
+        result.put("payableAmount", payable);
+        result.put("payNo", payment == null ? null : payment.getPayNo());
+        result.put("payStatus", payment == null ? null : payment.getPayStatus());
+        return result;
+    }
+
+    @Override
+    public Map<String, Object> checkoutCombined(Map<String, Object> body) {
+        Object rawPayments = body.get("payments");
+        if (!(rawPayments instanceof List<?> payments) || payments.isEmpty()) {
+            return checkout(body);
+        }
+        Long orderId = asLong(body.get("orderId"));
+        Long memberId = asLong(body.get("memberId"));
+        Long storeId = asLong(body.get("storeId"));
+        Long counterId = asLong(body.get("counterId"));
+        List<Map<String, Object>> results = new ArrayList<>();
+        for (Object item : payments) {
+            if (!(item instanceof Map<?, ?> raw)) {
+                continue;
+            }
+            Map<String, Object> pay = new LinkedHashMap<>();
+            raw.forEach((k, v) -> pay.put(String.valueOf(k), v));
+            PayCreateCmd cmd = new PayCreateCmd();
+            cmd.setOrderId(orderId);
+            cmd.setPayChannel(asInt(pay.get("payChannel")));
+            cmd.setPayAmount(new BigDecimal(String.valueOf(pay.get("payAmount"))));
+            cmd.setStoreId(storeId);
+            cmd.setCounterId(counterId);
+            cmd.setMemberId(memberId == null ? 0L : memberId);
+            PaymentVO payment = remoteFinService.createPayment(cmd).getData();
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("payChannel", cmd.getPayChannel());
+            one.put("payAmount", cmd.getPayAmount());
+            one.put("payNo", payment == null ? null : payment.getPayNo());
+            one.put("payStatus", payment == null ? null : payment.getPayStatus());
+            results.add(one);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("orderId", orderId);
+        result.put("payments", results);
+        return result;
+    }
+
+    @Override
+    public boolean handlePaymentCallback(Map<String, Object> body) {
+        PayCallbackDTO dto = new PayCallbackDTO();
+        dto.setChannel(str(body.get("channel")));
+        dto.setPlatformTradeNo(str(body.get("platformTradeNo")));
+        dto.setOutTradeNo(str(body.get("outTradeNo")));
+        dto.setAmount(asDecimal(body.get("amount")));
+        dto.setTradeStatus(str(body.get("tradeStatus")));
+        dto.setSign(str(body.get("sign")));
+        dto.setRawBody(str(body.get("rawBody")));
+        Boolean success = remoteFinService.handleCallback(dto).getData();
+        if (!Boolean.TRUE.equals(success)) {
+            return false;
+        }
+        PaymentVO payment = remoteFinService.getPayment(dto.getOutTradeNo()).getData();
+        if (payment != null && payment.getOrderId() != null) {
+            remoteOrderService.notifyPaid(payment.getOrderId(), dto.getOutTradeNo(), dto.getAmount());
+        }
+        return true;
+    }
+
+    private static Long asLong(Object value) {
+        return value == null ? null : value instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(value));
+    }
+
+    private static int asInt(Object value) {
+        return value == null ? 0 : value instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(value));
+    }
+
+    private static String str(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static BigDecimal asDecimal(Object value) {
+        return value == null ? BigDecimal.ZERO : new BigDecimal(String.valueOf(value));
     }
 
     private static BigDecimal nz(BigDecimal value) {

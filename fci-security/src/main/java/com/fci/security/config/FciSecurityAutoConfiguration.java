@@ -7,7 +7,9 @@ import com.fci.security.inner.InnerSignature;
 import com.fci.security.jwt.JwkSetConfiguration;
 import com.fci.security.jwt.JwtProperties;
 import com.fci.security.jwt.JwtTokenService;
+import com.fci.security.web.CurrentMemberResolver;
 import com.fci.security.web.CurrentUserResolver;
+import com.fci.security.web.MemberHeaderAuthenticationFilter;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,6 +41,22 @@ public class FciSecurityAutoConfiguration {
     @ConditionalOnMissingBean
     public CurrentUserResolver currentUserResolver(ObjectProvider<JwtTokenService> jwtTokenService) {
         return new CurrentUserResolver(jwtTokenService);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public CurrentMemberResolver currentMemberResolver() {
+        return new CurrentMemberResolver();
+    }
+
+    /**
+     * 普通 Filter Bean：Boot 注册在 Servlet 过滤链中（位于 Spring Security 链之后），
+     * 只对带 X-Member-Id 的请求写入 MALL_MEMBER 身份。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public MemberHeaderAuthenticationFilter memberHeaderAuthenticationFilter() {
+        return new MemberHeaderAuthenticationFilter();
     }
 
     @Bean

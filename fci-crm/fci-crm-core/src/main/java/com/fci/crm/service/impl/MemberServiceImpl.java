@@ -24,6 +24,7 @@ import com.fci.crm.mapper.MemberLevelConfigMapper;
 import com.fci.crm.mapper.MemberMapper;
 import com.fci.crm.mapper.PointsRecordMapper;
 import com.fci.crm.remote.RemoteOrderService;
+import com.fci.crm.service.VerificationCodeService;
 import com.fci.crm.security.OperatorContext;
 import com.fci.crm.service.MemberService;
 import lombok.RequiredArgsConstructor;
@@ -57,9 +58,15 @@ public class MemberServiceImpl implements MemberService {
 
 	private final RemoteOrderService remoteOrderService;
 
+	private final VerificationCodeService verificationCodeService;
+
 	@Override
 	@Transactional(rollbackFor = Exception.class)
 	public MemberVO register(MemberRegisterCmd cmd) {
+		if (cmd.getVerificationCode() == null || cmd.getVerificationCode().isBlank()
+				|| !verificationCodeService.verify(cmd.getPhone(), cmd.getVerificationCode())) {
+			throw new BizException(CrmErrors.MBR_004, "短信验证码无效或已过期");
+		}
 		Member existing = memberMapper.selectOne(Wrappers.<Member>lambdaQuery()
 			.eq(Member::getPhone, cmd.getPhone())
 			.last("LIMIT 1"));
@@ -366,6 +373,85 @@ public class MemberServiceImpl implements MemberService {
 				return vo;
 			})
 			.toList();
+	}
+
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public com.fci.crm.dto.MallDtos.MemberBriefVO registerMall(MemberRegisterCmd cmd) {
+		if (cmd.getPhone() == null || !cmd.getPhone().matches("^1[3-9]\\d{9}$")) {
+			throw new BizException(com.fci.common.exception.ErrorCode.COMMON_400, "请输入正确的 11 位手机号");
+		}
+		Member existing = memberMapper.selectOne(Wrappers.<Member>lambdaQuery()
+			.eq(Member::getPhone, cmd.getPhone())
+			.last("LIMIT 1"));
+		if (existing != null) {
+			throw new BizException(CrmErrors.MBR_002, "该手机号已注册，请直接登录");
+		}
+		Member member = new Member();
+		member.setMemberNo(nextMemberNo(cmd.getPhone()));
+		member.setPhone(cmd.getPhone());
+		member.setNickname(StringUtils.hasText(cmd.getNickname()) ? cmd.getNickname().trim() : maskPhone(cmd.getPhone()));
+		member.setGender(0);
+		member.setLevelCode(CrmConstants.LEVEL_NORMAL);
+		member.setPointsBalance(0);
+		member.setPointsTotal(0);
+		member.setGrowthValue(0);
+		member.setRegisterChannel(StringUtils.hasText(cmd.getRegisterChannel()) ? cmd.getRegisterChannel() : "MP");
+		member.setRegisterStoreId(cmd.getRegisterStoreId());
+		member.setRegisterTime(LocalDateTime.now());
+		member.setOrderCount(0);
+		member.setTotalAmount(BigDecimal.ZERO);
+		member.setCreditScore(CrmConstants.DEFAULT_CREDIT_SCORE);
+		member.setAnonymizedFlag(0);
+		member.setStatus(CrmConstants.MEMBER_ACTIVE);
+		memberMapper.insert(member);
+		return toBrief(member);
+	}
+
+	@Override
+	public com.fci.crm.dto.MallDtos.MemberBriefVO brief(Long memberId) {
+		if (memberId == null) {
+			return null;
+		}
+		Member member = memberMapper.selectById(memberId);
+		return member == null ? null : toBrief(member);
+	}
+
+	@Override
+	public com.fci.crm.dto.MallDtos.MemberBriefVO briefByPhone(String phone) {
+		if (!StringUtils.hasText(phone)) {
+			return null;
+		}
+		Member member = memberMapper.selectOne(Wrappers.<Member>lambdaQuery()
+			.eq(Member::getPhone, phone.trim())
+			.last("LIMIT 1"));
+		return member == null ? null : toBrief(member);
+	}
+
+	@Override
+	public com.fci.crm.dto.MallDtos.MemberBriefVO requireBriefByPhone(String phone) {
+		com.fci.crm.dto.MallDtos.MemberBriefVO brief = briefByPhone(phone);
+		if (brief == null) {
+			throw new BizException(CrmErrors.MBR_001, CrmErrors.MEMBER_NOT_FOUND);
+		}
+		return brief;
+	}
+
+	private com.fci.crm.dto.MallDtos.MemberBriefVO toBrief(Member member) {
+		MemberLevelConfig level = levelConfigMapper.selectOne(Wrappers.<MemberLevelConfig>lambdaQuery()
+			.eq(MemberLevelConfig::getLevelCode, member.getLevelCode())
+			.eq(MemberLevelConfig::getStatus, 1)
+			.last("LIMIT 1"));
+		com.fci.crm.dto.MallDtos.MemberBriefVO vo = new com.fci.crm.dto.MallDtos.MemberBriefVO();
+		vo.setMemberId(member.getId());
+		vo.setMemberNo(member.getMemberNo());
+		vo.setNickname(member.getNickname());
+		vo.setLevelCode(member.getLevelCode());
+		vo.setLevelName(level == null ? member.getLevelCode() : level.getLevelName());
+		vo.setDiscountRate(level == null || level.getDiscountRate() == null ? BigDecimal.ONE : level.getDiscountRate());
+		vo.setPointsRate(level == null || level.getPointsRate() == null ? BigDecimal.ONE : level.getPointsRate());
+		vo.setStatus(member.getStatus());
+		return vo;
 	}
 
 	private Member requireMember(Long memberId) {

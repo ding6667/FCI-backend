@@ -540,6 +540,9 @@ CREATE TABLE `crm_outreach_receipt` (
   `convert_order_no` varchar(22) DEFAULT NULL COMMENT '转化订单号',
   `convert_amount` decimal(10,2) DEFAULT '0.00' COMMENT '转化金额',
   `cost` decimal(10,2) DEFAULT '0.00' COMMENT '本条触达成本',
+  `visit_status` tinyint DEFAULT NULL COMMENT '回访状态：0待回访 1已完成 2未联系上',
+  `visit_result` varchar(255) DEFAULT NULL COMMENT '回访结果',
+  `visit_time` datetime DEFAULT NULL COMMENT '回访时间',
   `create_time` datetime NOT NULL COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `is_deleted` tinyint NOT NULL DEFAULT '0' COMMENT '软删除标记：0-正常 1-已删除',
@@ -2790,3 +2793,34 @@ CREATE TABLE IF NOT EXISTS `store_offline_trade` (
   UNIQUE KEY `uk_offline_idem` (`idempotency_key`),
   KEY `idx_offline_store_status` (`store_id`,`sync_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='离线收银交易（断网补传）';
+
+
+-- 工资单流水（薪酬核算状态变更）
+CREATE TABLE IF NOT EXISTS `employee_payroll_log` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `payroll_id` BIGINT NOT NULL COMMENT '工资单ID',
+  `action` VARCHAR(20) NOT NULL COMMENT '动作：CREATE/PAY/ADJUST',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态：0草稿 1已核算 2已发放',
+  `remark` VARCHAR(255) NULL COMMENT '备注',
+  `operator_emp_id` BIGINT NULL COMMENT '操作人',
+  `create_time` DATETIME NOT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_payroll_log` (`payroll_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='员工工资单流水';
+
+
+CREATE TABLE IF NOT EXISTS `omp_platform_order` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `platform_id` BIGINT NOT NULL COMMENT '平台ID',
+  `platform_order_no` VARCHAR(64) NOT NULL COMMENT '平台订单号',
+  `sku_id` BIGINT NULL COMMENT 'SKU ID',
+  `qty` INT NOT NULL DEFAULT 1 COMMENT '数量',
+  `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '订单金额',
+  `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态：0待接单 1已接单 2已完成 3失败',
+  `retry_count` INT NOT NULL DEFAULT 0 COMMENT '重试次数',
+  `payload_json` TEXT NULL COMMENT '平台原始报文',
+  `create_time` DATETIME NOT NULL,
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_platform_order_no` (`platform_order_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='第三方平台订单接入';

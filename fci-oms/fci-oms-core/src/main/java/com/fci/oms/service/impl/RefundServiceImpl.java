@@ -4,6 +4,8 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import com.fci.common.exception.BizException;
 import com.fci.common.exception.ErrorCode;
+import com.fci.crm.dto.MemberDtos.PointsChangeCmd;
+import com.fci.oms.remote.CrmRemoteClient;
 import com.fci.oms.constant.OmsConstants;
 import com.fci.oms.dto.RefundApplyCmd;
 import com.fci.oms.dto.RefundRecordVO;
@@ -46,6 +48,8 @@ public class RefundServiceImpl implements RefundService {
 	private final OrderRepository orderRepository;
 
 	private final OrderItemRepository orderItemRepository;
+
+	private final CrmRemoteClient crmRemoteClient;
 
 	@Override
 	@Transactional(rollbackFor = Exception.class)
@@ -124,6 +128,7 @@ public class RefundServiceImpl implements RefundService {
 		record.setFailReason(failReason);
 		if (refundStatus == OmsConstants.REFUND_SUCCESS) {
 			record.setFinishTime(Instant.now());
+			deductPoints(record);
 		}
 		record.setUpdateTime(Instant.now());
 		refundRecordRepository.save(record);
@@ -145,6 +150,39 @@ public class RefundServiceImpl implements RefundService {
 		}
 		return refundRecordRepository.findByRefundNo(refundNo)
 			.orElseThrow(() -> new BizException(ErrorCode.COMMON_404, "退款单不存在：" + refundNo));
+	}
+
+
+	/**
+	 * 退款成功后按订单积分获取比例扣回积分（BR-31），以退款单号为幂等键。
+	 */
+	private void deductPoints(TRefundRecord record) {
+		if (record.getMemberId() == null || record.getMemberId() <= 0 || record.getPointsDeducted() != null
+				&& record.getPointsDeducted() > 0) {
+			return;
+		}
+		TOrder order = orderRepository.findById(record.getOrderId()).orElse(null);
+		if (order == null || order.getPointsGained() == null || order.getPointsGained() <= 0
+				|| order.getReceivableAmount() == null || order.getReceivableAmount().signum() <= 0
+				|| record.getRefundAmount() == null) {
+			return;
+		}
+		int points = java.math.BigDecimal.valueOf(order.getPointsGained())
+				.multiply(record.getRefundAmount())
+				.divide(order.getReceivableAmount(), 0, java.math.RoundingMode.DOWN)
+				.intValue();
+		if (points <= 0) {
+			return;
+		}
+		PointsChangeCmd cmd = new PointsChangeCmd();
+		cmd.setPointsChange(-points);
+		cmd.setChangeType(2);
+		cmd.setSource("REFUND");
+		cmd.setRefNo(record.getRefundNo());
+		cmd.setAmountBase(record.getRefundAmount());
+		cmd.setRemark("退款成功扣回积分");
+		crmRemoteClient.addPoints(record.getMemberId(), cmd);
+		record.setPointsDeducted(points);
 	}
 
 	private String nextRefundNo() {

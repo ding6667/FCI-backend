@@ -227,3 +227,6 @@ WHERE s.id BETWEEN 9001 AND 9013
     WHERE i.product_id = s.product_id AND i.image_type = 1
       AND i.image_url = CONCAT('/api/omp/m/res/products/', s.id, '.jpg')
   );
+-- 19. 清理遗留演示 SKU：商城商品（9001–9013）上线后，旧的演示「智利蓝莓」SKU 下架（status 2→1），
+--     避免与 9008 云南蓝莓重复出现在收银台在售目录（/api/art/skus 无参 → 销售中 SKU 目录）
+UPDATE art_sku SET status = 1, update_time = NOW() WHERE id = 2 AND sku_code = 'FRUIT01002' AND status = 2;

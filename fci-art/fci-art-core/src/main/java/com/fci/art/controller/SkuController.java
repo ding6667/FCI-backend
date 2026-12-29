@@ -55,7 +55,11 @@ public class SkuController {
 		if (categoryId != null) {
 			return ApiResult.ok(skuService.listByCategory(storeId, categoryId, pageNo, pageSize));
 		}
-		return ApiResult.ok(skuService.listByProduct(productId == null ? 1L : productId));
+		if (productId == null) {
+			// 无商品、无分类上下文：收银台在售目录（全部销售中 SKU，带商品主图）
+			return ApiResult.ok(skuService.listOnSale(pageNo, pageSize));
+		}
+		return ApiResult.ok(skuService.listByProduct(productId));
 	}
 
 	@PostMapping("/{id}/on-shelf")

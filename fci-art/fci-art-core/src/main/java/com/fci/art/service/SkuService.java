@@ -20,6 +20,11 @@ public interface SkuService {
 	List<SkuVO> listByProduct(Long productId);
 
 	/**
+	 * 收银台在售目录：全部「销售中」商品下的销售中 SKU（含主图 mainImageUrl），按 SKU ID 升序分页。
+	 */
+	List<SkuVO> listOnSale(Integer pageNo, Integer pageSize);
+
+	/**
 	 * 按分类分页列 SKU（管理端全状态视图）。
 	 */
 	List<SkuVO> listByCategory(Long storeId, Long categoryId, Integer pageNo, Integer pageSize);

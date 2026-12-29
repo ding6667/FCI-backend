@@ -97,7 +97,7 @@ public class CouponController {
 		return ApiResult.ok(couponService.pageMemberCoupons(memberId, status, current, size));
 	}
 
-	@GetMapping(":usable")
+	@GetMapping("/usable")
 	@PreAuthorize("hasAuthority('coupon:view')")
 	@Operation(summary = "会员当前可用券（未过期/门槛满足/未使用）")
 	public ApiResult<List<MemberCouponVO>> usable(

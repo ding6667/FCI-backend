@@ -123,6 +123,22 @@ public class SkuServiceImpl implements SkuService {
 	}
 
 	@Override
+	public List<SkuVO> listOnSale(Integer pageNo, Integer pageSize) {
+		int page = normalizePage(pageNo);
+		int size = normalizeSize(pageSize);
+		List<TProduct> products = productRepository.findByStatusAndIsDeleted(ArtConstants.STATUS_ON_SALE, (byte) 0);
+		if (products.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, TProduct> productMap = products.stream()
+			.collect(Collectors.toMap(TProduct::getId, p -> p, (a, b) -> a));
+		Page<TSku> skuPage = skuRepository.findByProductIdInAndStatusAndOnlineFlagAndIsDeleted(
+				productMap.keySet().stream().toList(), ArtConstants.STATUS_ON_SALE, (byte) 1, (byte) 0,
+				PageRequest.of(page - 1, size, Sort.by(Sort.Direction.ASC, "id")));
+		return skuPage.getContent().stream().map(sku -> toVO(sku, productMap.get(sku.getProductId()))).toList();
+	}
+
+	@Override
 	public List<SkuVO> listByCategory(Long storeId, Long categoryId, Integer pageNo, Integer pageSize) {
 		// storeId 为门店上下文入参，SKU 目录为总部级共享档案，当前不参与分类过滤
 		int page = normalizePage(pageNo);
@@ -227,16 +243,21 @@ public class SkuServiceImpl implements SkuService {
 	}
 
 	private SkuVO toVO(TSku sku) {
+		TProduct product = productRepository.findById(sku.getProductId()).orElse(null);
+		return toVO(sku, product);
+	}
+
+	private SkuVO toVO(TSku sku, TProduct product) {
 		SkuVO vo = new SkuVO();
 		vo.setId(sku.getId());
 		vo.setProductId(sku.getProductId());
-		TProduct product = productRepository.findById(sku.getProductId()).orElse(null);
 		if (product != null) {
 			vo.setProductName(product.getProductName());
 			vo.setCategoryId(product.getCategoryId());
 			categoryRepository.findById(product.getCategoryId())
 				.ifPresent(c -> vo.setCategoryName(c.getCategoryName()));
 			vo.setPinyinCode(StrUtil.blankToDefault(product.getPinyinCode(), ""));
+			vo.setMainImageUrl(product.getMainImageUrl());
 		}
 		vo.setSkuCode(sku.getSkuCode());
 		vo.setBarcode(sku.getBarcode());

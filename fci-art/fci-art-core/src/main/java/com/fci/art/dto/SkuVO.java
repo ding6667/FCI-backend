@@ -89,6 +89,9 @@ public class SkuVO implements Serializable {
 	@Schema(description = "状态：0-草稿 1-在库 2-销售中 3-已下架", example = "2")
 	private Byte status;
 
+	@Schema(description = "商品主图URL（取自商品档案 art_product.main_image_url，无图时为 null）", example = "/api/omp/m/res/products/9001.jpg")
+	private String mainImageUrl;
+
 	@Schema(description = "是否可售（商品与SKU均销售中且渠道可见）", example = "true")
 	private Boolean sellable;
 
